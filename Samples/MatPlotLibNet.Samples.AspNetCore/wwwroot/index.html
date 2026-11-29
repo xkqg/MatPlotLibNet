@@ -22,7 +22,10 @@
     <div id="status"></div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
-    <script>
+    <script type="module">
+        // The module that mounts a chart so its scripts run; MapChartHub serves it next to the hub.
+        import { mountSvg } from '/charts-hub/mount-svg.js';
+
         const chartId = 'live-1';
         const host = document.getElementById('chart-host');
         const status = document.getElementById('status');
@@ -31,43 +34,15 @@
             status.textContent = new Date().toISOString().slice(11, 19) + '  ' + msg;
         }
 
-        // Mounts a chart's SVG markup in host and runs the scripts inside it. A <script> that arrives through
-        // innerHTML never runs, so each one is replaced by a fresh copy, which the browser runs as it is inserted.
-        // A chart the viewer is in the middle of a drag or a band on says so (data-mpl-busy): replacing it would cut
-        // the gesture off, so the latest picture waits for the chart's mpl:idle event.
-        function mplMountSvg(host, svgMarkup) {
-            var busy = host.querySelector('svg[data-mpl-busy]');
-            if (busy) {
-                var first = !host.__mplHeldBack;
-                host.__mplHeldBack = svgMarkup;
-                if (first) busy.addEventListener('mpl:idle', function () {
-                    var held = host.__mplHeldBack; host.__mplHeldBack = null;
-                    if (held) mplMountSvg(host, held);
-                }, { once: true });
-                return;
-            }
-            host.innerHTML = svgMarkup;
-            host.querySelectorAll('script').forEach(function (inert) {
-                var live = document.createElementNS(inert.namespaceURI, 'script');
-                for (var i = 0; i < inert.attributes.length; i++)
-                    live.setAttribute(inert.attributes[i].name, inert.attributes[i].value);
-                live.textContent = inert.textContent;
-                inert.parentNode.replaceChild(live, inert);
-            });
-        }
-
         async function main() {
             const connection = new signalR.HubConnectionBuilder()
                 .withUrl('/charts-hub')
                 .withAutomaticReconnect()
                 .build();
 
-            // Expose globally so the embedded server-interaction script can find it.
-            window.__mpl_signalr_connection = connection;
-
             connection.on('UpdateChartSvg', (id, svg) => {
                 if (id !== chartId) return;
-                mplMountSvg(host, svg);
+                mountSvg(host, svg, connection);
                 log('received UpdateChartSvg (' + svg.length + ' bytes)');
             });
 
@@ -77,7 +52,7 @@
 
             // Fetch the initial SVG and embed it.
             const resp = await fetch('/api/chart/live.svg');
-            mplMountSvg(host, await resp.text());
+            mountSvg(host, await resp.text(), connection);
             log('initial SVG loaded — interact with the chart to round-trip events');
         }
 

@@ -17,12 +17,14 @@ public class SvgTextWriterTests
 {
     private static readonly Font Plain = new() { Family = "F", Size = 10 };
 
-    /// <summary>Writes one text with <paramref name="provider"/> installed, then puts the installed one back.</summary>
+    /// <summary>The text services of a draw whose glyph outlines are <paramref name="provider"/>.</summary>
+    private static TextServices With(IGlyphPathProvider? provider) => TextServices.Current with { Outlines = provider };
+
+    /// <summary>Writes one text in a draw whose glyph outlines are <paramref name="provider"/>.</summary>
     private static string Written(IGlyphPathProvider? provider, Action<SvgElementBuffer, SvgRenderContext.SvgTextWriter> write)
     {
-        using var heldOutlines = GlyphPathProviderDefault.Holding(provider);
         var buffer = new SvgElementBuffer(default);
-        write(buffer, new SvgRenderContext.SvgTextWriter(buffer));
+        write(buffer, new SvgRenderContext.SvgTextWriter(buffer, With(provider)));
         return buffer.Markup.ToString();
     }
 
@@ -62,10 +64,9 @@ public class SvgTextWriterTests
         new DrawnToken("AnOutline_HasNoWidthToFit_AndLeavesNoneForTheTextAfterIt", () =>
         {
             var buffer = new SvgElementBuffer(default);
-            var text = new SvgRenderContext.SvgTextWriter(buffer);
             buffer.SetNextTextLength(40);
-            using (GlyphPathProviderDefault.Holding(new TestGlyphPaths("M 1 1"))) text.Write("a", new Point(0, 0), Plain, TextAlignment.Left, 0);
-            using (GlyphPathProviderDefault.Holding(null)) text.Write("b", new Point(0, 0), Plain, TextAlignment.Left, 0);
+            new SvgRenderContext.SvgTextWriter(buffer, With(new TestGlyphPaths("M 1 1"))).Write("a", new Point(0, 0), Plain, TextAlignment.Left, 0);
+            new SvgRenderContext.SvgTextWriter(buffer, With(null)).Write("b", new Point(0, 0), Plain, TextAlignment.Left, 0);
             return buffer.Markup.ToString();
         }) { Absent = ["textLength"] },
     };
@@ -98,8 +99,8 @@ public class SvgTextWriterTests
     [Fact]
     public void OnlyAShapingGlyphSource_OutlinesInThePackagesFaces()
     {
-        using (GlyphPathProviderDefault.Holding(null)) Assert.False(SvgRenderContext.SvgTextWriter.OutlinesInPackageFaces);
-        using (GlyphPathProviderDefault.Holding(new TestGlyphPaths("M 0 0"))) Assert.False(SvgRenderContext.SvgTextWriter.OutlinesInPackageFaces);
-        using (GlyphPathProviderDefault.Holding(ShapedOutlines)) Assert.True(SvgRenderContext.SvgTextWriter.OutlinesInPackageFaces);
+        Assert.False(With(null).OutlinesInPackageFaces);
+        Assert.False(With(new TestGlyphPaths("M 0 0")).OutlinesInPackageFaces);
+        Assert.True(With(ShapedOutlines).OutlinesInPackageFaces);
     }
 }

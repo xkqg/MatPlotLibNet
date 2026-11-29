@@ -2,7 +2,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, ref, nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 
 const mockConnect = vi.fn().mockResolvedValue(undefined);
@@ -66,7 +66,30 @@ describe('useMplLiveChart', () => {
     expect(mockOnSvgUpdated).toHaveBeenCalledWith(expect.any(Function));
   });
 
-  it('cleans up on unmount', async () => {
+  it('follows a chart id that changes: the new chart is watched and the old one left', async () => {
+    const chartId = ref('chart-1');
+    const Comp = defineComponent({
+      setup() {
+        const result = useMplLiveChart(() => chartId.value);
+        return { result };
+      },
+      render() {
+        return h('div', this.result.svgContent.value);
+      },
+    });
+    mount(Comp);
+    await new Promise(r => setTimeout(r, 10));
+
+    chartId.value = 'chart-2';
+    await nextTick();
+    await new Promise(r => setTimeout(r, 10));
+
+    expect(mockSubscribe.mock.calls).toEqual([['chart-1'], ['chart-2']]);
+    expect(mockUnsubscribe).toHaveBeenCalledWith('chart-1');
+  });
+
+  it('cleans up on unmount, also when its leave fails', async () => {
+    mockUnsubscribe.mockRejectedValueOnce(new Error('not connected'));
     const wrapper = createWrapper('chart-1');
     await new Promise(r => setTimeout(r, 10));
 

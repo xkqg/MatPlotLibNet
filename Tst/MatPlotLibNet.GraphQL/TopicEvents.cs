@@ -24,7 +24,7 @@ public static class TopicEvents
                 await send();
             }, ct);
 
-            await foreach (var message in stream.ReadEventsAsync())
+            await foreach (var message in stream.ReadEventsAsync().WithCancellation(ct))
             {
                 return message;
             }

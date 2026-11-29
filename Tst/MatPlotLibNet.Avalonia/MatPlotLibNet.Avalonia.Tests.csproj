@@ -39,4 +39,8 @@
     <Compile Include="..\MatPlotLibNet\TestFixtures\AnimationSourceReadback.cs" LinkBase="Shared" />
   </ItemGroup>
 
+  <!-- The native libraries libSkiaSharp and libHarfBuzzSharp, for every OS: the suite paints with the package's painter, which
+       shapes text (written once for every host that renders). -->
+  <Import Project="..\..\SkiaNativeAssets.props" />
+
 </Project>

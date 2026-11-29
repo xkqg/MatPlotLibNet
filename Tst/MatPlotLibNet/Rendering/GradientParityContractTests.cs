@@ -22,7 +22,7 @@ public class GradientParityContractTests
     {
         var ctx = new SvgRenderContext(ids);
         draw(ctx);
-        return ctx.GetOutput();
+        return ctx.GetOutput().WithIdsNumbered();
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public class GradientParityContractTests
     [Fact]
     public void AGradientOfALaterSubplot_CarriesThePrefixOfItsSubplot()
     {
-        string svg = Draw(ctx => ctx.DrawRectangle(new Rect(0, 0, 100, 20), Blend()), SvgIdScope.ForSubplot(2));
+        string svg = Draw(ctx => ctx.DrawRectangle(new Rect(0, 0, 100, 20), Blend()), SvgIdScope.ForSubplot(null, 2));
 
         Assert.Equal("s2-grad-0", svg.Elements("linearGradient").Single()["id"]);
         Assert.Equal("url(#s2-grad-0)", svg.Elements("rect").Single()["fill"]);

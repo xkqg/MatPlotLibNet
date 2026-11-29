@@ -528,6 +528,27 @@ public class ReleasePackagingContractTests
 
     private const string UnoSuite = "Tst/MatPlotLibNet.Uno/MatPlotLibNet.Uno.Tests.csproj";
 
+    /// <summary>Every TypeScript binding in <c>Src/matplotlibnet-*</c> is a workspace of <c>Src/package.json</c>, and one job of
+    /// <c>ci.yml</c> installs that workspace from its lock file, builds it and runs its tests. Measured: the bindings named the client
+    /// as a published version that was never published, so none of them installed from a clean checkout, and no job ran their tests.</summary>
+    [Fact]
+    public void EveryTypeScriptBinding_IsAWorkspace_ThatCiInstallsBuildsAndTests()
+    {
+        var src = RepositoryTree.WalkOf("Src");
+        string[] folders = [.. src.Folders
+            .Where(path => path.StartsWith("Src/matplotlibnet-", StringComparison.Ordinal) && path.IndexOf('/', "Src/".Length) < 0)
+            .Select(path => path["Src/".Length..]).Order(StringComparer.Ordinal)];
+        using var workspace = JsonDocument.Parse(Read("Src", "package.json"));
+        string[] members = [.. workspace.RootElement.GetProperty("workspaces").EnumerateArray().Select(m => m.GetString()!).Order(StringComparer.Ordinal)];
+        var job = JobsOf("ci.yml").Single(job => job.Text.Contains("working-directory: Src", StringComparison.Ordinal));
+
+        Assert.Equal(folders, members);
+        Assert.True(src.Files.Contains("Src/package-lock.json"), "the workspace has no lock file to install from");
+        Assert.Contains("npm ci", job.Text, StringComparison.Ordinal);
+        Assert.Contains("npm run build", job.Text, StringComparison.Ordinal);
+        Assert.Contains("npm test", job.Text, StringComparison.Ordinal);
+    }
+
     /// <summary>The one job of <c>ci.yml</c> that runs on Windows: the packages that need a workload or a Windows SDK
     /// are built there, because the Linux runner cannot build them.</summary>
     private static WorkflowJob CiWindowsJob() =>

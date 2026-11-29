@@ -40,7 +40,10 @@ public sealed partial class SvgTransform
     //   rect AND the label text — on the rect alone the cursor would revert to
     //   default the moment the user moved over the parent's label, making the
     //   tile look unclickable mid-hover. Leaves get the default cursor either way.
-    // at `if (!hasChildren[id]) return;`
+    // at `var trees = seriesIn('[data-treemap-node]'), toggles = [];`
+    //   Every treemap numbers its nodes from "0": each tree is wired with tables of its own, and a click
+    //   toggles in the tree of the node clicked.
+    // at `if (!hasChildren[id]) return false;`
     //   leaves aren't toggleable
     // at `var pointerDownX = 0, pointerDownY = 0, pointerMoved = false, isPointerDown = fa`
     //   Drag-vs-click suppression — if the pointer moved more than 5px BETWEEN
@@ -88,56 +91,61 @@ public sealed partial class SvgTransform
     internal static string TreemapDrilldownScript => field ??= $$"""
         <script type="text/ecmascript"><![CDATA[
         (function() {
-        {{SvgScriptPreamble.TreemapRoot}}
+        {{SvgScriptPreamble.Root}}
+        {{SvgScriptPreamble.SeriesScope}}
         {{SvgScriptPreamble.Token}}
         {{SvgScriptPreamble.ReducedMotion}}
             var fade = (reduceMotion ? 0 : {{InteractionToken.TreemapTransitionMs.Read}}) + 'ms';
-            var all = Array.prototype.slice.call(svg.querySelectorAll('[data-treemap-node]'));
-            if (all.length === 0) return;
+            var trees = seriesIn('[data-treemap-node]'), toggles = [];
+            if (trees.length === 0) return;
+            trees.forEach(function (tree) {
+                var all = Array.prototype.slice.call(tree.querySelectorAll('[data-treemap-node]'));
 
-            var hasChildren = {};
-            var parentOf = {};
-            all.forEach(function(el) {
-                var id = el.getAttribute('data-treemap-node');
-                var p = el.getAttribute('data-treemap-parent');
-                if (p) hasChildren[p] = true;
-                if (parentOf[id] === undefined) parentOf[id] = p;
-            });
-
-            var expanded = { '': true };
-            all.forEach(function(el) {
-                var id = el.getAttribute('data-treemap-node');
-                if (hasChildren[id]) expanded[id] = true;
-            });
-
-            function isAncestryOpen(id) {
-                var p = parentOf[id];
-                while (p !== undefined && p !== '') {
-                    if (!expanded[p]) return false;
-                    p = parentOf[p];
-                }
-                return expanded[''] !== false;
-            }
-            function applyVisibility() {
+                var hasChildren = {};
+                var parentOf = {};
                 all.forEach(function(el) {
-                    var open = isAncestryOpen(el.getAttribute('data-treemap-node'));
-                    el.style.transition = 'opacity ' + fade + ', visibility ' + fade;
-                    el.style.opacity = open ? '' : '0';
-                    el.style.visibility = open ? '' : 'hidden';
+                    var id = el.getAttribute('data-treemap-node');
+                    var p = el.getAttribute('data-treemap-parent');
+                    if (p) hasChildren[p] = true;
+                    if (parentOf[id] === undefined) parentOf[id] = p;
                 });
-            }
-            applyVisibility();
 
-            all.forEach(function(el) {
-                var id = el.getAttribute('data-treemap-node');
-                if (hasChildren[id]) el.style.cursor = 'pointer';
-            });
+                var expanded = { '': true };
+                all.forEach(function(el) {
+                    var id = el.getAttribute('data-treemap-node');
+                    if (hasChildren[id]) expanded[id] = true;
+                });
 
-            function toggle(id) {
-                if (!hasChildren[id]) return;
-                expanded[id] = !expanded[id];
+                function isAncestryOpen(id) {
+                    var p = parentOf[id];
+                    while (p !== undefined && p !== '') {
+                        if (!expanded[p]) return false;
+                        p = parentOf[p];
+                    }
+                    return expanded[''] !== false;
+                }
+                function applyVisibility() {
+                    all.forEach(function(el) {
+                        var open = isAncestryOpen(el.getAttribute('data-treemap-node'));
+                        el.style.transition = 'opacity ' + fade + ', visibility ' + fade;
+                        el.style.opacity = open ? '' : '0';
+                        el.style.visibility = open ? '' : 'hidden';
+                    });
+                }
                 applyVisibility();
-            }
+
+                all.forEach(function(el) {
+                    var id = el.getAttribute('data-treemap-node');
+                    if (hasChildren[id]) el.style.cursor = 'pointer';
+                });
+
+                toggles.push(function (id) {
+                    if (!hasChildren[id]) return false;
+                    expanded[id] = !expanded[id];
+                    applyVisibility();
+                    return true;
+                });
+            });
 
             var pointerDownX = 0, pointerDownY = 0, pointerMoved = false, isPointerDown = false;
             svg.addEventListener('pointerdown', function(e) {
@@ -168,11 +176,8 @@ public sealed partial class SvgTransform
                     target = findTreemapNode(hit);
                 }
                 if (!target) return;
-                var id = target.getAttribute('data-treemap-node');
-                if (hasChildren[id]) {
-                    toggle(id);
-                    e.stopPropagation();
-                }
+                var at = trees.indexOf(seriesOf(target));
+                if (at >= 0 && toggles[at](target.getAttribute('data-treemap-node'))) e.stopPropagation();
             });
         })();
         ]]></script>

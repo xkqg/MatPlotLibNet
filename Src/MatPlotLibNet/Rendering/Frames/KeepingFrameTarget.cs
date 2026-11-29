@@ -39,7 +39,7 @@ internal abstract class KeepingFrameTarget<TLayer> : FrameTarget where TLayer : 
         Func<IRenderContext, IReadOnlyList<LegendItemBounds>> draw)
     {
         var axes = request.Axes;
-        var key = AxesDrawKey.Of(request, LayerKey);
+        var key = AxesDrawKey.Of(request, Text, LayerKey);
         var previous = _kept.ElementOr(request.Index, (KeptAxesDraw<TLayer>?)null);
         if (previous is not null && previous.Fits(key, axes))
         {

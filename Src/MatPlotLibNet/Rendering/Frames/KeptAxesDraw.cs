@@ -13,12 +13,13 @@ namespace MatPlotLibNet.Rendering.Frames;
 /// theme, and what the target's kind of layer depends on besides (<see cref="KeepingFrameTarget{TLayer}"/>: the SVG glyph
 /// writer, the native canvas' matrix). The <see cref="ChartRenderer"/> itself holds no state, so which one draws says nothing.</summary>
 internal readonly record struct AxesDrawKey(int Index, Rect PlotArea, long FigureChange, long AxesChange, long RendererRegistrations,
-    IFontMetrics FontMetrics, Theme Theme, object? LayerKey)
+    TextServices Text, Theme Theme, object? LayerKey)
 {
-    /// <summary>The key of a draw of the subplot <paramref name="request"/> names, taken before it is drawn.</summary>
-    internal static AxesDrawKey Of(in AxesDrawRequest request, object? layerKey) =>
+    /// <summary>The key of a draw of the subplot <paramref name="request"/> names, taken before it is drawn, with the text services
+    /// of the draw (<paramref name="text"/>: its metrics, its outlines and the generation of its fonts).</summary>
+    internal static AxesDrawKey Of(in AxesDrawRequest request, TextServices text, object? layerKey) =>
         new(request.Index, request.PlotArea, request.Figure.LatestChange, request.Axes.LatestChangeWithShared(),
-            AxesRenderer.Registrations, FontMetricsDefault.Current, request.Figure.Theme, layerKey);
+            AxesRenderer.Registrations, text, request.Figure.Theme, layerKey);
 }
 
 /// <summary>One subplot as a target drew it, kept with what it was drawn from, so the next draw of the figure can hand it out

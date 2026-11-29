@@ -55,9 +55,9 @@ public sealed partial class SvgTransform
 
     // What the comments of the script below said. They are not emitted: a figure that carries the script carries no
     // comment of it. Each note stands at the line it was written beside.
-    // at the locator (SvgScriptPreamble.ServerRoot)
+    // at the locator (SvgScriptPreamble.Root)
     //   Self-locate through document.currentScript, like every other chart script, so two charts on one page
-    //   each wire their own svg; the document's first chart is only the fallback where currentScript is absent.
+    //   each wire their own svg.
     // at `function hub() {`
     //   The connection to send through: the one the chart's host element carries (a live chart component gives its
     //   chart a proxy to the connection its client holds, one per chart, so two live charts on a page cannot reach
@@ -115,6 +115,10 @@ public sealed partial class SvgTransform
     //   Restores every secondary slot to the range it had when this view was first read.
     // at `SvgScriptPreamble.UserPoint`
     //   client pixel -> SVG user units
+    // at `function currentViews() {`
+    //   The view of each plot as the chart shows it now. A view keeps what a gesture did to it (wheel notches add
+    //   up before the server answers) for as long as its plot is the one in the chart; a plot a viewer that patches
+    //   was sent again is read anew, so a gesture after a zoom the server applied starts from that zoom.
     // at `function viewAt(evt) {`
     //   the axes under the pointer: the nearest plot area, the first one that contains the point
     // at `function fractionAt(view, evt) {`
@@ -148,7 +152,10 @@ public sealed partial class SvgTransform
     private static readonly string V120Header = $$"""
         <script type="text/ecmascript"><![CDATA[
         (function mplSignalRInteraction() {
-        {{SvgScriptPreamble.ServerRoot}}
+        {{SvgScriptPreamble.Root}}
+        {{SvgScriptPreamble.AxesScope}}
+        {{SvgScriptPreamble.Lifetime}}
+        {{SvgScriptPreamble.Brushed}}
         {{SvgScriptPreamble.Capture}}
         {{SvgScriptPreamble.Release}}
         {{SvgScriptPreamble.UserPoint}}
@@ -277,6 +284,7 @@ public sealed partial class SvgTransform
                 v.xMin = start.xMin; v.xMax = start.xMax; v.yMin = start.yMin; v.yMax = start.yMax;
                 v.reset = v.mapped ? { xMin: v.xMin, xMax: v.xMax, yMin: v.yMin, yMax: v.yMax } : root.reset;
                 v.secondary = v.mapped ? readSecondarySlots(el) : [];
+                v.el = el;
                 return v;
             }
             function secondaryRangesPayload(view) {
@@ -315,11 +323,21 @@ public sealed partial class SvgTransform
                 return secondaryRangesPayload(view);
             }
             var views = [];
-            var axesEls = svg.querySelectorAll('[{{SvgAttributes.AxesIndex}}]');
-            for (var ai = 0; ai < axesEls.length; ai++) views.push(readView(axesEls[ai]));
-            if (views.length === 0) views.push(root);
+            function currentViews() {
+                var els = svg.querySelectorAll('[{{SvgAttributes.AxesIndex}}]'), now = [];
+                for (var ai = 0; ai < els.length; ai++) {
+                    var kept = null;
+                    for (var k = 0; k < views.length; k++) if (views[k].el === els[ai]) kept = views[k];
+                    now.push(kept || readView(els[ai]));
+                }
+                if (now.length === 0) now.push(root);
+                views = now;
+                return views;
+            }
+            currentViews();
 
             function viewAt(evt) {
+                currentViews();
                 var p = userPoint(evt.clientX, evt.clientY), best = views[0], bestD = Infinity;
                 for (var i = 0; i < views.length; i++) {
                     var v = views[i];
@@ -365,23 +383,11 @@ public sealed partial class SvgTransform
             }
 
             var peerHub = hub();
-            var peerRoutes = null;
-            if (peerHub && typeof peerHub.on === 'function') {
-                peerRoutes = peerHub.__mplPeerRoutes;
-                if (!peerRoutes) {
-                    peerRoutes = {};
-                    peerHub.__mplPeerRoutes = peerRoutes;
-                    peerHub.on('{{HubMethodNames.ViewChanged}}', function (id, viewerId, name) {
-                        var r = peerRoutes[id];
-                        if (r && r.changed) r.changed(viewerId, name);
-                    });
-                }
-                peerRoutes[chartId] = {
-                    changed: function (viewerId, name) {
-                        svg.dispatchEvent(new CustomEvent('mpl:viewchanged', { detail: { viewerId: viewerId, viewerName: name }, bubbles: true }));
-                    }
-                };
-            }
+            var routed = !!(peerHub && typeof peerHub.on === 'function');
+            if (routed)
+                route(peerHub, '{{HubMethodNames.ViewChanged}}', chartId, function (viewerId, name) {
+                    svg.dispatchEvent(new CustomEvent('mpl:viewchanged', { detail: { viewerId: viewerId, viewerName: name }, bubbles: true }));
+                });
 
             svg.addEventListener('wheel', function (e) {
                 var v = viewAt(e);
@@ -436,6 +442,7 @@ public sealed partial class SvgTransform
             svg.addEventListener('keydown', function (e) {
                 if (e.key === 'Home') {
                     e.preventDefault();
+                    currentViews();
                     for (var i = 0; i < views.length; i++) {
                         var v = views[i], r = v.reset, d = limits(v, r);
                         v.xMin = r.xMin; v.xMax = r.xMax; v.yMin = r.yMin; v.yMax = r.yMax;
@@ -454,8 +461,9 @@ public sealed partial class SvgTransform
                 while (t && t !== svg) {
                     var legend = t.getAttribute ? t.getAttribute(LEGEND_ATTR) : null;
                     if (legend !== null) {
+                        var plot = axesIndexOf(t);
                         invoke('{{HubMethodNames.LegendToggle}}', {
-                            chartId: chartId, axesIndex: viewAt(e).axesIndex, seriesIndex: parseInt(legend, 10)
+                            chartId: chartId, axesIndex: plot >= 0 ? plot : viewAt(e).axesIndex, seriesIndex: parseInt(legend, 10)
                         });
                         return;
                     }
@@ -509,6 +517,7 @@ public sealed partial class SvgTransform
             svg.addEventListener('pointerup', function (e) {
                 if (!brushRect || !brushStart) return;
                 var d1 = dataAt(brushView, brushStart), d2 = dataAt(brushView, e);
+                brushed(userPoint(brushStart.clientX, brushStart.clientY), userPoint(e.clientX, e.clientY));
                 invoke('{{HubMethodNames.BrushSelect}}', {
                     chartId: chartId, axesIndex: brushView.axesIndex,
                     x1: Math.min(d1.x, d2.x), y1: Math.min(d1.y, d2.y),
@@ -562,19 +571,10 @@ public sealed partial class SvgTransform
         {{SvgScriptPreamble.Token}}
             var tipOffsetX = {{InteractionToken.TooltipOffsetX.Read}}, tipOffsetY = {{InteractionToken.TooltipOffsetY.Read}};
             var hoverPending = false, hoverQueued = null;
-            function findTooltip() {
-                var all = document.querySelectorAll('[data-mpl-hover-tooltip]');
-                for (var i = 0; i < all.length; i++)
-                    if (all[i].getAttribute('data-mpl-hover-tooltip') === chartId) return all[i];
-                return null;
-            }
-            var staleTooltip = findTooltip();
-            if (staleTooltip) staleTooltip.style.display = 'none';
+            var tooltip = null;
             function ensureTooltip() {
-                var tt = findTooltip();
-                if (tt) return tt;
-                tt = document.createElement('div');
-                tt.setAttribute('data-mpl-hover-tooltip', chartId);
+                if (tooltip) return tooltip;
+                var tt = tooltip = overlay('tooltip');
                 tt.setAttribute('role', 'tooltip');
                 tt.setAttribute('aria-live', 'polite');
                 tt.style.position = 'fixed';
@@ -586,7 +586,6 @@ public sealed partial class SvgTransform
                 tt.style.font = '12px sans-serif';
                 tt.style.zIndex = '99999';
                 tt.style.display = 'none';
-                document.body.appendChild(tt);
                 return tt;
             }
             var lastHoverClient = null;
@@ -603,8 +602,7 @@ public sealed partial class SvgTransform
                 setTimeout(function () { hoverPending = false; }, 500);
             });
             svg.addEventListener('pointerleave', function () {
-                var tt = findTooltip();
-                if (tt) tt.style.display = 'none';
+                if (tooltip) tooltip.style.display = 'none';
                 hoverQueued = null;
             });
             function showTooltip(html) {
@@ -624,18 +622,8 @@ public sealed partial class SvgTransform
                 }
             }
             var _hubForHover = hub();
-            if (_hubForHover && typeof _hubForHover.on === 'function') {
-                var tooltipRoutes = _hubForHover.__mplTooltipRoutes;
-                if (!tooltipRoutes) {
-                    tooltipRoutes = {};
-                    _hubForHover.__mplTooltipRoutes = tooltipRoutes;
-                    _hubForHover.on('{{HubMethodNames.ReceiveTooltipContent}}', function (id, html) {
-                        var show = tooltipRoutes[id];
-                        if (show) show(html);
-                    });
-                }
-                tooltipRoutes[chartId] = showTooltip;
-            }
+            if (_hubForHover && typeof _hubForHover.on === 'function')
+                route(_hubForHover, '{{HubMethodNames.ReceiveTooltipContent}}', chartId, showTooltip);
 
         """;
 
@@ -735,6 +723,7 @@ public sealed partial class SvgTransform
                 return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             }
             function viewByIndex(index) {
+                currentViews();
                 for (var i = 0; i < views.length; i++) if (views[i].axesIndex === index) return views[i];
                 return null;
             }
@@ -781,20 +770,9 @@ public sealed partial class SvgTransform
                 var marker = peerMarker(layer, viewerId);
                 if (marker) layer.removeChild(marker);
             }
-            if (peerRoutes) {
-                if (!peerHub.__mplCursorWired) {
-                    peerHub.__mplCursorWired = true;
-                    peerHub.on('{{HubMethodNames.ReceiveCursor}}', function (id, viewerId, name, axesIndex, x, y) {
-                        var r = peerRoutes[id];
-                        if (r && r.cursor) r.cursor(viewerId, name, axesIndex, x, y);
-                    });
-                    peerHub.on('{{HubMethodNames.ViewerLeft}}', function (id, viewerId) {
-                        var r = peerRoutes[id];
-                        if (r && r.left) r.left(viewerId);
-                    });
-                }
-                peerRoutes[chartId].cursor = showPeer;
-                peerRoutes[chartId].left = hidePeer;
+            if (routed) {
+                route(peerHub, '{{HubMethodNames.ReceiveCursor}}', chartId, showPeer);
+                route(peerHub, '{{HubMethodNames.ViewerLeft}}', chartId, hidePeer);
             }
 
         """;

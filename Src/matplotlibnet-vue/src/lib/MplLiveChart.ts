@@ -23,7 +23,7 @@ export const MplLiveChart = defineComponent({
     initialSvg: { type: String, default: '' },
   },
   setup(props) {
-    const { svgContent, hub } = useMplLiveChart(props.chartId, props.hubUrl);
+    const { svgContent, hub } = useMplLiveChart(() => props.chartId, props.hubUrl);
     const host = ref<HTMLElement | null>(null);
 
     // Mounted by hand, not through innerHTML: the interaction script of a server-interactive chart travels inside the

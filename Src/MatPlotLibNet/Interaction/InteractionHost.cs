@@ -34,6 +34,16 @@ public sealed class InteractionHost
     private InteractionControllerFactory _controllerFactory = InteractionController.Create;
     private IInteractionController? _controller;
     private Figure? _figure;
+
+    // The last paint the host was handed, interactive or not: a controller dropped (a new sink or factory) or never made (a control
+    // painted before it was made interactive) is made from it at the next gesture, so the control need not be painted again.
+    private LastPaint? _lastPaint;
+
+    /// <summary>What a paint drew: the figure and its layout, as the host was given it or as the paint's own result.</summary>
+    private sealed record LastPaint(Figure Figure, IChartLayout? Layout, LayoutResult? Result)
+    {
+        internal IChartLayout LayoutOf() => Layout ?? ChartLayout.Create(Figure, Result!);
+    }
     private Action<FigureInteractionEvent>? _serverEventSink;
 
     /// <summary>Creates a host that draws nothing again after a gesture, which makes a controller (<see cref="ControllerFactory"/>)
@@ -71,8 +81,8 @@ public sealed class InteractionHost
 
     /// <summary>When set, the gestures are sent through this sink (typically
     /// <see cref="SignalREventSink.Create"/>) and applied by whoever receives them; when <see langword="null"/> they are
-    /// applied to the figure in place. Setting it drops the controller, which is built again, for the sink now set, by
-    /// the next <see cref="Update"/>.</summary>
+    /// applied to the figure in place. Setting it drops the controller, which is built again for the sink now set, from the
+    /// last paint, at the next gesture.</summary>
     public Action<FigureInteractionEvent>? ServerEventSink
     {
         get => _serverEventSink;
@@ -94,8 +104,8 @@ public sealed class InteractionHost
     ///     return InteractionController.Create(context, modifiers);
     /// };
     /// </code>
-    /// Setting it drops the controller, which the next <see cref="Update"/> makes again with the factory now set; a gesture in
-    /// progress ends, and Home still goes back to the view the figure remembers.</summary>
+    /// Setting it drops the controller, which is made again with the factory now set, from the last paint, at the next gesture; a
+    /// gesture in progress ends, and Home still goes back to the view the figure remembers.</summary>
     /// <exception cref="ArgumentNullException">Set to <see langword="null"/>.</exception>
     public InteractionControllerFactory ControllerFactory
     {
@@ -121,8 +131,19 @@ public sealed class InteractionHost
     public bool IsAttached => _controller is not null;
 
     /// <summary>Whether a gesture may act now: a paint has given the host a figure and the control is interactive. A native
-    /// control asks it before it forwards an input, so the question is written here and nowhere else.</summary>
-    internal bool Listening => IsAttached && _isInteractive();
+    /// control asks it before it forwards an input, so the question is written here and nowhere else. A control made interactive
+    /// after it was painted, or given a new sink or factory, acts from its last paint: it need not be painted again first.</summary>
+    internal bool Listening => _isInteractive() && Controller() is not null;
+
+    /// <summary>The controller of the figure on screen: made from the last paint when there is none (dropped by a new sink or
+    /// factory, or never made because the control was not interactive when it was painted).</summary>
+    private IInteractionController? Controller()
+    {
+        if (_controller is null && Volatile.Read(ref _lastPaint) is { } paint)
+            Update(paint.Figure, paint.LayoutOf());
+
+        return _controller;
+    }
 
     /// <summary>The rubber band of the brush-select drag in progress, or <see langword="null"/>.</summary>
     public BrushSelectState? ActiveBrushSelect => _controller?.ActiveBrushSelect;
@@ -140,6 +161,7 @@ public sealed class InteractionHost
     /// <param name="layout">The layout of that paint.</param>
     public void Update(Figure figure, IChartLayout layout)
     {
+        Volatile.Write(ref _lastPaint, new LastPaint(figure, layout, null));
         if (_controller is null || !ReferenceEquals(_figure, figure))
         {
             _figure = figure;
@@ -156,12 +178,17 @@ public sealed class InteractionHost
 
     /// <summary>Takes what a paint drew, from a control that is interactive: the layout of the paint becomes the
     /// <see cref="ChartLayout"/> the host aims its controller with (<see cref="Update"/>), on the control's UI thread when the
-    /// control paints on another one. A control that is not interactive gives the host nothing, and no layout is built for it.</summary>
+    /// control paints on another one. Of a control that is not interactive the host only keeps the paint, building no layout, so
+    /// a gesture after the control is made interactive acts on it.</summary>
     /// <param name="figure">The figure that was painted.</param>
     /// <param name="layout">The layout of that paint.</param>
     internal void Painted(Figure figure, LayoutResult layout)
     {
-        if (!_isInteractive()) return;
+        if (!_isInteractive())
+        {
+            Volatile.Write(ref _lastPaint, new LastPaint(figure, null, layout));
+            return;
+        }
 
         // No post, no closure: a control that paints on its UI thread pays nothing for the thread hop another one needs.
         if (_post is null)
@@ -221,21 +248,21 @@ public sealed class InteractionHost
 
     /// <summary>A pointer button went down.</summary>
     /// <param name="args">The pointer position, button and held keys.</param>
-    public void HandlePointerPressed(PointerInputArgs args) => _controller?.HandlePointerPressed(args);
+    public void HandlePointerPressed(PointerInputArgs args) => Controller()?.HandlePointerPressed(args);
 
     /// <summary>The pointer moved.</summary>
     /// <param name="args">The pointer position, button and held keys.</param>
-    public void HandlePointerMoved(PointerInputArgs args) => _controller?.HandlePointerMoved(args);
+    public void HandlePointerMoved(PointerInputArgs args) => Controller()?.HandlePointerMoved(args);
 
     /// <summary>A pointer button went up.</summary>
     /// <param name="args">The pointer position, button and held keys.</param>
-    public void HandlePointerReleased(PointerInputArgs args) => _controller?.HandlePointerReleased(args);
+    public void HandlePointerReleased(PointerInputArgs args) => Controller()?.HandlePointerReleased(args);
 
     /// <summary>The wheel turned.</summary>
     /// <param name="args">The pointer position, the delta and the held keys.</param>
-    public void HandleScroll(ScrollInputArgs args) => _controller?.HandleScroll(args);
+    public void HandleScroll(ScrollInputArgs args) => Controller()?.HandleScroll(args);
 
     /// <summary>A key went down.</summary>
     /// <param name="args">The key and the held keys.</param>
-    public void HandleKeyDown(KeyInputArgs args) => _controller?.HandleKeyDown(args);
+    public void HandleKeyDown(KeyInputArgs args) => Controller()?.HandleKeyDown(args);
 }

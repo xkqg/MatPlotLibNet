@@ -30,7 +30,7 @@ public class SvgRenderContextTests
     {
         var ctx = new SvgRenderContext();
         draw(ctx);
-        return ctx.GetOutput();
+        return ctx.GetOutput().WithIdsNumbered();
     }
 
     /// <summary>What a fresh context has written once <paramref name="draw"/> has drawn "Hi" at (50, 50) into it, the glyph outlines held at
@@ -195,6 +195,12 @@ public class SvgRenderContextTests
         new DrawnToken("DrawText_GlyphProvider_NonNullPath_EmitsPathElement", () => DrawnHi(new TestGlyphPaths("M 0 0 L 10 0"), new Font()),
             "<path d=\"M 0 0 L 10 0\"") { Absent = ["<text"] },
         new DrawnToken("DrawText_GlyphProvider_NullPath_FallsBackToTextElement", () => DrawnHi(new TestGlyphPaths((string?)null), new Font()), "<text"),
+        // matplotlib's svg.fonttype 'none': the text is a text element, whatever glyph source is installed.
+        new DrawnToken("DrawText_UnderSvgFontTypeNone_IsATextElement_WhateverGlyphSourceIsInstalled", () =>
+        {
+            using var asText = Plt.Style.Context(new StyleSheet("text", new Dictionary<string, object> { [RcParamKeys.SvgFontType] = "none" }));
+            return DrawnHi(new TestGlyphPaths("M 0 0 L 10 0"), new Font());
+        }, "<text") { Absent = ["<path"] },
         new DrawnToken("DrawText_GlyphProvider_FontWithColor_EmitsFillOnPath", () => DrawnHi(new TestGlyphPaths("M 0 0"), new Font { Color = Colors.Red }),
             "fill=\"#FF0000\""),
         new DrawnToken("DrawText_GlyphProvider_WithRotation_EmitsRotateInTransform", () => DrawnHi(new TestGlyphPaths("M 0 0"), new Font(), 90.0), "rotate("),
@@ -432,7 +438,7 @@ public class SvgRenderContextTests
     public void TheSurface_AnswersWhatItWasAskedToWriteForTheBrowser()
     {
         var emit = new SvgEmit(null, true, false, 3, false);
-        var ctx = new SvgRenderContext(SvgIdScope.ForSubplot(1)) { Emit = emit };
+        var ctx = new SvgRenderContext(SvgIdScope.ForSubplot(null, 1)) { Emit = emit };
 
         Assert.Equal(emit, ((IMarkupRenderContext)ctx).Emit);
     }
@@ -646,7 +652,7 @@ public class SvgRenderContextTests
 
     // --- Bytes the writer must keep: pinned before the number writer, the group openers and the rich-text opener are reworked ---
 
-    private static string Written(SvgRenderContext ctx) => SourceFile.LineFeedTextOf(ctx.GetOutput());
+    private static string Written(SvgRenderContext ctx) => SourceFile.LineFeedTextOf(ctx.GetOutput()).WithIdsNumbered();
 
     private static SecondaryAxisTransform SecondaryOn(AxisScale scale, double linthresh) =>
         new(AxisSide.Right, 0, new DataTransform(0, 10, 0, 3, new Rect(10, 20, 300, 200), null, null, 0, 10, 0, 3,

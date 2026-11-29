@@ -28,6 +28,7 @@ public class ChartSubscriptionsTests
 
         subs.Unsubscribe("ops-processes", "conn-1");
         Assert.False(subs.HasSubscribers("ops-processes"));
+        Assert.False(subs.Holds("ops-processes"));   // a chart its last viewer left is not kept: the ids a client names do not pile up
     }
 
     [Fact]
@@ -55,6 +56,7 @@ public class ChartSubscriptionsTests
 
         Assert.Equal(1, subs.Count("a"));
         Assert.False(subs.HasSubscribers("b"));
+        Assert.False(subs.Holds("b"));
     }
 
     [Fact]

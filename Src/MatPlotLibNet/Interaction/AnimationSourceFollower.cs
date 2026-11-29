@@ -12,7 +12,7 @@ namespace MatPlotLibNet.Interaction;
 /// figure is (setting it, and asking to be drawn again where setting it does not).
 /// <para>Built the way <see cref="StreamingFigureFollower"/> is, for the same reason: the WPF, Avalonia, Uno and MAUI controls derive
 /// from four different base classes and differ only in their thread and in how they show a figure.</para></summary>
-internal sealed class AnimationSourceFollower
+internal sealed class AnimationSourceFollower : ControlFollower<IAnimationSource>
 {
     private readonly UiThreadDispatch _post;
     private readonly Action<Figure> _show;
@@ -26,17 +26,11 @@ internal sealed class AnimationSourceFollower
         _show = show;
     }
 
-    /// <summary>The source followed now, or <see langword="null"/>.</summary>
-    internal IAnimationSource? Source { get; private set; }
+    /// <inheritdoc />
+    protected override void Attach(IAnimationSource source) => source.FrameReady += OnFrameReady;
 
-    /// <summary>Follows <paramref name="source"/> and lets go of the one followed before; <see langword="null"/> only lets go.</summary>
-    /// <param name="source">The source the control shows frames of now, or <see langword="null"/>.</param>
-    internal void Follow(IAnimationSource? source)
-    {
-        if (Source is { } old) old.FrameReady -= OnFrameReady;
-        Source = source;
-        if (source is not null) source.FrameReady += OnFrameReady;
-    }
+    /// <inheritdoc />
+    protected override void Detach(IAnimationSource source) => source.FrameReady -= OnFrameReady;
 
     private void OnFrameReady(object? sender, Figure figure) => _post(() => _show(figure));
 }

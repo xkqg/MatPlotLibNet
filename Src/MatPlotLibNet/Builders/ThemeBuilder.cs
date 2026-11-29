@@ -37,7 +37,7 @@ public sealed class ThemeBuilder
     internal ThemeBuilder(Theme baseTheme)
     {
         _name = $"custom-{baseTheme.Name}";
-        _theme = new(baseTheme.Name, baseTheme) { CycleColors = [.. baseTheme.CycleColors] };
+        _theme = new(baseTheme.Name, baseTheme);
     }
 
     /// <summary>Sets the figure background color.</summary>
@@ -58,7 +58,7 @@ public sealed class ThemeBuilder
     /// <summary>Sets the color cycle used for successive plot series.</summary>
     /// <param name="colors">The colors to cycle through.</param>
     /// <returns>This builder for chaining.</returns>
-    public ThemeBuilder WithCycleColors(params Color[] colors) => Then(new(_theme.Name, _theme) { CycleColors = [.. colors] });
+    public ThemeBuilder WithCycleColors(params Color[] colors) => Then(new(_theme.Name, _theme) { CycleColors = colors });
 
     /// <summary>Configures the default font using a transform function.</summary>
     /// <param name="configure">A function that receives the current font and returns a modified copy.</param>

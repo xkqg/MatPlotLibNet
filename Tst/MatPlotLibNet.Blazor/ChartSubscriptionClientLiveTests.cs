@@ -6,6 +6,7 @@ using System.Text.Json;
 using MatPlotLibNet.AspNetCore;
 using MatPlotLibNet.Blazor.Tests.Infrastructure;
 using MatPlotLibNet.Interaction;
+using MatPlotLibNet.Models;
 
 namespace MatPlotLibNet.Blazor.Tests;
 
@@ -19,25 +20,35 @@ public class ChartSubscriptionClientLiveTests : IClassFixture<StreamingHostFixtu
 
     public ChartSubscriptionClientLiveTests(StreamingHostFixture fixture) => _fixture = fixture;
 
-    [Fact]
-    public async Task TwoSubscribers_BothReceiveTheSvg_AndDisposingOneStopsIt()
+    /// <summary>Two components showing one chart through one client each hear every update, of the picture and of the data, and a
+    /// component that goes takes its own handler with it: the data handler was one slot, which the second component took.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TwoSubscribers_BothReceiveTheUpdate_AndDisposingOneStopsIt(bool picture)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var client = new ChartSubscriptionClient();
         var first = new ConcurrentQueue<string>();
         var second = new ConcurrentQueue<string>();
-        using var firstToken = client.SubscribeSvgUpdates((id, svg) => { first.Enqueue(id); return Task.CompletedTask; });
-        var secondToken = client.SubscribeSvgUpdates((id, svg) => { second.Enqueue(id); return Task.CompletedTask; });
+        IDisposable Subscribe(ConcurrentQueue<string> into) => picture
+            ? client.SubscribeSvgUpdates((id, svg) => { into.Enqueue(id); return Task.CompletedTask; })
+            : client.SubscribeChartUpdates((id, json) => { into.Enqueue(id); return Task.CompletedTask; });
+        Task Publish(Figure figure) => picture
+            ? _fixture.Publisher.PublishSvgAsync("live-1" + picture, figure, ct)
+            : _fixture.Publisher.PublishAsync("live-1" + picture, figure, ct);
+        using var firstToken = Subscribe(first);
+        var secondToken = Subscribe(second);
         await client.ConnectAsync(_fixture.HubUrl, ct);
-        await client.SubscribeAsync("live-1", ct);
+        await client.SubscribeAsync("live-1" + picture, ct);
         var figure = Plt.Create().Plot([1.0], [2.0]).Build();
 
-        await _fixture.Publisher.PublishSvgAsync("live-1", figure, ct);
+        await Publish(figure);
         await Eventually.HoldsAsync(() => !first.IsEmpty && !second.IsEmpty);
         secondToken.Dispose();
         // A figure published again unchanged is sent to nobody, so the second publish changes it.
         figure.Title = "changed";
-        await _fixture.Publisher.PublishSvgAsync("live-1", figure, ct);
+        await Publish(figure);
         await Eventually.HoldsAsync(() => first.Count >= 2);
         await Task.Delay(100, ct);
 

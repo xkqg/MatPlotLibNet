@@ -17,8 +17,12 @@ public sealed class FibonacciRetracement : Indicator<SignalResult>
     private readonly double _low;
     private readonly double _high;
 
+    /// <summary>The ratios every retracement is computed from: the inner ratios of the retracement tool, handed to no caller.</summary>
+    private static readonly double[] InnerRatios = Models.Tools.FibonacciRetracement.Ratios[1..^1];
+
     /// <summary>The standard Fibonacci retracement ratios: the inner ratios of the retracement tool, without its 0 % and 100 %.</summary>
-    public static readonly double[] Levels = Models.Tools.FibonacciRetracement.Ratios[1..^1];
+    /// <remarks>A copy of the ratios the indicator computes from, so an edit of it changes no retracement.</remarks>
+    public static readonly double[] Levels = [.. InnerRatios];
 
     /// <summary>Creates a new Fibonacci Retracement indicator between the given price extremes.</summary>
     /// <param name="low">The swing low price.</param>
@@ -32,12 +36,12 @@ public sealed class FibonacciRetracement : Indicator<SignalResult>
     }
 
     /// <inheritdoc />
-    public override SignalResult Compute() => Array.ConvertAll(Levels, level => Models.Tools.FibonacciRetracement.PriceAt(level, _high, _low));
+    public override SignalResult Compute() => Array.ConvertAll(InnerRatios, level => Models.Tools.FibonacciRetracement.PriceAt(level, _high, _low));
 
     /// <inheritdoc />
     public override void Apply(Axes axes)
     {
-        foreach (double level in Levels)
+        foreach (double level in InnerRatios)
         {
             var line = axes.AxHLine(Models.Tools.FibonacciRetracement.PriceAt(level, _high, _low));
             line.Color = Color;

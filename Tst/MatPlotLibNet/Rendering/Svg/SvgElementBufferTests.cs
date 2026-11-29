@@ -33,7 +33,7 @@ public class SvgElementBufferTests
 
         buffer.WriteMark(new Probe("m"));
 
-        Assert.Equal("<m aria-level=\"2\" class=\"pane\" data-key=\"a&amp;b\" />\n", buffer.Markup.ToString());
+        Assert.Equal("<m aria-level=\"2\" class=\"pane\" data-key=\"a&amp;b\" />\n", buffer.Markup.ToString().WithIdsNumbered());
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public class SvgElementBufferTests
         buffer.WriteMark(new Probe("m"));
         buffer.WriteOutsideClips(new Probe("t"));
 
-        Assert.EndsWith("<t />\n", buffer.Markup.ToString());
+        Assert.EndsWith("<t />\n", buffer.Markup.ToString().WithIdsNumbered());
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public class SvgElementBufferTests
 
         buffer.WriteOutsideClips(new Probe("t"));
 
-        Assert.Equal("<t />\n", buffer.Markup.ToString());
+        Assert.Equal("<t />\n", buffer.Markup.ToString().WithIdsNumbered());
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public class SvgElementBufferTests
         Assert.Equal(
             "<defs><clipPath id=\"clip-0\"><rect x=\"1\" y=\"2\" width=\"3\" height=\"4\" /></clipPath></defs>\n"
             + "<g clip-path=\"url(#clip-0)\">\n<m />\n</g>\n<t />\n<g clip-path=\"url(#clip-0)\">\n<m />\n</g>\n",
-            buffer.Markup.ToString());
+            buffer.Markup.ToString().WithIdsNumbered());
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class SvgElementBufferTests
         buffer.OutsideClips().Append("<g>");
         buffer.PopClip();
 
-        Assert.EndsWith("<g clip-path=\"url(#clip-0)\">\n</g>\n<g>", buffer.Markup.ToString());
+        Assert.EndsWith("<g clip-path=\"url(#clip-0)\">\n</g>\n<g>", buffer.Markup.ToString().WithIdsNumbered());
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class SvgElementBufferTests
 
         buffer.PushClip(new PathGeometry(triangle));
 
-        Assert.StartsWith("<defs><clipPath id=\"clip-0\"><path d=\"M 0 0 L 4 0 Z", buffer.Markup.ToString());
+        Assert.StartsWith("<defs><clipPath id=\"clip-0\"><path d=\"M 0 0 L 4 0 Z", buffer.Markup.ToString().WithIdsNumbered());
     }
 
     /// <summary>What each fact about the markup of this class held, as one row: how it is drawn, the tokens it must carry and the ones it must not.</summary>
@@ -116,10 +116,10 @@ public class SvgElementBufferTests
     {
         new DrawnToken("TheClipsOfALaterSubplot_CarryItsPrefix_AndEachClipANewNumber", () =>
         {
-            var buffer = new SvgElementBuffer(SvgIdScope.ForSubplot(2));
+            var buffer = new SvgElementBuffer(SvgIdScope.ForSubplot(null, 2));
             buffer.PushClip(Box);
             buffer.PushClip(Box);
-            return buffer.Markup.ToString();
+            return buffer.Markup.ToString().WithIdsNumbered();
         }, "<clipPath id=\"s2-clip-0\">", "<clipPath id=\"s2-clip-1\">"),
     };
 
@@ -170,7 +170,7 @@ public class SvgElementBufferTests
         string? first = buffer.PaintServerOf(shape);
         string? second = buffer.PaintServerOf(shape);
 
-        Assert.Equal("grad-0", first);
+        Assert.Equal("grad-0", first!.WithIdsNumbered());
         Assert.Equal(first, second);
         Assert.Equal(1, buffer.Markup.ToString().Split("<linearGradient").Length - 1);
     }
@@ -178,13 +178,13 @@ public class SvgElementBufferTests
     [Fact]
     public void AHatch_IsDefinedOnce_ForEveryShapeThatCarriesIt()
     {
-        var buffer = new SvgElementBuffer(SvgIdScope.ForSubplot(1));
+        var buffer = new SvgElementBuffer(SvgIdScope.ForSubplot(null, 1));
         var shape = ShapeStyle.Filled(Colors.Red) with { Hatch = HatchPattern.Cross };
 
         string? first = buffer.PaintServerOf(shape);
         string? second = buffer.PaintServerOf(shape);
 
-        Assert.Equal("s1-hatch-0", first);
+        Assert.Equal("s1-hatch-0", first!.WithIdsNumbered());
         Assert.Equal(first, second);
         Assert.Equal(1, buffer.Markup.ToString().Split("<pattern ").Length - 1);
     }

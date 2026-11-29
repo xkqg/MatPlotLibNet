@@ -2,6 +2,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import * as signalR from '@microsoft/signalr';
 import { ChartSubscriptionClient } from '../lib/chart-subscription.client';
 
 const mockStart = vi.fn().mockResolvedValue(undefined);
@@ -85,12 +86,64 @@ describe('ChartSubscriptionClient', () => {
     ]);
   });
 
-  it('unsubscribes by invoking Unsubscribe on the hub', async () => {
+  it('leaves a chart on the hub when its last watcher unsubscribes, and not before', async () => {
     const client = new ChartSubscriptionClient();
     await client.connect('/charts-hub');
+    await client.subscribe('sensor-1');
+    await client.subscribe('sensor-1');
+
+    await client.unsubscribe('sensor-1');
+    expect(mockInvoke).not.toHaveBeenCalledWith('Unsubscribe', 'sensor-1');
+    await client.unsubscribe('sensor-1');
+    expect(mockInvoke).toHaveBeenCalledWith('Unsubscribe', 'sensor-1');
+    expect(mockInvoke.mock.calls.filter(([method]) => method === 'SubscribeToParts')).toHaveLength(1);
+  });
+
+  it('keeps one connection when connected again to its hub, and joins its charts again on another', async () => {
+    const builder = vi.mocked(signalR.HubConnectionBuilder);
+    const client = new ChartSubscriptionClient();
+    await client.connect('/charts-hub');
+    await client.subscribe('sensor-1');
+
+    await client.connect('/charts-hub');
+    expect(builder).toHaveBeenCalledTimes(1);
+
+    await client.connect('/other-hub');
+    expect(builder).toHaveBeenCalledTimes(2);
+    expect(mockStop).toHaveBeenCalledOnce();
+    expect(mockInvoke.mock.calls.filter(([method, id]) => method === 'SubscribeToParts' && id === 'sensor-1')).toHaveLength(2);
+  });
+
+  it('hands every update to every handler registered for it, until the handler is taken away', async () => {
+    const client = new ChartSubscriptionClient();
+    await client.connect('/charts-hub');
+    const first: string[] = [], second: string[] = [];
+    client.subscribeChartUpdates((id) => first.push(id));
+    const leave = client.subscribeChartUpdates((id) => second.push(id));
+    const chartHandler = mockOn.mock.calls.find(([name]) => name === 'UpdateChart')![1];
+
+    chartHandler('c1', '{}');
+    leave();
+    chartHandler('c1', '{}');
+
+    expect(first).toEqual(['c1', 'c1']);
+    expect(second).toEqual(['c1']);
+  });
+
+  it('lets go of a connection still starting when it is disposed, instead of keeping it subscribed', async () => {
+    let started!: () => void;
+    mockStart.mockImplementationOnce(() => new Promise<void>((resolve) => { started = resolve; }));
+    const client = new ChartSubscriptionClient();
+    await client.subscribe('sensor-1');
+    const connecting = client.connect('/charts-hub');
     await client.unsubscribe('sensor-1');
 
-    expect(mockInvoke).toHaveBeenCalledWith('Unsubscribe', 'sensor-1');
+    await client.dispose();
+    started();
+    await connecting;
+
+    expect(mockStop).toHaveBeenCalled();
+    expect(mockInvoke).not.toHaveBeenCalled();
   });
 
   it('registers UpdateChartSvg and UpdateChart handlers on connect', async () => {

@@ -7,9 +7,9 @@
 
     <!-- NuGet Package Properties -->
     <PackageId>MatPlotLibNet.GraphQL</PackageId>
-    <Version>1.31.0</Version>
+    <Version>1.31.1</Version>
     <Description>GraphQL integration for MatPlotLibNet using HotChocolate. Queries and subscriptions for real-time chart updates.</Description>
-    <PackageTags>matplotlib;charting;plotting;visualization;graphql;hotchocolate;realtime;subscriptions</PackageTags>
+    <PackageTags>matplotlib;charting;plotting;visualization;graphql;hotchocolate;realtime;subscriptions;charts;real-time;svg</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>

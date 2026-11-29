@@ -23,12 +23,13 @@ public class ThemedSurfaceTests
         Assert.Equal(1.0, surface.Opacity);
     }
 
-    /// <summary>A surface lives inside every context, so a drawn figure carries what it weighs: the three things it holds, each at the size
-    /// of a reference or a double, and no more (an opacity held as an optional double would add eight bytes to every context).</summary>
+    /// <summary>A surface lives inside every context, so a drawn figure carries what it weighs: the four things it holds, each at the size
+    /// of a reference or a double, and no more (an opacity held as an optional double would add eight bytes to every context, and the
+    /// text services of the draw held by value sixteen).</summary>
     [Fact]
-    public void TheSurface_WeighsNoMoreThanTheThreeThingsItHolds()
+    public void TheSurface_WeighsNoMoreThanTheFourThingsItHolds()
     {
-        Assert.Equal(2 * IntPtr.Size + sizeof(double), System.Runtime.CompilerServices.Unsafe.SizeOf<ThemedSurface>());
+        Assert.Equal(3 * IntPtr.Size + sizeof(double), System.Runtime.CompilerServices.Unsafe.SizeOf<ThemedSurface>());
     }
 
     /// <summary>The surface a context holds as a field is told nothing yet, so it draws in full opacity from the first mark on.</summary>

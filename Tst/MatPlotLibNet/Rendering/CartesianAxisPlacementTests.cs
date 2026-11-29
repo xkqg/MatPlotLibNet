@@ -83,12 +83,15 @@ public class CartesianAxisPlacementTests
     /// moved only the y of its marks and labels, 67 of its 99 lines, the same elements in the same order; the fourteenth the top axis' title
     /// set on its baseline the gap above the tick labels, as matplotlib sets its top X label (<c>va='baseline'</c>), where it stood its
     /// descent higher: in the first figure only that title's y (25.28 to 28.06, 0.2 of 13.89 px), in the tight one the plot top 63.61 to
-    /// 60.83 and so the y of its marks and labels, 66 lines, the same elements in the same order. Every value in the figures is a whole number
+    /// 60.83 and so the y of its marks and labels, 66 lines, the same elements in the same order; the fifteenth the ids, which every part
+    /// writes under a prefix of its own and hashes with the figure's salt as matplotlib does (<c>svg.hashsalt</c>, pinned for the suite): the
+    /// clip of the first subplot <c>clip-0</c> became <c>s0-clip-</c> and a hash, the title's <c>chart-title</c> <c>title-</c> and a hash,
+    /// and nothing else (the old pins are the hashes of the new bytes with the ids numbered back). Every value in the figures is a whole number
     /// and every tick step a whole number, so the bytes are the same on every platform.</summary>
     public static TheoryData<string, string> PinnedFigures() => new()
     {
-        { "every axis past the primary", "ED0DC7211E4B01FA43D617DF9B8299DDB05DEF7714409212BBAC3DFAE4E66612" },
-        { "a linked top axis under a tight layout", "E9182426611BF4B3D457FF929AC85B194ECBB7256654BCB3D4B0CE8422696458" },
+        { "every axis past the primary", "DBBD16C6549E203F1AFA9DB37BBCD92C9A930B707F8681041625A0F8F39FE63A" },
+        { "a linked top axis under a tight layout", "333BFE4DA889D1792AB8DEB0BAD1805F6CD04B22FE4963861DECD301408D7EBF" },
     };
 
     [Theory]

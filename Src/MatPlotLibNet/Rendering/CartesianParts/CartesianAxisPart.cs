@@ -82,7 +82,8 @@ internal readonly struct CartesianAxisPart
     private Theme Theme => _context.Theme;
 
     /// <summary>Draws an axis past the primary, whole: why a linked axis draws no ticks, when its link cannot place the primary's range
-    /// (<see cref="PlacedAxis.Diagnostic"/>, said here, once per render: the layout and the views place the axis but never draw it), its
+    /// (<see cref="PlacedAxis.Diagnostic"/>, said here, when the subplot is drawn: the layout and the views place the axis but never draw
+    /// it, and a subplot kept from the draw before is not drawn), its
     /// own line, its series, its major ticks, its minor ticks, then its title past the labels drawn.</summary>
     /// <returns>How far the tick labels drawn on the axis' own edge reach past the mark and the pad; 0 when none was drawn. The band
     /// above the top X axis is read from it.</returns>

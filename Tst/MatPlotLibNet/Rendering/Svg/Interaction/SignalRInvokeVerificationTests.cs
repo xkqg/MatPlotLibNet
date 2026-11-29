@@ -20,11 +20,18 @@ public class SignalRInvokeVerificationTests
             .WithServerInteraction("chart-1", configure)
             .Plot([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]));
 
-    [Fact]
-    public void Wheel_InvokesOnZoom_WithChartIdAndAxisLimits()
+    /// <summary>A wheel zooms from the view the plot shows: also after a viewer that patches was sent the plot again (a zoom the
+    /// server applied), whose view the script read when it was mounted and kept.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Wheel_InvokesOnZoom_WithChartIdAndAxisLimits(bool afterAPatch)
     {
         using var h = BuildServer(s => s.EnableZoom());
         var mock = h.WireSignalRMock();
+        if (afterAPatch)
+            h.PatchAxes(0, b => b.WithSize(600, 500).WithServerInteraction("chart-1", s => s.EnableZoom())
+                .AddSubPlot(1, 1, 1, ax => ax.Plot([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]).SetXLim(100, 110)));
 
         h.Simulate("svg", "wheel", e => { e.deltaY = -100; e.clientX = 100; e.clientY = 80; });
 
@@ -37,6 +44,8 @@ public class SignalRInvokeVerificationTests
         Assert.Contains("xMax", payload.Keys);
         Assert.Contains("yMin", payload.Keys);
         Assert.Contains("yMax", payload.Keys);
+        double xMin = Convert.ToDouble(payload["xMin"], System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(xMin, afterAPatch ? 100 : 0, afterAPatch ? 110 : 3);
     }
 
     [Fact]
@@ -74,14 +83,19 @@ public class SignalRInvokeVerificationTests
         Assert.Equal("chart-1", payload!["chartId"]);
     }
 
-    [Fact]
-    public void LegendClick_InvokesOnLegendToggle_WithSeriesIndex()
+    /// <summary>A legend click names the plot the legend belongs to: with two plots it named the plot nearest to the pointer.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void LegendClick_InvokesOnLegendToggle_WithSeriesIndex_OfThePlotOfTheLegend(int plots)
     {
-        using var h = InteractionScriptHarness.FromBuilder(b => b
-            .WithSize(600, 500)
-            .WithServerInteraction("chart-1", s => s.EnableLegendToggle())
-            .Plot([1.0, 2.0], [3.0, 4.0], s => s.Label = "A")
-            .Plot([1.0, 2.0], [5.0, 6.0], s => s.Label = "B"));
+        using var h = InteractionScriptHarness.FromBuilder(b =>
+        {
+            b.WithSize(800, 500).WithServerInteraction("chart-1", s => s.EnableLegendToggle());
+            for (int i = 1; i <= plots; i++)
+                b.AddSubPlot(1, plots, i, ax => ax.Plot([1.0, 2.0], [3.0, 4.0], s => s.Label = "A")
+                    .Plot([1.0, 2.0], [5.0, 6.0], s => s.Label = "B").WithLegend());
+        });
         var mock = h.WireSignalRMock();
 
         // The SignalR legend handler is attached to the SVG root and walks up
@@ -90,7 +104,7 @@ public class SignalRInvokeVerificationTests
         // to the legend badge — which is what the browser's bubble propagation
         // delivers in production.
         var svg = h.Chart();
-        var legend = h.Document.querySelector("[data-legend-index='0']")!;
+        var legend = h.Document.QuerySelectorAllRaw("[data-legend-index='0']")[plots - 1];
         svg.Fire(new DomEvent("click") { target = legend });
 
         var legendCalls = mock.Calls.Where(c => c.Method == "OnLegendToggle").ToList();
@@ -99,6 +113,7 @@ public class SignalRInvokeVerificationTests
         Assert.NotNull(payload);
         Assert.Equal("chart-1", payload!["chartId"]);
         Assert.Contains("seriesIndex", payload.Keys);
+        Assert.Equal(plots - 1, Convert.ToInt32(payload["axesIndex"], System.Globalization.CultureInfo.InvariantCulture));
     }
 
     [Fact]

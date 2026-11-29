@@ -1,6 +1,7 @@
 // Copyright (c) 2026 H.P. Gansevoort. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using MatPlotLibNet.Tests.Rendering;
 using MatPlotLibNet.Models.Series;
 
 namespace MatPlotLibNet.Tests.Extensions;
@@ -66,7 +67,7 @@ public class FigureAccessibleNameTests
 
         foreach (var figure in new[] { byAlt, byTitle, byTiles })
         {
-            Assert.Contains($"<title id=\"chart-title\">{figure.AccessibleName()}</title>", figure.ToSvg());
+            Assert.Contains($"<title id=\"title-0\">{figure.AccessibleName()}</title>", figure.ToSvg().WithIdsNumbered());
         }
     }
 }

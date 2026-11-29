@@ -86,9 +86,27 @@ public abstract class MplChartSurface : Control, IServerInteractive
     /// limits from the data first.</summary>
     private protected virtual void Repaint() => InvalidateVisual();
 
-    /// <summary>What the surface lets go of when it leaves the visual tree: what its painter recorded of the figure, so attached
-    /// again it paints from scratch. A streaming control lets go of its figure too, which outlives it.</summary>
-    internal virtual void Release() => _painter.Dispose();
+    /// <summary>The followers of what the control is fed from outside itself (a streaming figure, an animation source), which the
+    /// surface tells when the control leaves the screen and comes back.</summary>
+    private readonly List<IControlFollower> _followers = [];
+
+    /// <summary>Hands the surface a follower of the control, to let go of its source while the control is off the screen and to
+    /// follow it again when it comes back.</summary>
+    private protected void Follows(IControlFollower follower) => _followers.Add(follower);
+
+    /// <summary>What the surface lets go of when it is detached from the visual tree: what its painter recorded of the figure, so shown again it paints
+    /// from scratch, and the sources its followers follow, which outlive the control (kept, to be followed again).</summary>
+    internal void Release()
+    {
+        _painter.Dispose();
+        foreach (var follower in _followers) follower.Leave();
+    }
+
+    /// <summary>The control is attached again: its followers follow the sources they kept, once.</summary>
+    internal void Return()
+    {
+        foreach (var follower in _followers) follower.Return();
+    }
 
     /// <summary>A paint runs on the render thread: the host reads its layout on the UI thread, where the pointer and key events arrive.</summary>
     [ExcludeFromCodeCoverage(Justification = "Posts to Avalonia's UI dispatcher, which needs a running Avalonia application; what it posts is held by the host tests.")]
@@ -105,6 +123,14 @@ public abstract class MplChartSurface : Control, IServerInteractive
     {
         Release();
         base.OnDetachedFromVisualTree(e);
+    }
+
+    /// <inheritdoc />
+    [ExcludeFromCodeCoverage(Justification = "Avalonia calls it when the control joins a visual tree, which only a running Avalonia application has; what it follows again is held by the surface tests.")]
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Return();
     }
 
     /// <inheritdoc />

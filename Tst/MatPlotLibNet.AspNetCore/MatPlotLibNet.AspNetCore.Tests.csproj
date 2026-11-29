@@ -36,6 +36,14 @@
     <Compile Include="..\MatPlotLibNet\TestFixtures\Eventually.cs" LinkBase="Shared" />
     <!-- The public concrete classes of a root, counted the one way every published count reads them. -->
     <Compile Include="..\MatPlotLibNet\TestFixtures\ConcreteSubtypesExtensions.cs" LinkBase="Shared" />
+    <!-- The one way a test listens to the library's diagnostics, and the collection every such test runs in, one at a time. -->
+    <Compile Include="..\MatPlotLibNet\TestFixtures\DiagnosticsCapture.cs" LinkBase="Shared" />
+    <Compile Include="..\MatPlotLibNet\Diagnostics\ChartDiagnosticsGlobalStateCollection.cs" LinkBase="Shared" />
+    <!-- The repository's files, read the one way the suites read them, for what the package serves of the repository's own. -->
+    <Compile Include="..\MatPlotLibNet\Packaging\RepositoryRoot.cs" LinkBase="Shared" />
+    <Compile Include="..\MatPlotLibNet\Packaging\RepositoryTree.cs" LinkBase="Shared" />
+    <Compile Include="..\MatPlotLibNet\Packaging\TreeWalk.cs" LinkBase="Shared" />
+    <Compile Include="..\MatPlotLibNet\Packaging\SourceFile.cs" LinkBase="Shared" />
   </ItemGroup>
 
 </Project>

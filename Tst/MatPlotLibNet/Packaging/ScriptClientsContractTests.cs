@@ -64,17 +64,27 @@ public partial class ScriptClientsContractTests
     [Fact]
     public void TheClientsMount_WaitsOnTheBusyAttribute()
     {
-        var names = BusyName().Matches(Read(Client, "src", "lib", "mount-svg.ts"));
+        var names = BusyName().Matches(Read(Client, "src", "lib", "mount-svg.js"));
 
         Assert.NotEmpty(names);
         Assert.All(names, m => Assert.Equal(SvgAttributes.Busy, m.Value));
     }
 
-    [Theory]
-    [MemberData(nameof(BindingNames))]
-    public void ABinding_KeepsNoCopyOfTheClient(string binding)
+    /// <summary>Where a package of the repository keeps its own script, and the files there: the framework bindings' sources and the
+    /// Blazor package's page script, which loads the mount module from the chart hub.</summary>
+    public static TheoryData<string, string> ScriptFolders { get; } = new()
     {
-        var copies = RepositoryTree.Files($"Src/{binding}/src", "*.ts*")
+        { "matplotlibnet-react/src", "*.ts*" },
+        { "matplotlibnet-vue/src", "*.ts*" },
+        { "matplotlibnet-angular/src", "*.ts*" },
+        { "MatPlotLibNet.Blazor/wwwroot", "*.js" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ScriptFolders))]
+    public void APackagesScript_KeepsNoCopyOfTheClient(string folder, string files)
+    {
+        var copies = RepositoryTree.Files($"Src/{folder}", files)
             .Where(file => ClientDefinition().IsMatch(file.Text))
             .Select(file => file.Path)
             .ToList();
@@ -90,14 +100,5 @@ public partial class ScriptClientsContractTests
 
         Assert.Equal("@matplotlibnet/client", Manifest(Client).GetProperty("name").GetString());
         Assert.Equal($"^{version}", Manifest(binding).GetProperty("dependencies").GetProperty("@matplotlibnet/client").GetString());
-    }
-
-    [Fact]
-    public void TheBlazorPageScript_WaitsOnTheBusyAttribute()
-    {
-        var names = BusyName().Matches(Read("MatPlotLibNet.Blazor", "wwwroot", "mplLiveChart.js"));
-
-        Assert.NotEmpty(names);
-        Assert.All(names, m => Assert.Equal(SvgAttributes.Busy, m.Value));
     }
 }

@@ -18,12 +18,37 @@ namespace MatPlotLibNet.Tests.Rendering.Svg.Interaction;
 /// harness CAN faithfully simulate: drag detection, threshold, transform mutation.</para></summary>
 public class LegendDragTests
 {
+    /// <summary>Where the host keeps the offset of a chart's first legend: by the legend's place in the chart (and the chart's id
+    /// when it has one), never by an id of the svg, which a chart does not carry, so two charts in one host shared one place.</summary>
+    private const string LegendMemory = "data-mpl-legend-offset-0";
+
     private static InteractionScriptHarness BuildLegend() =>
         InteractionScriptHarness.FromBuilder(b => b
             .WithSize(600, 400)
             .WithLegendToggle()
             .Plot([1.0, 2.0, 3.0], [4.0, 5.0, 6.0], s => s.Label = "A")
             .Plot([1.0, 2.0, 3.0], [5.0, 6.0, 7.0], s => s.Label = "B"));
+
+    /// <summary>Every plot draws a legend of its own; a drag on an entry moves the legend the entry is in, not the first one.</summary>
+    [Fact]
+    public void InAFigureOfTwoPlots_ADragMovesTheLegendItStartedIn()
+    {
+        using var h = InteractionScriptHarness.FromBuilder(b =>
+        {
+            b.WithSize(800, 400).WithLegendToggle();
+            for (int i = 1; i <= 2; i++)
+                b.AddSubPlot(1, 2, i, ax => ax.Plot([1.0, 2.0, 3.0], [1.0, 2.0, 3.0], s => s.Label = "a").WithLegend());
+        });
+        var legends = h.Document.QuerySelectorAllRaw("g.legend");
+        var entry = legends[1].querySelector("[data-legend-index='0']")!;
+
+        entry.Fire(new DomEvent("pointerdown") { clientX = 50, clientY = 50, target = entry });
+        entry.Fire(new DomEvent("pointermove") { clientX = 110, clientY = 70, target = entry });
+        entry.Fire(new DomEvent("pointerup") { clientX = 110, clientY = 70, target = entry });
+
+        Assert.Contains("translate(60,20)", legends[1].getAttribute("transform") ?? "");
+        Assert.True(string.IsNullOrEmpty(legends[0].getAttribute("transform")));
+    }
 
     [Fact]
     public void Drag_LegendItem_TranslatesLegendGroup_BeyondThreshold()
@@ -181,7 +206,7 @@ public class LegendDragTests
         using var h = BuildLegend();
         var svg = h.Document.querySelector("svg")!;
         var host = svg.parentNode!;
-        var key = "data-mpl-legend-offset-" + svg.getAttribute("id");
+        var key = LegendMemory;
 
         h.Simulate("[data-legend-index='0']", "pointerdown", e => { e.clientX = 50;  e.clientY = 50; });
         h.Simulate("[data-legend-index='0']", "pointermove", e => { e.clientX = 110; e.clientY = 70; });
@@ -195,7 +220,7 @@ public class LegendDragTests
     {
         using var h = BuildLegend();
         var svg = h.Document.querySelector("svg")!;
-        var key = "data-mpl-legend-offset-" + svg.getAttribute("id");
+        var key = LegendMemory;
 
         h.Simulate("[data-legend-index='0']", "pointerdown", e => { e.clientX = 100; e.clientY = 50; });
         h.Simulate("[data-legend-index='0']", "pointermove", e => { e.clientX = 103; e.clientY = 50; });

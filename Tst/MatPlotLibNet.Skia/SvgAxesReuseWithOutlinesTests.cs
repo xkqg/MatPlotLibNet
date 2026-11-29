@@ -35,6 +35,24 @@ public sealed class SvgAxesReuseWithOutlinesTests
         Assert.Equal(FromScratch(figure), svg);
     }
 
+    /// <summary>matplotlib's <c>svg.fonttype</c> <c>'none'</c> writes the text of an SVG as text while the package's outlines are
+    /// installed, so the bytes no longer depend on whether the package loaded; a figure whose axes were kept as outlines draws them again.</summary>
+    [Fact]
+    public void AFigureKeptAsOutlines_IsDrawnAsText_UnderSvgFontTypeNone()
+    {
+        var figure = FourPanels("default", mathLabels: false);
+        _ = figure.ToSvg();
+        string outlined = figure.ToSvg();
+
+        using var asText = Plt.Style.Context(new Styling.StyleSheet("text",
+            new Dictionary<string, object> { [Styling.RcParamKeys.SvgFontType] = "none" }));
+        string svg = figure.ToSvg();
+
+        Assert.DoesNotContain("<text", outlined);
+        Assert.Contains(">title</text>", svg);
+        Assert.Equal(FromScratch(figure), svg);
+    }
+
     /// <summary>Four panels whose titles, axis labels and legend entries are plain text or hold math.</summary>
     private static Figure FourPanels(string theme, bool mathLabels)
     {

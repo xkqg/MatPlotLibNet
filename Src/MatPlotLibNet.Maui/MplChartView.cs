@@ -102,6 +102,32 @@ public class MplChartView : GraphicsView, IServerInteractive
 
     private readonly AnimationSourceFollower _animation;
 
+    /// <summary>The followers of what the view is fed from outside itself (an animation source, a streaming figure), which the view
+    /// tells when its handler goes (the view left the screen) and when a new one comes (it is back).</summary>
+    private readonly List<IControlFollower> _followers = [];
+
+    /// <summary>Hands the view a follower, to let go of its source while the view has no handler and to follow it again when one
+    /// comes.</summary>
+    private protected void Follows(IControlFollower follower) => _followers.Add(follower);
+
+    /// <inheritdoc />
+    /// <remarks>A view whose handler goes is off the screen: its followers let go of their sources, which outlive it, and keep them.</remarks>
+    protected override void OnHandlerChanging(HandlerChangingEventArgs args)
+    {
+        base.OnHandlerChanging(args);
+        if (args.NewHandler is null)
+            foreach (var follower in _followers) follower.Leave();
+    }
+
+    /// <inheritdoc />
+    /// <remarks>A view given a handler again is back on the screen: its followers follow the sources they kept, once.</remarks>
+    protected override void OnHandlerChanged()
+    {
+        base.OnHandlerChanged();
+        if (Handler is not null)
+            foreach (var follower in _followers) follower.Return();
+    }
+
     /// <summary>Gets or sets the <see cref="IAnimationSource"/> whose frames the view shows.</summary>
     public IAnimationSource? AnimationSource
     {
@@ -143,6 +169,7 @@ public class MplChartView : GraphicsView, IServerInteractive
     {
         _host = new InteractionHost(() => IsInteractive, Repaint);
         _animation = new AnimationSourceFollower(PostToMainThread, ShowFrame);
+        Follows(_animation);
         _touch = new TouchGestureTranslator(_host);
         Drawable = new MplChartDrawable(this);
         _host.HandlerFaulted += failure => ChartEventHandlerFaulted?.Invoke(failure);

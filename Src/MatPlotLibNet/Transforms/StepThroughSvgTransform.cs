@@ -167,6 +167,7 @@ public sealed class StepThroughSvgTransform : IAnimationTransform
         <script type="text/ecmascript"><![CDATA[
         (function() {
         {{SvgScriptPreamble.Root}}
+        {{SvgScriptPreamble.Lifetime}}
             var frames = svg.querySelectorAll('[data-frame]');
             var count = frames.length;
             if (count < 2) return;
@@ -204,6 +205,7 @@ public sealed class StepThroughSvgTransform : IAnimationTransform
             }
 
             function tick() {
+                if (gone()) { clearInterval(timer); timer = null; return; }
                 if (index < count - 1) show(index + 1);
                 else if (loop) show(0);
                 else stop();

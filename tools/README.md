@@ -13,6 +13,19 @@ and no class that fell). Run it from PowerShell, never as `bash tools/coverage/r
 `dotnet-coverage` does not attach and nothing is measured. `tools/coverage/thresholds.json` carries no exemptions; a class that cannot be
 tested gets `[ExcludeFromCodeCoverage]` at its source, which takes it out of the report.
 
+## The browser suite and the TypeScript packages
+
+`Tst/MatPlotLibNet.Browser` opens pages with several charts on them (a static page, the Interactive package's page, the Blazor
+sample) in a real browser through Playwright, because a script that wires the wrong chart, or a host that never runs a chart's
+script, passes every test that runs scripts in a stand-in page. On Windows it drives the installed Microsoft Edge; elsewhere the
+Chromium its Playwright release pins, which `pwsh Tst/MatPlotLibNet.Browser/bin/Release/net10.0/playwright.ps1 install --with-deps chromium`
+installs after a build (the `build-and-test` job does the same); `MPL_BROWSER_CHANNEL` names another installed browser. It is a
+suite of pages, not of classes: the coverage gate does not run it and measures none of its lines.
+
+The client, React, Vue and Angular packages are one npm workspace in `Src` (the `typescript` job of `ci.yml`): Node 24, then
+`npm ci`, `npm run build` and `npm test` (vitest) from `Src`. The workspace builds the bindings against the client's own folder,
+never a published version, and its one lock file is committed.
+
 ## The ubuntu half, run locally in docker
 
 The runners are ubuntu, so a change to a target framework, a project property or `docfx.json` is judged in a Linux container before it is

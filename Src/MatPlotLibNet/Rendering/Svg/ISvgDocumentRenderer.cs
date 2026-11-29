@@ -13,5 +13,6 @@ internal interface ISvgDocumentRenderer : ISvgRenderer
 {
     /// <summary>The figure drawn as a document in its parts; written plain it is <see cref="ISvgRenderer.Render"/>'s string.</summary>
     /// <param name="figure">The figure to draw.</param>
-    internal SvgFigureDocument RenderDocument(Figure figure);
+    /// <param name="chartId">The chart id the picture is published under, which its ids are made of; <see langword="null"/> for none.</param>
+    internal SvgFigureDocument RenderDocument(Figure figure, string? chartId);
 }

@@ -60,16 +60,21 @@ public class InteractionHostListeningTests
         Assert.False(host.Listening);
     }
 
+    /// <summary>The paint is kept: made interactive afterwards, the control acts on it at once, from the layout that paint gave.</summary>
     [Fact]
-    public void APaintOfAControlThatIsNotInteractive_GivesTheHostNothing()
+    public void APaintOfAControlThatIsNotInteractive_GivesTheHostNothing_UntilTheControlIsMadeInteractive()
     {
-        var host = new InteractionHost(() => false, Nothing);
+        bool interactive = false;
+        var host = new InteractionHost(() => interactive, Nothing);
         var figure = NewFigure();
 
         host.Painted(figure, PaintedLayout(figure));
 
         Assert.False(host.IsAttached);
         Assert.False(host.Listening);
+        interactive = true;
+        Assert.True(host.Listening);
+        Assert.True(host.IsAttached);
     }
 
     [Fact]

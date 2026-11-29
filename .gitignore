@@ -61,5 +61,8 @@ docs/contrib/indicator-tier-*.md
 ## Council/audit artifacts (local-only, not for the public tree)
 .path-manifests/
 
-# The npm bindings are installed on demand; their lock files are not kept in the repository.
+# The npm bindings are one workspace (Src/package.json) with one lock file, Src/package-lock.json, which CI installs from;
+# a lock file inside one binding's folder is not kept.
 Src/matplotlibnet-*/package-lock.json
+# What `npm run build` writes; npm publish packs it from the build, never from git.
+Src/matplotlibnet-*/dist/

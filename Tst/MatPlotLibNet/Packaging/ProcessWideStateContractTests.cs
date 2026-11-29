@@ -2,6 +2,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Text.RegularExpressions;
+using MatPlotLibNet.Styling;
 
 namespace MatPlotLibNet.Tests.Packaging;
 
@@ -11,6 +12,7 @@ namespace MatPlotLibNet.Tests.Packaging;
 /// event, a <c>Register…</c> or <c>Use…</c> method) and holds that the section "Process-wide state" of ARCHITECTURE.md names
 /// the class that owns it, so a new global is a documented decision and never an accident. CONTRIBUTING.md's class-design
 /// rules are held to say the same shapes.</summary>
+[Collection("ChartServicesGlobalState")] // the rows below edit values every figure reads, and put them back
 public class ProcessWideStateContractTests
 {
     private static readonly string Root = RepositoryRoot.Folder;
@@ -30,6 +32,25 @@ public class ProcessWideStateContractTests
     /// <summary>Process-wide places the scan cannot see because nothing writes them from outside: a cache that fills itself on
     /// first use. The section still has to name them.</summary>
     private static readonly string[] SelfFilling = ["NaturalEarth110m"];
+
+    /// <summary>A public static field, get-only property or parameterless method that holds or hands out a mutable collection (an
+    /// array, a list, a dictionary, a set): what a caller edits through it is every figure's, unless what it hands out is a copy.</summary>
+    private static readonly Regex SharedCollection = new(
+        @"public static (?:readonly )?(?:[\w.]+\[\]|(?:List|Dictionary|HashSet|Queue|Stack)<[^;{}()=]+>)\s+(?<name>\w+)\s*(?:=|;|\{\s*get|\(\s*\))",
+        RegexOptions.CultureInvariant);
+
+    /// <summary>Every public static collection of the library, by class and member, with what keeps an edit of it from a figure.</summary>
+    private static readonly Dictionary<string, string> SharedCollections = new()
+    {
+        ["FibonacciRetracement.Levels"] = "a copy of the ratios the indicator computes from (a field: its type stays the release's)",
+        ["NaturalEarth110m.BoundaryLines"] = "a list of the caller's own on every call",
+        ["NaturalEarth110m.Coastlines"] = "a list of the caller's own on every call",
+        ["NaturalEarth110m.Countries"] = "a list of the caller's own on every call",
+    };
+
+    /// <summary>The public static collections <paramref name="code"/> declares, as class and member.</summary>
+    private static IEnumerable<string> SharedCollectionsOf(string code) =>
+        SharedCollection.Matches(code).Select(m => $"{ClassDeclaration.Matches(code[..m.Index]).Last().Groups[1].Value}.{m.Groups["name"].Value}");
 
     /// <summary>The classes of <paramref name="code"/> that declare a place anyone can write.</summary>
     private static IEnumerable<string> OwnersOfWritablePlaces(string code)
@@ -67,6 +88,58 @@ public class ProcessWideStateContractTests
             $"ARCHITECTURE.md's section \"Process-wide state\" does not name: {string.Join(", ", unnamed)}.");
     }
 
+    /// <summary>A value the library shares with every figure, edited by a caller through what the public surface hands out: the edit
+    /// reaches the caller's own copy and changes nothing the library computes. Each row: the edit, how it is put back, and what the
+    /// library computes from the value.</summary>
+    private static readonly double FirstLevel = MatPlotLibNet.Indicators.FibonacciRetracement.Levels[0];
+
+    private static readonly Color FirstCycleColour = Theme.Default.CycleColors[0];
+
+    private static readonly Dictionary<string, (Action Edit, Action Undo, Func<string> Computed)> SharedValues = new()
+    {
+        ["Fibonacci levels"] = (
+            () => MatPlotLibNet.Indicators.FibonacciRetracement.Levels[0] = 0.9,
+            () => MatPlotLibNet.Indicators.FibonacciRetracement.Levels[0] = FirstLevel,
+            () => string.Join(' ', new MatPlotLibNet.Indicators.FibonacciRetracement(0, 100).Compute().Values)),
+        ["the cycle of a shipped theme"] = (
+            () => Theme.Default.CycleColors[0] = Colors.Red,
+            () => Theme.Default.CycleColors[0] = FirstCycleColour,
+            () => string.Join(' ', Theme.Default.CycleColors)),
+        ["the cycle of a copy of a shipped theme"] = (
+            () => new Theme("copy", Theme.Default).CycleColors[0] = Colors.Red,
+            () => Theme.Default.CycleColors[0] = FirstCycleColour,
+            () => Plt.Create().WithTheme(Theme.Default).Plot([1.0, 2.0], [1.0, 2.0]).Build().ToSvg()),
+    };
+
+    public static TheoryData<string> SharedValueNames { get; } = new(SharedValues.Keys);
+
+    [Theory]
+    [MemberData(nameof(SharedValueNames))]
+    public void ASharedValueEditedByACaller_ChangesNothingTheLibraryComputes(string value)
+    {
+        var (edit, undo, computed) = SharedValues[value];
+        string before = computed();
+        try
+        {
+            edit();
+            Assert.Equal(before, computed());
+        }
+        finally
+        {
+            undo();
+        }
+    }
+
+    /// <summary>A public static collection is a decision: it is named, with what keeps a caller's edit of it from the figures, and
+    /// one that leaves (or a new one) changes the list.</summary>
+    [Fact]
+    public void EveryPublicStaticCollection_IsNamedWithWhatKeepsAnEditFromAFigure()
+    {
+        var found = RepositoryTree.SourceFiles().SelectMany(file => SharedCollectionsOf(file.Code)).Order(StringComparer.Ordinal);
+
+        Assert.Equal(SharedCollections.Keys.Order(StringComparer.Ordinal), found);
+    }
+
     [Fact]
     public void TheScan_FindsAPlaceWhereOneIsWritten()
     {
@@ -79,6 +152,9 @@ public class ProcessWideStateContractTests
         Assert.Empty(OwnersOfWritablePlaces(readOnly));
         Assert.Equal(new[] { "Table" }, OwnersOfWritablePlaces(register));
         Assert.Equal(new[] { "Bus" }, OwnersOfWritablePlaces(raised));
+        const string collections = "public static class Sets\n{\n    public static readonly double[] Levels = [];\n    public static List<int> Handed() => [];\n"
+            + "    public static IReadOnlyList<int> Fixed { get; } = [];\n    public static int[] Made(int n) => new int[n];\n}";
+        Assert.Equal(new[] { "Sets.Levels", "Sets.Handed" }, SharedCollectionsOf(collections));
     }
 
     [Fact]

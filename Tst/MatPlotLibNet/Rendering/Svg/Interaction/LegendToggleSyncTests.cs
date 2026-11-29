@@ -31,6 +31,32 @@ public class LegendToggleSyncTests
 
     private static void Click(DomElement element) => element.Fire(new DomEvent("click") { target = element });
 
+    /// <summary>A figure of two plots, each with two named lines and a legend of its own, as the script given draws it.</summary>
+    private static InteractionScriptHarness TwoPlots(Action<FigureBuilder> script) =>
+        InteractionScriptHarness.FromBuilder(b =>
+        {
+            script(b.WithSize(800, 400));
+            for (int i = 1; i <= 2; i++)
+                b.AddSubPlot(1, 2, i, ax => ax.Plot([1.0, 2.0, 3.0], [1.0, 2.0, 3.0], s => s.Label = "a")
+                    .Plot([1.0, 2.0, 3.0], [3.0, 2.0, 1.0], s => s.Label = "b").WithLegend());
+        });
+
+    /// <summary>Every plot numbers its series from nought, so an entry of one plot's legend named the series of every plot with
+    /// that number: it toggles the series of its own plot, and dims only its own legend's entry.</summary>
+    [Fact]
+    public void InAFigureOfTwoPlots_AnEntryTogglesTheSeriesOfItsOwnPlot_AndDimsOnlyItsOwnEntry()
+    {
+        using var h = TwoPlots(b => b.WithLegendToggle());
+        var entries = Entries(h, 0);
+        var series = h.Document.QuerySelectorAllRaw("[data-series-index='0']");
+
+        Click(entries[0]);
+
+        Assert.Equal("none", Style(series[0], "display"));
+        Assert.NotEqual("none", Style(series[1], "display"));
+        Assert.NotEqual("0.3", Style(entries[1], "opacity"));
+    }
+
     [Fact]
     public void TheStack_HasOneEntryForEachNamedLayer_AllCarryingItsIndex()
     {

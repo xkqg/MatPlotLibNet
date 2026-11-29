@@ -45,11 +45,13 @@ export class SvgPartsDocument {
   }
 
   /**
-   * The document without its part groups: what the figure's `ToSvg` writes, byte for byte, so a chart is shown the same
-   * whether the server sent it whole or in parts. Each group's opening line and its closing `</g>` line are taken out with
-   * the line breaks the server wrote.
+   * The document as the figure's `ToSvg` writes it, byte for byte, so a chart is shown the same whether the server sent it whole
+   * or in parts: with its part groups when it carries a script (a script finds the plot an element belongs to by the part it
+   * stands in), else without them, each group's opening line and its closing `</g>` line taken out with the line breaks the
+   * server wrote.
    */
   get plain(): string {
+    if (this.svg.includes('<script')) return this.svg;
     let text = '';
     let at = 0;
     for (let start = this.svg.indexOf(PART_START); start >= 0; start = this.svg.indexOf(PART_START, at)) {

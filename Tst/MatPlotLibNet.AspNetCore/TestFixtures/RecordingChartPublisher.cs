@@ -24,6 +24,9 @@ internal sealed class RecordingChartPublisher : SilentChartPublisher
     /// the session there, or fails the call of its choosing by throwing.</summary>
     public Action? WhilePublishing { get; set; }
 
+    /// <summary>What a publish waits for before it ends, as a send to a slow viewer does; <see langword="null"/> for nothing.</summary>
+    public Task? Until { get; set; }
+
     /// <inheritdoc />
     public override Task PublishSvgAsync(string chartId, Figure figure, CancellationToken ct = default)
     {
@@ -34,7 +37,8 @@ internal sealed class RecordingChartPublisher : SilentChartPublisher
             throw ThrowAtOnce;
         }
 
-        return Throw is null ? Task.CompletedTask : Task.FromException(Throw);
+        if (Throw is not null) return Task.FromException(Throw);
+        return Until ?? Task.CompletedTask;
     }
 
     /// <summary>Returns once at least <paramref name="count"/> publishes have come.</summary>

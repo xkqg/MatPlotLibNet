@@ -55,7 +55,16 @@ internal sealed class SessionRig
 
     /// <summary>Returns once the reader has dealt with everything sent so far.</summary>
     /// <returns>A task that ends when the reader has reached the marker event.</returns>
+    /// <remarks>A batch sends what it made (its picture, its tooltips) after its last event, so one marker reached says only that
+    /// the events were dealt with. A second marker is sent once the first is reached: the one reader starts its batch after the
+    /// first batch's sends, so reaching it says those sends are done too.</remarks>
     public async Task DrainedAsync()
+    {
+        await MarkerReachedAsync();
+        await MarkerReachedAsync();
+    }
+
+    private async Task MarkerReachedAsync()
     {
         _reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Send(new DataCursorEvent("c1", 0, new PinnedAnnotation("marker", 0, 0, 0, 0, 0)));

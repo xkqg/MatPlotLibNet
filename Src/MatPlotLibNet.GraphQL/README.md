@@ -40,6 +40,10 @@ subscription { onChartSvgUpdated(chartId: "sensor-1") }
 subscription { onChartUpdated(chartId: "sensor-1") }
 ```
 
+Publish through the `IChartPublisher` the container holds: `PublishSvgAsync(chartId, figure)` reaches the `onChartSvgUpdated`
+subscribers of that chart and `PublishAsync(chartId, figure)` the `onChartUpdated` ones. With `AddMatPlotLibNetSignalR` added too,
+before or after, the same publish also reaches the SignalR viewers of the chart.
+
 ## License
 
 [MIT](https://github.com/xkqg/MatPlotLibNet/blob/main/LICENSE) -- Copyright (c) 2026 H.P. Gansevoort

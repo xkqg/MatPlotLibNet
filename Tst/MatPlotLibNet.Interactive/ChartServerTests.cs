@@ -320,19 +320,17 @@ public class ChartServerTests : IAsyncDisposable
         Assert.StartsWith("<!DOCTYPE html>", html);
     }
 
-    /// <summary>The page patches: it subscribes for parts on start and again after a reconnect (never the old way, which would
-    /// have the server send it the whole document as well), and it puts each part it receives in place of the element of the
-    /// same name, the root's new attributes on the root.</summary>
+    /// <summary>The page subscribes for whole documents and mounts each with the one module the hub serves, so the scripts of a
+    /// pushed figure run (a figure put in with innerHTML runs none): it patches nothing itself.</summary>
     [Fact]
-    public void Generate_SubscribesForParts_AndPutsEachPartInPlace()
+    public void Generate_SubscribesForWholeDocuments_AndMountsEachWithTheModule()
     {
         var html = ChartServer.Generate(TestChartId, TestSvg);
 
-        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(html, "invoke\\(\"SubscribeToParts\", chartId\\)").Count);
-        Assert.DoesNotContain("invoke(\"Subscribe\", chartId)", html);
-        Assert.Contains("connection.on(\"UpdateChartParts\"", html);
-        Assert.Contains("data-mpl-part", html);
-        Assert.Contains("parts.rootTag", html);
-        Assert.Contains("replaceWith", html);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(html, @"invoke\(""Subscribe"", chartId\)").Count);
+        Assert.Contains("import { mountSvg } from \"/charts-hub/mount-svg.js\";", html);
+        Assert.Contains("mountSvg(container, svg, connection)", html);
+        Assert.DoesNotContain("UpdateChartParts", html);
+        Assert.DoesNotContain("replaceWith", html);
     }
 }

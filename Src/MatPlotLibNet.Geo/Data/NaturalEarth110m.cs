@@ -23,13 +23,13 @@ public static class NaturalEarth110m
     private static Lazy<List<GeoFeature>> _countries = Loaded("countries.geojson");
     private static Lazy<List<GeoFeature>> _boundaryLines = Loaded("boundary_lines_land.geojson");
 
-    /// <summary>A set read from its embedded resource the first time it is asked for, by one caller however many ask at once: the
-    /// callers that asked together get the one list, which a map names its built-in set by.</summary>
+    /// <summary>A set read from its embedded resource the first time it is asked for, by one caller however many ask at once: every
+    /// caller is handed a list of its own over the one set of features, which a map names its built-in set by.</summary>
     private static Lazy<List<GeoFeature>> Loaded(string resource) =>
         new(() => LoadResource(resource), LazyThreadSafetyMode.ExecutionAndPublication);
 
-    /// <summary>The id of the built-in set <paramref name="features"/> is, when it is that very list; otherwise
-    /// <see langword="null"/> (a filtered or a made set is not a built-in one). A set that was never loaded is no list a map holds,
+    /// <summary>The id of the built-in set <paramref name="features"/> is, when it holds that set's features, every one in order;
+    /// otherwise <see langword="null"/> (a filtered or a made set is not a built-in one). A set that was never loaded is no list a map holds,
     /// so none is loaded to ask.</summary>
     /// <param name="features">A feature list a map holds.</param>
     /// <returns>The id of the built-in set, or <see langword="null"/> when the list is not one.</returns>
@@ -40,7 +40,7 @@ public static class NaturalEarth110m
         : null;
 
     private static bool IsTheListOf(Lazy<List<GeoFeature>> set, List<GeoFeature> features) =>
-        set.IsValueCreated && ReferenceEquals(features, set.Value);
+        set.IsValueCreated && features.Count == set.Value.Count && features.SequenceEqual(set.Value, ReferenceEqualityComparer.Instance);
 
     /// <summary>The built-in set of the given id; <see langword="null"/> for an id this package does not know.</summary>
     /// <param name="source">The id of a built-in set.</param>
@@ -54,17 +54,17 @@ public static class NaturalEarth110m
     };
 
     /// <summary>Loads coastline features (line geometries).</summary>
-    /// <returns>The coastlines, read once and shared.</returns>
-    public static List<GeoFeature> Coastlines() => _coastlines.Value;
+    /// <returns>The coastlines, read once: a list of the caller's own, which the caller may filter in place.</returns>
+    public static List<GeoFeature> Coastlines() => [.. _coastlines.Value];
 
     /// <summary>Loads the boundaries between countries on land (line geometries): Natural Earth's <c>admin_0_boundary_lines_land</c>,
     /// what cartopy draws as its <c>BORDERS</c> feature. A coast is no boundary; the coastlines draw it.</summary>
-    /// <returns>The boundary lines, read once and shared.</returns>
-    public static List<GeoFeature> BoundaryLines() => _boundaryLines.Value;
+    /// <returns>The boundary lines, read once: a list of the caller's own, which the caller may filter in place.</returns>
+    public static List<GeoFeature> BoundaryLines() => [.. _boundaryLines.Value];
 
     /// <summary>Loads country boundary features (polygon geometries).</summary>
-    /// <returns>The countries, read once and shared.</returns>
-    public static List<GeoFeature> Countries() => _countries.Value;
+    /// <returns>The countries, read once: a list of the caller's own, which the caller may filter in place.</returns>
+    public static List<GeoFeature> Countries() => [.. _countries.Value];
 
     private static List<GeoFeature> LoadResource(string name)
     {

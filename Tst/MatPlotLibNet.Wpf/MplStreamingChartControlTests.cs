@@ -36,7 +36,7 @@ public class MplStreamingChartControlTests
     }
 
     [Fact]
-    public void TheBoundFigureIsFollowed_TheOneReplacedIsLetGo_AndUnloadingLetsGoOfTheLast() => new Action(() =>
+    public void TheBoundFigureIsFollowed_TheOneReplacedIsLetGo_UnloadingLetsGoOfTheLast_AndLoadingAgainFollowsIt() => new Action(() =>
     {
         using var first = NewStreamingFigure();
         using var second = NewStreamingFigure();
@@ -50,6 +50,10 @@ public class MplStreamingChartControlTests
 
         control.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
         Assert.Equal(0, SubscriberCount(second));
+
+        // Back on the screen (a tab switched away and back): followed again, once, where it stayed frozen on its last picture.
+        control.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+        Assert.Equal(1, SubscriberCount(second));
     }).OnStaThread();
 
     [Fact]

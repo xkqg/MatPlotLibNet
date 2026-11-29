@@ -12,9 +12,9 @@
 
     <!-- NuGet Package Properties -->
     <PackageId>MatPlotLibNet.Mcp</PackageId>
-    <Version>1.31.0</Version>
+    <Version>1.31.1</Version>
     <Description>MCP (Model Context Protocol) stdio server for MatPlotLibNet. An AI agent renders the library's chart types to PNG, SVG or PDF from a JSON spec, reads the chart's data back as a markdown table, lists the chart types and reads the spec schema — no browser, no service.</Description>
-    <PackageTags>matplotlib;mcp;model-context-protocol;ai;agent;charting;plotting;visualization;stdio;plot</PackageTags>
+    <PackageTags>matplotlib;mcp;model-context-protocol;ai;agent;charting;plotting;visualization;stdio;plot;mcp-server;llm;ai-agent;claude;png;svg;pdf</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
@@ -26,7 +26,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.*" />
-    <PackageReference Include="ModelContextProtocol" Version="2.3.0" />
+    <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
   </ItemGroup>
 
   <ItemGroup>

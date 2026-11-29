@@ -244,6 +244,17 @@ public class ReleaseVersionContractTests
             $"README.md describes {newest.Groups[1].Value} as the newest release; the packages carry {LiveVersion()}.");
     }
 
+    /// <summary>"Where this is going" tells a reader about the newest three or four releases; every older one is in the changelog. The
+    /// section grew to fifteen releases while the agreement was three or four: a release adds its paragraph and drops the oldest.</summary>
+    [Fact]
+    public void TheReadme_DescribesTheNewestFourReleasesAtMost()
+    {
+        string section = SourceFile.SectionOf(Read("README.md"), "Where this is going");
+        string[] releases = [.. Regex.Matches(section, @"^\*\*(\d+\.\d+\.\d+)\*\*", RegexOptions.Multiline).Select(m => m.Groups[1].Value)];
+
+        Assert.InRange(releases.Length, 3, 4);
+    }
+
     [Fact]
     public void TheLineTheSecurityPolicySupports_IsTheMinorLineThePackagesCarry()
     {

@@ -70,6 +70,38 @@ public class ServerHoverRemountTests
         Assert.Equal("none", tooltip.style.display);
     }
 
+    /// <summary>The browser's own tooltip of a chart (rich tooltips) is one element on the page too: a chart redrawn twice in its
+    /// host leaves one, where every run used to add one to the page's body and none was ever taken away.</summary>
+    [Fact]
+    public void ARichTooltipChart_RedrawnTwice_LeavesOneTooltip()
+    {
+        Action<FigureBuilder> chart = b => b.WithSize(400, 300).WithRichTooltips().Bar(["a", "b"], [1.0, 2.0]);
+        using var h = InteractionScriptHarness.FromBuilder(chart);
+
+        h.Remount(chart);
+        h.Remount(chart);
+
+        Assert.Equal(1, Tooltips(h));
+    }
+
+    /// <summary>The same chart shown twice on one page, on one connection (two panels of a dashboard): each shows the tooltip in a
+    /// tooltip of its own. The page kept one route per chart id, so the chart mounted last took it, and one tooltip for both.</summary>
+    [Fact]
+    public void TwoChartsOfOneId_EachShowTheTooltip_InATooltipOfItsOwn()
+    {
+        using var h = InteractionScriptHarness.FromBuilders(Chart(20), Chart(20));
+        var hub = h.WireJsSignalRHub();
+        h.Remount(Chart(21), nth: 0);
+        h.Remount(Chart(21), nth: 1);
+
+        hub.Deliver("ReceiveTooltipContent", "c", "both");
+
+        var tooltips = h.Document.QuerySelectorAllRaw("div[role=tooltip]");
+        Assert.Equal(2, tooltips.Length);
+        Assert.All(tooltips, t => Assert.Equal("both", t.innerHTML));
+        Assert.Equal(1, hub.HandlerCount("ReceiveTooltipContent"));
+    }
+
     [Fact]
     public void ATooltipForAnotherChart_IsNotShownOnThisOne()
     {

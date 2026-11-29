@@ -2,6 +2,16 @@
 
 MatPlotLibNet enforces **≥90% line coverage AND ≥90% branch coverage on every public class**. The CI build fails if any class drops below its threshold or regresses against the committed baseline.
 
+**Status (v1.31.1, several charts on one page, one chart for several viewers, components and threads):** **1,753/1,753 classes at
+≥90/90**, strict gate PASS with no regressions (`PASS: All 1753 classes meet 90/90 threshold + no regressions`). Total project
+coverage: **99.9L / 99.2B**; **32,257 tests, 0 failures** across the 12 measured suites; the Linux run of the same gate, collected in
+a container and checked on the host, passes with the same total. The wiki, fidelity, WPF, Uno and benchmark-program suites, the new
+browser suite (pages with several charts in a real browser) and the TypeScript packages' suites run beside the gate and are not
+measured by it. The gate counts 466 more classes than it did at 1.30.0 and fewer tests: facts of one shape became rows of one theory.
+Four classes read short on the first run, each a path a change of the release had added without a test (a streaming session that
+takes over from the one before, a subscribe the hub refuses, a control made interactive after its paint, a native control that comes
+back on screen); each got a row in the test that owns it.
+
 **Status (v1.30.0, a figure drawn again draws only what changed: every change reports itself, an unchanged subplot is handed out again in SVG and replayed in a native control, every target is drawn by one sequence, and over SignalR a viewer that patches is sent only the parts that changed; and the whole library put in order, one owner for each rule):** **1,287/1,287 classes at ≥90/90**, strict gate **PASSES** with no
 regressions (`PASS: All 1287 classes meet 90/90 threshold + no regressions`). Total project coverage:
 **99.8L / 99.1B**; **33,185 tests, 0 failures** (4 skipped) across the 12 measured suites (the wiki suite, the fidelity suite, the WPF suite, the Uno suite

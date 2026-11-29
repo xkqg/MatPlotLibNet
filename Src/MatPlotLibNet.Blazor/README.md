@@ -42,77 +42,39 @@ Add `.WithServerInteraction(...)` on the figure builder to send browser interact
 
 For client-side-only interaction (no server round-trip), use `.WithBrowserInteraction()` instead. It switches on pan and zoom, **legend toggle (click) and legend drag (press-and-hold to reposition; v1.7.2)**, treemap drilldown, sankey hover, 3D rotation, rich tooltips, highlight and brush selection, all automatically. The library detects which scripts are relevant per chart and emits only those.
 
-```razor
-@page "/interactive"
-@using MatPlotLibNet.AspNetCore
-@using MatPlotLibNet.Rendering.Svg
-@using MatPlotLibNet.Transforms
-@inject FigureRegistry Registry
-@implements IDisposable
+The chart is made once and registered where the application starts, not in the page: a page that registered it under one id
+would take the chart from the window that opened the page before, and closing either window would end it for the other.
 
-<div id="host">@((MarkupString)_svg)</div>
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddMatPlotLibNetSignalR();
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
-<script>
-    (function () {
-        // Mounts a chart's SVG markup in host and runs the scripts inside it. A <script> that arrives through
-        // innerHTML never runs, so each one is replaced by a fresh copy, which the browser runs as it is inserted.
-        // A chart the viewer is in the middle of a drag or a band on says so (data-mpl-busy): replacing it would cut
-        // the gesture off, so the latest picture waits for the chart's mpl:idle event.
-        function mplMountSvg(host, svgMarkup) {
-            var busy = host.querySelector('svg[data-mpl-busy]');
-            if (busy) {
-                var first = !host.__mplHeldBack;
-                host.__mplHeldBack = svgMarkup;
-                if (first) busy.addEventListener('mpl:idle', function () {
-                    var held = host.__mplHeldBack; host.__mplHeldBack = null;
-                    if (held) mplMountSvg(host, held);
-                }, { once: true });
-                return;
-            }
-            host.innerHTML = svgMarkup;
-            host.querySelectorAll('script').forEach(function (inert) {
-                var live = document.createElementNS(inert.namespaceURI, 'script');
-                for (var i = 0; i < inert.attributes.length; i++)
-                    live.setAttribute(inert.attributes[i].name, inert.attributes[i].value);
-                live.textContent = inert.textContent;
-                inert.parentNode.replaceChild(live, inert);
-            });
-        }
+double[] xs = [0.0, 1.0, 2.0, 3.0], ys = [0.0, 1.0, 0.5, 0.8];
+var figure = Plt.Create()
+    .WithTitle("Damped sine — server-authoritative")
+    .Plot(xs, ys)
+    .WithServerInteraction("blazor-interactive", i => i.All())
+    .Build();
+builder.Services.AddSingleton(figure);
 
-        var conn = new signalR.HubConnectionBuilder()
-            .withUrl('/charts-hub').withAutomaticReconnect().build();
-        window.__mpl_signalr_connection = conn;
-        conn.on('UpdateChartSvg', function (id, svg) {
-            if (id === 'blazor-interactive') mplMountSvg(document.getElementById('host'), svg);
-        });
-        conn.start().then(function () { return conn.invoke('Subscribe', 'blazor-interactive'); });
-    })();
-</script>
-
-@code {
-    private string _svg = string.Empty;
-
-    protected override void OnInitialized()
-    {
-        var figure = Plt.Create()
-            .WithTitle("Damped sine — server-authoritative")
-            .Plot(xs, ys)
-            .WithServerInteraction("blazor-interactive", i => i.All())
-            .Build();
-
-        figure.SubPlots[0].XAxis.Min = xs[0];
-        figure.SubPlots[0].XAxis.Max = xs[^1];
-
-        Registry.Register("blazor-interactive", figure);
-        _svg = new SvgTransform().Render(figure);
-    }
-
-    public void Dispose() => _ = Registry.UnregisterAsync("blazor-interactive");
-}
+var app = builder.Build();
+app.Services.GetRequiredService<FigureRegistry>().Register("blazor-interactive", figure);
+app.MapChartHub();
 ```
 
-On a page of your own, as above, the dispatcher script looks up `window.__mpl_signalr_connection`, so the `<script>` block only needs to run once per page. There is no per-chart wiring. With `MplLiveChart` none of it is needed. `FigureRegistry.Register` installs a background reader task for each chart, so the hub method returns in microseconds and the rendering happens asynchronously, off the request thread.
+```razor
+@page "/interactive"
+@inject Figure Chart
+
+<MplLiveChart ChartId="blazor-interactive" InitialFigure="Chart" />
+```
+
+`InitialFigure` draws the chart before the connection is made; the hub sends the whole picture at the first change after that.
+
+`MplLiveChart` mounts the picture so its script runs, hands the script the connection its client holds and holds a redraw back during
+a gesture, so the page writes no JavaScript; two of them on one page each wire their own chart. `FigureRegistry.Register` installs a
+background reader task for each chart, so the hub method returns in microseconds and the rendering happens asynchronously, off the
+request thread.
 
 A runnable version ships in `Samples/MatPlotLibNet.Samples.Blazor/Components/Pages/Interactive.razor`, on route `/interactive`; it is one `MplLiveChart`.
 

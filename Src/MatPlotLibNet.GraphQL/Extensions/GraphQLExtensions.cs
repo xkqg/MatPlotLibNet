@@ -4,6 +4,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using MatPlotLibNet.AspNetCore;
 using MatPlotLibNet.Models;
 using MatPlotLibNet.Rendering;
@@ -19,7 +20,10 @@ public static class GraphQLExtensions
     /// <param name="services">The service collection.</param>
     extension(IServiceCollection services)
     {
-        /// <summary>Registers HotChocolate GraphQL services with chart query and subscription types.</summary>
+        /// <summary>Registers HotChocolate GraphQL services with chart query and subscription types. The
+        /// <see cref="IChartPublisher"/> the application publishes through becomes the <see cref="GraphQLChartPublisher"/>, so every
+        /// publish reaches the GraphQL subscribers of its chart; with SignalR added too (<c>AddMatPlotLibNetSignalR</c>, before or
+        /// after this call) it also reaches the SignalR viewers.</summary>
         /// <param name="figureFactory">Factory function that creates a <see cref="Figure"/> for a given chart identifier.</param>
         /// <returns>The service collection for chaining.</returns>
         public IServiceCollection AddMatPlotLibNetGraphQL(
@@ -30,7 +34,9 @@ public static class GraphQLExtensions
             services.AddSingleton<IChartRenderer, ChartRenderer>();
             services.AddSingleton<ISvgRenderer, SvgTransform>();
             services.AddSingleton<IChartEventSender, ChartEventSender>();
-            services.AddSingleton<IChartPublisher, ChartPublisher>();
+            services.Replace(ServiceDescriptor.Singleton<IChartPublisher>(sp => new GraphQLChartPublisher(
+                sp.GetService<ChartPublisher>() ?? (IChartPublisher)NullChartPublisher.Instance,
+                sp.GetRequiredService<IChartEventSender>(), sp.GetRequiredService<IChartSerializer>(), sp.GetRequiredService<ISvgRenderer>())));
 
             services
                 .AddGraphQLServer()

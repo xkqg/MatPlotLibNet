@@ -23,17 +23,18 @@ public class SvgGradientRegistryTests
         var sb = new StringBuilder();
         var reg = new SvgElementBuffer.SvgGradientRegistry(sb);
         var id = reg.Register(Color.FromHex("#FF0000"), Color.FromHex("#00FF00"), 0, 0, 100, 100);
-        Assert.Equal("grad-0", id);
+        Assert.Equal("grad-0", id.WithIdsNumbered());
     }
 
     [Fact]
-    public void Register_SecondGradient_ReturnsIncrementedId()
+    public void Register_SecondGradient_ReturnsAnotherId()
     {
         var sb = new StringBuilder();
         var reg = new SvgElementBuffer.SvgGradientRegistry(sb);
-        reg.Register(Color.FromHex("#FF0000"), Color.FromHex("#00FF00"), 0, 0, 10, 0);
+        var first = reg.Register(Color.FromHex("#FF0000"), Color.FromHex("#00FF00"), 0, 0, 10, 0);
         var id2 = reg.Register(Color.FromHex("#0000FF"), Color.FromHex("#FFFF00"), 0, 0, 20, 0);
-        Assert.Equal("grad-1", id2);
+        Assert.StartsWith("grad-", id2, StringComparison.Ordinal);
+        Assert.NotEqual(first, id2);
     }
 
     /// <summary>What a fresh registry writes when it registers a gradient.</summary>
@@ -41,7 +42,7 @@ public class SvgGradientRegistryTests
     {
         var sb = new StringBuilder();
         new SvgElementBuffer.SvgGradientRegistry(sb).Register(from, to, x1, y1, x2, y2);
-        return sb.ToString();
+        return sb.ToString().WithIdsNumbered();
     }
 
     /// <summary>What each fact about the markup of this class held, as one row: how it is drawn, the tokens it must carry and the ones it must not.</summary>

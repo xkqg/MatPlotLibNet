@@ -181,7 +181,7 @@ public sealed class MauiGraphicsRenderContext : IRenderContext, IOutlineClipRend
     /// <inheritdoc />
     /// <remarks>The library's own metrics, the ones the layout measured every label with: a canvas that measured with
     /// a width of its own would place text the layout had left room of another width for.</remarks>
-    public MplSize MeasureText(string text, MplFont font) => FontMetricsDefault.Current.Measure(text, font);
+    public MplSize MeasureText(string text, MplFont font) => _surface.Text.Metrics.Measure(text, font);
 
     /// <inheritdoc />
     public void SetOpacity(double opacity)

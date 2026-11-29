@@ -55,4 +55,16 @@ public static class RcParamKeys
     // Image
     /// <summary>rc parameter key for the default colormap used by image and heatmap series.</summary>
     public const string ImageCmap         = "image.cmap";
+
+    // SVG
+    /// <summary>rc parameter key for the salt the ids of an SVG are hashed with (matplotlib's <c>svg.hashsalt</c>). Unset, every
+    /// figure takes a salt of its own, so two figures on one page never share an id; set, every figure takes this one, so the same
+    /// figure writes the same bytes on every run.</summary>
+    public const string SvgHashSalt       = "svg.hashsalt";
+
+    /// <summary>rc parameter key for how an SVG writes its text (matplotlib's <c>svg.fonttype</c>). <c>"path"</c>, the default, writes
+    /// every text as the outlines of its glyphs wherever a glyph source is installed (the Skia package installs one when it loads), so the
+    /// picture looks alike on every machine; without one the text stays text. <c>"none"</c> writes every text as text, set in a font the
+    /// viewer has, whatever is installed, so the bytes do not depend on which packages loaded. Any other value is refused.</summary>
+    public const string SvgFontType       = "svg.fonttype";
 }

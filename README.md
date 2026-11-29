@@ -18,6 +18,18 @@ ASP.NET Core, inside a Verso notebook cell, and TypeScript clients are there for
 
 ## Where this is going
 
+**1.31.1** lets several charts share one page, and one chart its viewers, components and threads. Every figure writes SVG ids of
+its own, hashed as matplotlib hashes them, so two charts never clip each other or share a title (`RcParamKeys.SvgHashSalt` fixes the
+salt for SVG that is the same on every run). A chart's script wires only its own chart, a legend click acts on its own plot, two
+treemaps or Sankey diagrams in one figure keep apart, and a 3-D plot no longer switches zoom and pan off for the plots beside it. One
+module mounts every pushed chart so its scripts run, in Blazor, React, Vue, Angular and the browser popup alike, and a redraw waits
+while the reader drags. Live charts that share one client share one connection and keep their updates, a chart registered again
+hands over to the new figure, a server keeps a chart only while someone views it, GraphQL subscribers receive what is published, and
+a WPF, Avalonia, Uno or MAUI control lets go of what feeds it while it is off screen and answers its first gesture when it is made
+interactive after its paint. A style or a font set on another thread is taken whole, a colormap the library ships can no longer be
+overwritten by name, and `RcParamKeys.SvgFontType` (matplotlib's `svg.fonttype`) keeps the text of an SVG as text. A new suite
+opens pages with several charts in a real browser, which is where these bugs showed.
+
 **1.31.0** lets you choose what a native chart does with the pointer and the keyboard. The WPF, Avalonia, Uno and MAUI controls take a
 `ControllerFactory`: start from `InteractionController.DefaultModifiers`, take out the legend toggle or change the zoom and keep the other
 gestures, or hand the control a controller of your own ([Custom Interaction](https://github.com/xkqg/MatPlotLibNet/wiki/Custom-Interaction) on the wiki). A control you leave alone behaves as before.
@@ -57,125 +69,17 @@ translucent line or text keeps its opacity in the SVG, a figure built with `AddS
 cell through JSON, and the MCP server draws a spec that holds shapes, spans or annotations and no series. The three
 rows that were still to come on the roadmap are done.
 
-**1.28.0** draws more of what matplotlib draws. `Stairs`, `VLines`, `HLines` and `Triplot` join the chart verbs, and a
-sixth family of verbs (`Psd`, `Csd`, `Cohere`, `MagnitudeSpectrum`, `PhaseSpectrum`, `AngleSpectrum`, `Acorr`,
-`Xcorr`) draws a sampled signal in the frequency domain, and its correlation, with matplotlib's defaults; the twelve
-bring the chart verbs to thirty-eight. A contour label follows its line, upright and in the line's colour; a figure
-carries text, a legend and an image of its own (`FigText`, `FigLegend`, `FigImage`), drawn on a figure with no subplot
-too; and an inset marks the region it zooms into (`IndicateZoom`). The spectrogram windows each frame once and draws
-its rows at the frequencies they are, a line that is downsampled keeps its gaps, and a line set to `LineStyle.None`
-draws no line. A figure's texts, legend and images and an inset's zoom travel through JSON and the MCP server.
-
-**1.27.0** finishes the roadmap. A word cloud, a chord diagram, a ternary plot and a Piper diagram are new charts, a
-selection in one chart can light the same rows in another, and an animation can be saved as one SVG that steps through
-its frames. A live chart sends its own gestures, one handler interface receives them, and several viewers of one chart
-share it by design. The native controls return Home to the first view, the MAUI view reaches the same functions, and the
-Windows heads are tested by CI. 57 of the 59 indicators have a streaming form that follows each new bar, and transfer
-entropy follows a window.
-
-**1.26.0** gives marks that are a size in data units a home. A waffle chart, a calendar of events, Point and Figure
-and Renko charts draw squares, stripes and boxes that tile the plot area, and Kagi draws its thick and thin lines. A
-fill can run from one colour to another, an arrow can follow a connected scatter, and the frame of a plot can be
-trimmed: a spine spans only the data's range, a plot keeps an equal scale on request, and parallel coordinates label
-every column in its own units. An icicle chart, an arc diagram and a stem-and-leaf plot join the layouts, a waterfall
-chart can mark a target on each bar, and the comparison with matplotlib now runs in CI. Three new series types (the
-waffle chart, Point and Figure and the icicle chart) join the chart types, and six new verbs (`CalendarEvents`,
-`Renko`, `Kagi`, `ConnectedScatter`, `StemAndLeaf`, `MatShow`) bring the chart verbs to 26.
-
-**1.25.0** gives each value a chart resolves one owner that every reader asks. The colour bar puts its ticks where the
-chart's normaliser puts its colours, a theme owns the neutral grey that reference lines and outlines wear, a grid the
-author changed stays a change over whichever theme the figure is drawn under (a polar chart's rings and a 3-D chart's
-walls included), and a light's strength reaches the surfaces and bars it lights. Saving to `.png`, `.pdf` or `.gif`
-without the Skia package is refused rather than written as SVG, and axes that share a scale share its margins, so a table
-stands directly under the curve it counts. The statistics grow: the violin reads the same Gaussian estimator as the
-density plot, `ProbabilityPlot` draws a Q-Q plot against an exponential, uniform, log-normal or Student t distribution (or
-one of your own), `RiskTable` puts the numbers at risk and the log-rank test under a survival plot, and `ShewhartChart`
-draws the individuals, moving range, X-bar, range, p and c charts and marks points by Nelson's eight tests. The volume
-tools gain an anchored VWAP (`Vwap(bars, anchor)`) and a volume profile (`VolumeProfile`). The library now has 59
-indicators.
-
-**1.24.0** gathers every Y axis of a chart into one container. The primary axis is the first axis of the left side,
-and each further axis stacks outward past the one before it, on either side and as many times as the chart needs one:
-`WithAddRightYAxis` and `WithAddLeftYAxis` add an axis with its own range, ticks, colour, series and legend entry,
-there is no "second" or "third" in the name to count, and the four scales 1.23.0 stopped at are no limit any more. The
-older verbs for a secondary and for an outward-stacked Y axis keep working and are marked obsolete in favour of them;
-the changelog lists each with what replaces it. A Y axis title now stands the same distance from its tick labels on the
-left and on the right, 4 px between the title and the widest label by default, and `WithYAxisTitleGap` sets another
-distance for the whole chart; the left title no longer runs off the edge of the figure. Every axis draws the way the
-primary one does, with its own log or symlog scale, tick locator, minor ticks and a title in math markup, and a line on
-a left-hand axis can carry its name at its end. A figure written to JSON keeps every axis, whatever their number, and
-a figure that stays within the old four writes the file 1.23.0 wrote. A chart server drops a zoom or pan that names a
-subplot it does not have, and one event that fails no longer ends the chart's session for good, as it used to; the MCP
-server checks every axis of a chart spec instead of the first two. The texts of a chart are placed with more care: a
-legend left at `Best` stands where it covers the fewest marks, as matplotlib's `loc='best'` does, an annotation takes the
-theme's text size and can move by a number of pixels or out of the way of the data and the legend, a bar's value label
-stands beyond the bar's end whichever way the bar points, and a turned tick label has room beside the plot.
-
-The same release picks up thirteen more rows of the roadmap, each one rule where there had been two. A colour bar puts
-its ticks at round numbers, as many as fit along its length. A polar chart has one radial scale that its rings, lines,
-bars and heatmap all read, and polar bars stack, so a wind rose is one `PolarBar` call for each speed class. Bars stack
-on both sides of zero, so a Likert scale is a stacked bar chart. A filled contour fills the bands between its levels
-over the grid and follows the limits you set. A series that cannot be drawn from the data it was given is refused when
-it is built, and not when the chart is drawn, and the MCP server names the place in the spec where it stands. A stacked
-area names its layers in the legend, a state timeline's legend entry shows its states, and a series says for itself
-whether it needs axes around it. A map from `MatPlotLibNet.Geo` keeps its holes, comes back from JSON, colours its
-regions by a value (`Choropleth`) and takes points, bubbles, hexagon bins, flows along great circles, a cartogram (one whose
-countries still meet at their borders too) and a Dorling map.
-
-**1.23.0** moves the technical indicators that read a candle's open, high, low, close and volume from separate
-array parameters to one `OhlcvBars` value, built with the factory that names the columns the indicator actually
-uses (`OhlcvBars.Hlc(high, low, close)`, `OhlcvBars.Cv(close, volume)`, and so on) instead of repeating the same
-arrays across every indicator on a chart. A chart with more than two scales now has somewhere to put the extra
-ones: a verb that stacks a second axis past the first on either side — four scales total, two left and two
-right, each with its own range, ticks, series and legend entry, the way matplotlib moves a twin's spine outward. A
-secondary axis restores through the same registry the primary one does, so a bar or an area survives there and on
-the top axis too, not only a line or a point; and a wheel zoom, a drag pan, a rectangle zoom and Home now move
-every one of those axes, each by its own amount, whether the server answers the gesture or a native control does.
-Underneath, the close to a hundred chart verbs the fluent API builds from now live one-per-file as extension
-members on `Axes` instead of all sharing one class — a file-layout change only, no call a reader writes is any
-different because of it.
-
-**1.22.0** lets several series share one colour instead of each taking the next one from the theme's cycle, and
-spends it on three things: a Kaplan-Meier curve now draws its confidence band and its censor marks in the curve's
-own colour, and two new verbs, `Raincloud` (a half violin, a narrow box and a group's raw points in one colour) and
-`Horizon` (a signed series folded into bands of two hues), bring the axes builder to seventeen verbs.
-
-**1.21.0** makes every chart type and every axes setting round-trip through JSON whole. A Sankey's nodes and
-links, a treemap's, sunburst's, dendrogram's and clustermap's trees, a tree grid's rows, a polar chart's data, a
-streaming chart's current points and a planar 3-D bar's data all come back from JSON as themselves now, not a
-placeholder — the [MCP server](https://github.com/xkqg/MatPlotLibNet/wiki/MCP-Server) lists and accepts all eight
-again, where it used to refuse them by name. An axes' Z axis, its 3-D pane colours and its tooltip switch come back
-too. The one series this release did not reach is `MatPlotLibNet.Geo`'s `GeoPolygonSeries`, named on the
-[roadmap](ROADMAP.md); 1.24.0 brings it back from JSON too.
-
-**1.20.0** turns charts that took a page of code into one call. Fifteen verbs on the axes builder, among them
-`Pareto`, `Ridgeline`, `CalendarHeatmap`, `QQPlot`, `ControlChart`, `KaplanMeier`, `StreamGraph` and `Marimekko`, take
-the data as you hold it (names, groups, samples, dates) and build the chart from the series the library already has.
-Underneath them, a figure written to JSON now reads back as the picture it was, with every setting it draws, so the
-MCP server and every transport carry it whole. NaN is the one missing value: a line breaks at a gap, as in
-matplotlib, and nothing is drawn at NaN. Bars on a log axis reach the bottom edge, horizontal bars work, category
-names are tick labels with room for the axis title, and `WithDpi` and `SaveOptions` now reach the file. Every new call
-is shown in code on the wiki's [examples page](https://github.com/xkqg/MatPlotLibNet/wiki/Examples#1200).
-
-**1.19.0** is for charts with more than one line and more than one axis. `WithDirectLabel()` writes a line's name at
-its end, in the line's own colour, instead of in the legend, and `SetYAxisColor` / `SetXAxisColor` colour an axis to
-match its line in one call, on the left, bottom, right and top axis alike. The right-hand and top axes now follow their
-own tick settings, get room of their own in the layout and keep their colours through JSON, and a line on them hides
-when its legend entry is clicked. On a server-interactive chart and in the WPF, Avalonia and Uno controls, hover,
-selection, zoom, pan and the data cursor report the values the reader sees, on log axes too, and an axis limit you
-set, reversed or not, is now exactly the range drawn. Every new call
-is shown in code on the wiki's [examples page](https://github.com/xkqg/MatPlotLibNet/wiki/Examples#1190), and every C#
-example in the wiki now compiles.
-
-After that, releases follow what the community needs: bug fixes, documentation, and whatever comes up in real use.
-Open a [Discussion](https://github.com/xkqg/MatPlotLibNet/discussions) or an
+The releases before these four are in the [CHANGELOG](CHANGELOG.md), and in code on the wiki's
+[examples page](https://github.com/xkqg/MatPlotLibNet/wiki/Examples). From here, releases follow what the community needs:
+bug fixes, documentation, and whatever comes up in real use. Open a
+[Discussion](https://github.com/xkqg/MatPlotLibNet/discussions) or an
 [Issue](https://github.com/xkqg/MatPlotLibNet/issues); that is what decides the next release. Every release, with
 its migration notes, is listed in the [CHANGELOG](CHANGELOG.md), and the [roadmap](ROADMAP.md) says what is done,
 what is still to come and what is left out on purpose, with a section for each row on the
 [wiki's page](https://github.com/xkqg/MatPlotLibNet/wiki/Roadmap).
 
-Quality bar: every class must pass a strict coverage gate of ≥90 % line and branch coverage (1,287 classes, at
-99.8 % line / 99.1 % branch) across 33,185 tests. A separate suite (`Tst/MatPlotLibNet.Fidelity`) compares the
+Quality bar: every class must pass a strict coverage gate of ≥90 % line and branch coverage (1,753 classes, at
+99.9 % line / 99.2 % branch) across 32,257 tests, on Windows and on Linux. A separate suite (`Tst/MatPlotLibNet.Fidelity`) compares the
 rendering with reference images drawn by matplotlib, and CI runs it.
 
 ---

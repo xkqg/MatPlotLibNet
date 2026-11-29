@@ -44,6 +44,10 @@ public sealed class DomElement
     /// the server through. A property here because the stub element is a CLR object and cannot grow members from a script.</summary>
     public object? __mplHub { get; set; }
 
+    /// <summary>Mirrors a property a script sets on an element it made (an overlay names the chart it belongs to): a browser keeps
+    /// any property a script sets on a node, the harness only those it declares.</summary>
+    public DomElement? __mplChart { get; set; }
+
     /// <summary>Mirrors DOM <c>element.innerHTML</c> as text: what is assigned is kept as the element's content, not
     /// parsed (the server tooltip writes its HTML here).</summary>
     public string innerHTML { get => Xml.Value; set => Xml.Value = value ?? ""; }

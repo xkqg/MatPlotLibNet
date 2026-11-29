@@ -28,7 +28,11 @@ public sealed class MplChartControl : MplChartSurface
     private readonly AnimationSourceFollower _animation;
 
     /// <summary>Initializes a new chart control.</summary>
-    public MplChartControl() => _animation = new AnimationSourceFollower(PostAtRenderPriority, ShowFrame);
+    public MplChartControl()
+    {
+        _animation = new AnimationSourceFollower(PostAtRenderPriority, ShowFrame);
+        Follows(_animation);
+    }
 
     /// <summary>Gets or sets the <see cref="Models.Figure"/> rendered in this control.</summary>
     public Figure? Figure

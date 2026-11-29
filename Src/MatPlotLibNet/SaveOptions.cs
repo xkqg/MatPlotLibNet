@@ -45,9 +45,10 @@ public sealed record SaveOptions
     public int? SvgDecimalPrecision { get; init; }
 
     /// <summary>A prefix put in front of every id an SVG defines and in front of every reference to one (<c>id</c>,
-    /// <c>url(#id)</c>, <c>href="#id"</c> and the <c>aria-labelledby</c> and <c>aria-describedby</c> lists), so several
-    /// figures can share one HTML page without sharing an id: give each figure its own, <c>"revenue-"</c> and
-    /// <c>"costs-"</c>. A figure's own subplots never share an id whatever this is. <see langword="null"/> or an empty
+    /// <c>url(#id)</c>, <c>href="#id"</c> and the <c>aria-labelledby</c> and <c>aria-describedby</c> lists): a readable name of
+    /// your own, <c>"revenue-"</c> and <c>"costs-"</c>. Several figures share one HTML page without it, as each figure hashes its
+    /// ids with a salt of its own (<see cref="Styling.RcParamKeys.SvgHashSalt"/> fixes it for SVG that is the same on every run), and a
+    /// figure's own parts never share an id either. <see langword="null"/> or an empty
     /// string, the default, changes nothing. The prefix has to be a valid XML name (a letter or underscore first, then
     /// letters, digits, <c>-</c>, <c>_</c> or <c>.</c>) and anything else is refused. Used by an SVG only.</summary>
     public string? SvgIdPrefix { get; init; }

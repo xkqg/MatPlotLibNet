@@ -266,9 +266,13 @@ Plt.Create()
 
 ## Several figures on one HTML page
 
-Every SVG defines ids of its own (clip paths, hatches, gradients), so two figures written into one page would each resolve
-the other's. `SaveOptions.SvgIdPrefix` puts a prefix in front of every id the document defines and every reference to one, and
-a subplot after the first in a figure writes ids with its own number (`s1-clip-0`).
+Every SVG defines ids of its own (clip paths, hatches, gradients, its title), and a page holds them all, so the ids are made as
+matplotlib makes them: each part of a figure writes them under a prefix of its own (`s0-clip-…`, `s1-hatch-…`), followed by a
+hash of what they define and of a salt that is the figure's own. Two figures on one page never share an id, with nothing to set.
+For SVG that is the same on every run, fix the salt the way matplotlib does, with `rcParams["svg.hashsalt"]`
+(`RcParams.Default.Set(RcParamKeys.SvgHashSalt, "my-site")`, or a `Plt.Style.Context` around the figures); figures that differ
+still write different ids under it. `SaveOptions.SvgIdPrefix` puts a readable name of your own in front of every id and every
+reference to one:
 
 ```csharp
 var growth = Plt.Create()
@@ -283,3 +287,11 @@ decline.Save("decline.svg", new SaveOptions { SvgIdPrefix = "decline" });
 ```
 
 A prefix that is not an XML name (it must begin with a letter or an underscore) is refused by name.
+
+## Text in an SVG: outlines or text
+
+With `MatPlotLibNet.Skia` loaded, an SVG writes every text as the outlines of its glyphs, as matplotlib's `svg.fonttype` `'path'`
+does: the picture looks the same on every machine, but its text cannot be selected or searched. To keep every text a `<text>`
+element, set in a font the viewer has, set the font type to `"none"` (`RcParams.Default.Set(RcParamKeys.SvgFontType, "none")`, or a
+`Plt.Style.Context` around the figures). The SVG is then the same whether or not the package has loaded. Any value but `"path"` and
+`"none"` is refused when it is set.

@@ -48,11 +48,20 @@ public sealed partial class SvgRenderContext : IRenderContext, IMarkupRenderCont
     /// <summary>A context whose clip, hatch and gradient ids carry the prefix of <paramref name="ids"/>: the context of a later
     /// subplot of a figure, whose ids must not repeat those of the subplots before it.</summary>
     /// <param name="ids">The scope that names the ids this context writes.</param>
-    internal SvgRenderContext(SvgIdScope ids)
+    internal SvgRenderContext(SvgIdScope ids) : this(ids, TextServices.Current)
     {
+    }
+
+    /// <summary>A context of a draw that measures and writes text with <paramref name="text"/>, the text services the draw read when
+    /// it began, so every part of the draw measures alike.</summary>
+    /// <param name="ids">The scope that names the ids this context writes.</param>
+    /// <param name="text">The text services of the draw.</param>
+    internal SvgRenderContext(SvgIdScope ids, TextServices text)
+    {
+        _surface.Text = text;
         _buffer = new SvgElementBuffer(ids);
         _marks = new SvgMarkWriter(_buffer);
-        _texts = new SvgTextWriter(_buffer);
+        _texts = new SvgTextWriter(_buffer, text);
         _markup = new SvgMarkupWriter(_buffer);
     }
 
@@ -141,13 +150,13 @@ public sealed partial class SvgRenderContext : IRenderContext, IMarkupRenderCont
     public void PopClip() => _buffer.PopClip();
 
     /// <inheritdoc />
-    /// <remarks>The set of the looks the surface was told while the installed glyph source outlines text from the package's own fonts
-    /// (<see cref="Rendering.Svg.SvgRenderContext.SvgTextWriter.OutlinesInPackageFaces"/>, which carry every face of every set); the library's own while text is written
+    /// <remarks>The set of the looks the surface was told while the glyph source of its draw outlines text from the package's own fonts
+    /// (<see cref="TextServices.OutlinesInPackageFaces"/>, which carry every face of every set); the library's own while text is written
     /// for the viewer's fonts, which may hold none of them.</remarks>
-    MathFontSet IThemedRenderContext.MathFonts => _surface.MathFontsFor(inPackageFonts: SvgTextWriter.OutlinesInPackageFaces);
+    MathFontSet IThemedRenderContext.MathFonts => _surface.MathFontsFor(inPackageFonts: _surface.Text.OutlinesInPackageFaces);
 
     /// <inheritdoc />
-    public Size MeasureText(string text, Font font) => FontMetricsDefault.Current.Measure(text, font);
+    public Size MeasureText(string text, Font font) => _surface.Text.Metrics.Measure(text, font);
 
     /// <inheritdoc />
     public void DrawRichText(RichText richText, Point position, Font font, TextAlignment alignment)
@@ -243,18 +252,15 @@ public sealed partial class SvgRenderContext : IRenderContext, IMarkupRenderCont
     /// text, except the texts a series has the surface cut (a contour's labels). A value over the buffer, held by the surface, so it allocates
     /// nothing.</summary>
     /// <param name="buffer">The buffer the texts are written into.</param>
-    internal readonly struct SvgTextWriter(SvgElementBuffer buffer)
+    /// <param name="services">The text services of the draw: the outlines a text is written as, the metrics its advance is measured with.</param>
+    internal readonly struct SvgTextWriter(SvgElementBuffer buffer, TextServices services)
     {
-        /// <summary>Whether the installed glyph source outlines text in the package's own faces (a shaping one: the Skia package's): the one
-        /// test of whether a rich text is outlined, and so set in the faces of the math font set of the looks.</summary>
-        internal static bool OutlinesInPackageFaces => GlyphPathProviderDefault.Current is IShapedGlyphPathProvider;
-
         /// <summary>Writes a text whose <paramref name="alignment"/> edge stands at <paramref name="position"/>, turned
         /// <paramref name="rotation"/> degrees counter-clockwise about it.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void Write(string text, Point position, Font font, TextAlignment alignment, double rotation)
         {
-            if (GlyphPathProviderDefault.Current?.OutlineOf(text, font, alignment) is { } outline)
+            if (services.Outlines?.OutlineOf(text, font, alignment, services.Metrics) is { } outline)
             {
                 buffer.WriteText(new OutlineElement(outline, position, font, alignment.StartOffset(outline.Advance), rotation));
                 return;

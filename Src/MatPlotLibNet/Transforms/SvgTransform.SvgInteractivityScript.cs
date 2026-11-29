@@ -13,16 +13,12 @@ public sealed partial class SvgTransform
     // at the locator (SvgScriptPreamble.Root)
     //   Per-chart isolation: self-locate via document.currentScript so
     //   multi-chart pages don't cross-talk.
-    // at `if (svg.querySelector('.mpl-3d-scene')) return;`
-    //   When the SVG hosts a 3D scene, the 2D pan/zoom handler must NOT install: it
-    //   would steal pointer/wheel events from the 3D rotation script (last call wins on
-    //   setPointerCapture; bubble order on wheel). matplotlib's NavigationToolbar2
-    //   disables Pan/Zoom on 3D axes for the same reason — viewBox-pan-on-rotating-cube
-    //   is double-translation noise.
-    // at `var persistKey = svg.getAttribute('id') ? 'mpl-' + svg.getAttribute('id') : null`
-    //   URL-hash state persistence (opt-in).
-    //   Set data-mpl-persist="true" on the SVG to enable. Each chart's id seeds the
-    //   hash key (mpl-{id}=zoom:cx,cy,w,h); multi-chart pages use | separators.
+    // at `function inScene(e) {`
+    //   An event that starts in a plot holding a 3D scene is the 3D rotation script's: the 2D
+    //   pan/zoom handler leaves it alone, so it never steals a drag or a wheel from the scene (last
+    //   call wins on setPointerCapture). matplotlib's NavigationToolbar2 disables Pan/Zoom on 3D
+    //   axes for the same reason. Every other plot of the figure still zooms and pans: a 3D plot
+    //   beside it used to switch the handler off for the whole figure.
     // at `var MIN_ZOOM = 0.1;`
     //   Clamps prevent runaway zoom (cumulative wheel deltas
     //   can otherwise reduce viewBox to near-zero, blanking the chart) and pan
@@ -78,43 +74,14 @@ public sealed partial class SvgTransform
         {{SvgScriptPreamble.Root}}
         {{SvgScriptPreamble.Capture}}
         {{SvgScriptPreamble.UserPoint}}
-            if (svg.querySelector('.mpl-3d-scene')) return;
+        {{SvgScriptPreamble.AxesScope}}
+            function inScene(e) { var plot = axesOf(e.target || svg); return plot !== svg && plot.querySelector('.mpl-3d-scene') !== null; }
             svg.setAttribute('tabindex', '0');
             svg.setAttribute('aria-roledescription', 'interactive chart');
             var vb = svg.getAttribute('viewBox').split(' ').map(Number);
             var origVb = vb.slice();
             var isPanning = false, startX = 0, startY = 0;
             var panStep = 20;
-
-            var persistKey = svg.getAttribute('id') ? 'mpl-' + svg.getAttribute('id') : null;
-            var persistEnabled = persistKey && svg.getAttribute('data-mpl-persist') === 'true';
-            function persistVB() {
-                if (!persistEnabled || typeof window === 'undefined' || !window.location) return;
-                var hashSegment = persistKey + '=zoom:' + vb.map(function(n){ return n.toFixed(2); }).join(',');
-                var hash = (window.location.hash || '').replace(/^#/, '');
-                var parts = hash ? hash.split('|') : [];
-                var newParts = parts.filter(function(p){ return p.indexOf(persistKey + '=') !== 0; });
-                newParts.push(hashSegment);
-                try { window.location.hash = newParts.join('|'); } catch (_) {}
-            }
-            function restoreVB() {
-                if (!persistEnabled || typeof window === 'undefined' || !window.location) return;
-                var hash = (window.location.hash || '').replace(/^#/, '');
-                if (!hash) return;
-                var parts = hash.split('|');
-                for (var i = 0; i < parts.length; i++) {
-                    if (parts[i].indexOf(persistKey + '=zoom:') === 0) {
-                        var raw = parts[i].split('zoom:')[1];
-                        var nums = raw.split(',').map(Number);
-                        if (nums.length === 4 && nums.every(function(n){ return !isNaN(n); })) {
-                            vb[0] = nums[0]; vb[1] = nums[1]; vb[2] = nums[2]; vb[3] = nums[3];
-                            svg.setAttribute('viewBox', vb.join(' '));
-                            return;
-                        }
-                    }
-                }
-            }
-            restoreVB();
 
             var MIN_ZOOM = 0.1;
             var MAX_ZOOM = 10.0;
@@ -140,6 +107,7 @@ public sealed partial class SvgTransform
             }
 
             svg.addEventListener('wheel', function(e) {
+                if (inScene(e)) return;
                 e.preventDefault();
                 var step = e.deltaY < 0 ? 1 : -1;
                 var scale = Math.pow({{SvgScriptPreamble.ZoomNotchIn}}, step);
@@ -170,6 +138,7 @@ public sealed partial class SvgTransform
             }
             var lastPinchDist = 0;
             svg.addEventListener('pointerdown', function(e) {
+                if (inScene(e)) return;
                 activePointers[e.pointerId] = { x: e.clientX, y: e.clientY };
                 capture(svg, e);
                 if (pointerCount() === 1) {
@@ -221,12 +190,14 @@ public sealed partial class SvgTransform
             svg.addEventListener('pointerup', endPointer);
             svg.addEventListener('pointercancel', endPointer);
 
-            svg.addEventListener('dblclick', function() {
+            svg.addEventListener('dblclick', function(e) {
+                if (inScene(e)) return;
                 vb = origVb.slice();
                 svg.setAttribute('viewBox', vb.join(' '));
             });
 
             svg.addEventListener('keydown', function(e) {
+                if (inScene(e)) return;
                 var step = panStep * (vb[2] / svg.clientWidth || 1);
                 switch (e.key) {
                     case '+': case '=': vb[0] += vb[2]*0.05; vb[1] += vb[3]*0.05; vb[2] *= 0.9; vb[3] *= 0.9; break;

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The pages a chart is shown on, run in a real browser: several charts on one page, through every way the library puts a chart
+       into a page. A test double of a page proves only its own half; this suite is where the page itself answers. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.*" />
+    <!-- Pinned: the browsers a Playwright release drives are the ones its own install command downloads. -->
+    <PackageReference Include="Microsoft.Playwright" Version="1.65.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Src\MatPlotLibNet\MatPlotLibNet.csproj" />
+    <ProjectReference Include="..\..\Src\MatPlotLibNet.Interactive\MatPlotLibNet.Interactive.csproj" />
+    <!-- The sample apps the pages are served by, built with the suite and started as their own process (SampleApp). -->
+    <ProjectReference Include="..\..\Samples\MatPlotLibNet.Samples.Blazor\MatPlotLibNet.Samples.Blazor.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Compile Include="..\MatPlotLibNet\Packaging\RepositoryRoot.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+</Project>

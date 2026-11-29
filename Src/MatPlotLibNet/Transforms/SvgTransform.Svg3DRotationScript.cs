@@ -88,7 +88,8 @@ public sealed partial class SvgTransform
     //   kept for pre-pointer-events runtimes.
     //   stopPropagation prevents the event bubbling to the SVG root and
     //   triggering the 2D pan handler (defence in depth — the 2D handler also
-    //   bails at init for 3D charts).
+    //   leaves alone every event that starts in a plot holding a scene). The keys the
+    //   scene handles stop there too, so an arrow key turns the camera and pans nothing.
     // at `function moveDrag(e) {`
     //   matplotlib parity
     //   (mpl_toolkits/mplot3d/axes3d.py:_on_move, roll = 0):
@@ -371,7 +372,7 @@ public sealed partial class SvgTransform
                     }
                     persistAngles();
                     reprojectAll();
-                    e.preventDefault();
+                    e.preventDefault(); e.stopPropagation();
                 });
                 scene.setAttribute('tabindex', '0');
             });

@@ -236,7 +236,7 @@ internal sealed record ThemeDto
             Background = theme.Background.OrNullAtRest(Plain.Background),
             ForegroundText = theme.ForegroundText.OrNullAtRest(Plain.ForegroundText),
             AxesBackground = theme.AxesBackground.OrNullAtRest(Plain.AxesBackground),
-            CycleColors = theme.CycleColors.OrNullAtRest(Plain.CycleColors),
+            CycleColors = theme.CycleColors.OrNullAtRest(Plain.HeldCycleColors),
             DefaultFont = theme.DefaultFont.DescribedUnlessAtRest(Plain.DefaultFont, FontDto.From),
             DefaultGrid = theme.DefaultGrid.DescribedUnlessAtRest(Plain.DefaultGrid, GridDto.From),
             PropCycler = PropCyclerDto.From(theme.PropCycler),

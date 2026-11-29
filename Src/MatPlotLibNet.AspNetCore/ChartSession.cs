@@ -26,6 +26,7 @@ internal sealed class ChartSession : IRegisteredChart
     private readonly CancellationTokenSource _cts = new();
     private readonly object _gate;
     private readonly Task _reader;
+    private readonly Task? _takesOver;
     private long _droppedEvents;
     private long _faultedEvents;
     private volatile Exception? _lastFault;
@@ -37,16 +38,26 @@ internal sealed class ChartSession : IRegisteredChart
     /// <inheritdoc />
     public ChannelWriter<FigureInteractionEvent> Gestures => Events.Writer;
 
+    /// <param name="chartId">The chart the session is.</param>
+    /// <param name="figure">The figure the gestures change.</param>
+    /// <param name="publisher">Where the figure is sent when it changed.</param>
+    /// <param name="callerPublisher">Where a viewer's own answers (a tooltip) are sent.</param>
+    /// <param name="options">The handlers of the chart.</param>
+    /// <param name="figureGate">The gate whoever else writes the figure holds too; <see langword="null"/> for one of its own.</param>
+    /// <param name="takesOver">The end of the session this one replaces: the reader waits for it and then sends the figure, so the
+    /// viewers see the new figure and nothing of the old one arrives after it. <see langword="null"/> when it replaces none.</param>
     public ChartSession(
         string chartId,
         Figure figure,
         IChartPublisher publisher,
         ICallerPublisher callerPublisher,
         ChartSessionOptions options,
-        object? figureGate = null)
+        object? figureGate = null,
+        Task? takesOver = null)
     {
         ChartId = chartId;
         Figure = figure;
+        _takesOver = takesOver;
         _gate = figureGate ?? new object();
         _publisher = publisher;
         _callerPublisher = callerPublisher;
@@ -75,6 +86,12 @@ internal sealed class ChartSession : IRegisteredChart
         var reader = Events.Reader;
         try
         {
+            if (_takesOver is { } previous)
+            {
+                await previous.WaitAsync(ct).ConfigureAwait(false);
+                await PublishFigureAsync(ct).ConfigureAwait(false);
+            }
+
             while (await reader.WaitToReadAsync(ct).ConfigureAwait(false))
             {
                 var batch = new ChartEventBatch();
@@ -186,9 +203,7 @@ internal sealed class ChartSession : IRegisteredChart
     {
         if (batch.Mutated)
         {
-            // The publisher renders the figure before it awaits anything, so taking the gate for the call is taking it
-            // for the render: whoever else writes this figure (a stream's scale mode) cannot do it half-way through.
-            await GuardedAsync(() => { lock (_gate) { return _publisher.PublishSvgAsync(ChartId, Figure, ct); } }).ConfigureAwait(false);
+            await PublishFigureAsync(ct).ConfigureAwait(false);
         }
 
         if (batch.Mover is { } mover)
@@ -201,6 +216,11 @@ internal sealed class ChartSession : IRegisteredChart
             await GuardedAsync(() => _callerPublisher.SendTooltipAsync(connectionId, ChartId, html, ct)).ConfigureAwait(false);
         }
     }
+
+    /// <summary>Sends the figure. The publisher renders it before it awaits anything, so taking the gate for the call is taking it
+    /// for the render: whoever else writes this figure (a stream's scale mode) cannot do it half-way through.</summary>
+    private Task PublishFigureAsync(CancellationToken ct) =>
+        GuardedAsync(() => { lock (_gate) { return _publisher.PublishSvgAsync(ChartId, Figure, ct); } });
 
     /// <summary>Runs one send of the batch's tail, counting a failure as a fault instead of letting it end the reader.</summary>
     private async Task GuardedAsync(Func<Task> send)

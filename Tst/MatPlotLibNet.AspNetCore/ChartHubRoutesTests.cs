@@ -11,8 +11,26 @@ namespace MatPlotLibNet.AspNetCore.Tests;
 /// <summary>A native control sends a rectangle zoom, a span selection, a rotation and the three drawing tools to the hub by the
 /// name <see cref="HubMethodNames"/> gives them, and the hub used to have no method of that name, so the event was dropped
 /// where it arrived. Each of the six routes now reaches the chart's session, stamped with the connection it came in on.</summary>
+[Collection("ChartDiagnosticsGlobalState")]
 public class ChartHubRoutesTests
 {
+    /// <summary>A gesture for a chart the registry does not hold (one that ended, or a page that names another id) goes nowhere; it
+    /// is said where the library says what it could not use, so the miss can be seen.</summary>
+    [Fact]
+    public void AGestureForAChartNotRegistered_IsSaidAsADiagnostic()
+    {
+        using var diagnostics = new MatPlotLibNet.Tests.DiagnosticsCapture();
+        var caller = Substitute.For<HubCallerContext>();
+        caller.ConnectionId.Returns("conn-1");
+        var hub = new ChartHub(new FigureRegistry(new SilentChartPublisher()), new ChartSubscriptions()) { Context = caller };
+
+        hub.OnZoom(new ZoomEvent("gone", 0, 0, 1, 0, 1));
+
+        var said = Assert.Single(diagnostics.Seen);
+        Assert.Equal(nameof(ChartHub), said.Source);
+        Assert.Contains("'gone'", said.Message, StringComparison.Ordinal);
+    }
+
     public static TheoryData<string, FigureInteractionEvent> Routes() => new()
     {
         { nameof(ChartHub.OnRectangleZoom), new RectangleZoomEvent("c", 0, 0, 1, 0, 1) },

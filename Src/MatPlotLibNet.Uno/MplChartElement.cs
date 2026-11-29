@@ -26,9 +26,12 @@ public sealed class MplChartElement : MplChartSurface
     private readonly AnimationSourceFollower _animation;
 
     /// <summary>Initializes a new chart element.</summary>
-    public MplChartElement() =>
+    public MplChartElement()
+    {
         // A frame arrives on the animation's own thread, and a dependency property may only be set on the dispatcher's.
         _animation = new AnimationSourceFollower(work => DispatcherQueue.Post(work), fig => Figure = fig);
+        Follows(_animation);
+    }
 
     /// <summary>Gets or sets the <see cref="Models.Figure"/> rendered in this element.</summary>
     public Figure? Figure

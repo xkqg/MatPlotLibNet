@@ -81,6 +81,39 @@ public class MplLiveChartLifecycleTests : BunitContext
 
         await ((IAsyncDisposable)cut.Instance).DisposeAsync();
         Assert.False(fake.Disposed);
+        // It leaves its chart, so the server stops sending a chart nobody shows; the client counts who watches what.
+        Assert.Equal(["chart-1"], fake.Unsubscribed);
+    }
+
+    public static TheoryData<string> HubFailures { get; } = new("connect", "subscribe");
+
+    /// <summary>A hub that cannot be reached, or that refuses the chart, costs the chart its updates, not the page: the connect
+    /// used to throw out of the render, which ends a Blazor Server circuit with every component on it.</summary>
+    [Theory]
+    [MemberData(nameof(HubFailures))]
+    public void AHubThatCannotBeReachedOrRefusesTheChart_DoesNotThrowOutOfTheRender(string failing)
+    {
+        var failure = new HttpRequestException("no hub here");
+        var fake = failing == "connect" ? new RecordingSubscriptionClient { ConnectFails = failure } : new RecordingSubscriptionClient { SubscribeFails = failure };
+
+        var cut = Render<MplLiveChart>(parameters => parameters.Add(p => p.ChartId, "chart-1").Add(p => p.Client, fake));
+
+        Assert.NotNull(cut.Instance);
+        Assert.Empty(fake.Subscribed);
+    }
+
+    /// <summary>A component given another chart id (a list keyed by place, a route parameter) follows it: it watched the first
+    /// chart for good and dropped every update of the new one.</summary>
+    [Fact]
+    public void AChartIdThatChanges_IsWatchedInsteadOfTheOldOne()
+    {
+        var fake = new RecordingSubscriptionClient();
+        var cut = Render<MplLiveChart>(parameters => parameters.Add(p => p.ChartId, "chart-1").Add(p => p.Client, fake));
+
+        cut.Render(parameters => parameters.Add(p => p.ChartId, "chart-2"));
+
+        Assert.Equal(["chart-1", "chart-2"], fake.Subscribed);
+        Assert.Equal(["chart-1"], fake.Unsubscribed);
     }
 
     /// <summary>The initial figure is drawn before the hub pushes anything.</summary>

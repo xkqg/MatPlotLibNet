@@ -17,7 +17,7 @@ public class SvgRootRoleTests
         {
             b.WithTitle(title);
         }
-        return b.ToSvg();
+        return b.ToSvg().WithIdsNumbered();
     }
 
     /// <summary>What each fact about the markup of this class held, as one row: how it is drawn, the tokens it must carry and the ones it must not.</summary>
@@ -25,8 +25,8 @@ public class SvgRootRoleTests
     {
         new DrawnToken("AFigureWithALink_IsAGroup", () => Render(t => t.Url = "/?panel=x"), "role=\"group\"") { Absent = ["role=\"img\""] },
         // An untitled tile row still has an accessible name: the tile labels, joined.
-        new DrawnToken("AnUntitledFigure_TakesItsNameFromItsTiles", () => Render(t => t.Label = "Processes"), "<title id=\"chart-title\">Processes</title>"),
-        new DrawnToken("ATitle_StillWins", () => Render(t => t.Label = "Processes", title: "Order service — fleet"), "<title id=\"chart-title\">Order service — fleet</title>"),
+        new DrawnToken("AnUntitledFigure_TakesItsNameFromItsTiles", () => Render(t => t.Label = "Processes"), "<title id=\"title-0\">Processes</title>"),
+        new DrawnToken("ATitle_StillWins", () => Render(t => t.Label = "Processes", title: "Order service — fleet"), "<title id=\"title-0\">Order service — fleet</title>"),
         new DrawnToken("AFigureWithoutALink_IsAnImage", () => Render(), "role=\"img\""),
     };
 

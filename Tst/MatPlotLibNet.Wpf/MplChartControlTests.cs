@@ -34,6 +34,21 @@ public class MplChartControlTests
         Assert.Null(first.SubPlots[0].XAxis.Min);
     }).OnStaThread();
 
+    /// <summary>A chart made interactive after it was painted acts at the first wheel: a still chart is never painted again, and the
+    /// control ignored every gesture until something else repainted it.</summary>
+    [Fact]
+    public void AChartMadeInteractiveAfterItWasPainted_ZoomsAtTheFirstWheel() => new Action(() =>
+    {
+        var figure = LineFigure();
+        var control = new MplChartControl { Figure = figure };
+        var host = control.PaintedOnce();
+
+        control.IsInteractive = true;
+        host.HandleScroll(new ScrollInputArgs(400, 300, 0, 3.0, ModifierKeys.None));
+
+        Assert.NotNull(figure.SubPlots[0].XAxis.Min);
+    }).OnStaThread();
+
     [Fact]
     public void AFrameOfTheAnimationSource_IsShownOnTheDispatcher_AndALetGoSourceShowsNone() => new Action(() =>
     {

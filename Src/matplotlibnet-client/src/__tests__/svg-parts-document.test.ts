@@ -2,7 +2,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 import { describe, it, expect } from 'vitest';
-import { SvgPartsDocument } from '../lib/svg-parts-document';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { SvgPartsDocument, type SvgParts } from '../lib/svg-parts-document';
 
 const N = '\r\n';
 const part = (name: string, body: string) => `<g data-mpl-part="${name}">${N}${body}${N}</g>${N}`;
@@ -48,11 +50,17 @@ describe('SvgPartsDocument', () => {
     expect(document.wrapped).toBe(before);
   });
 
-  it('gives the plain document without its part groups', () => {
-    const document = new SvgPartsDocument(doc(ROOT, '<rect/>', '<g><g>a</g></g>', '<g>b</g>', '<text>o</text>', SCRIPT + N));
+  // The cases the C# client is held to as well (Tst/Shared/svg-parts-cases.json): both put a part in place, and give the plain
+  // document, the same way.
+  const cases: { name: string; wrapped: string; parts: SvgParts; svg: string; plain: string }[] =
+    JSON.parse(readFileSync(resolve(process.cwd(), '../../Tst/Shared/svg-parts-cases.json'), 'utf8'));
 
-    expect(document.plain).toBe(ROOT + N + '<title id="chart-title">t</title>' + N + '<rect/>' + N + '<g><g>a</g></g>' + N
-      + '<g>b</g>' + N + '<text>o</text>' + N + SCRIPT + N + '</svg>' + N);
+  it.each(cases)('$name', ({ wrapped, parts, svg, plain }) => {
+    const document = new SvgPartsDocument(wrapped);
+
+    expect(document.apply(parts)).toBe(true);
+    expect(document.wrapped).toBe(svg);
+    expect(document.plain).toBe(plain);
   });
 
   it('takes the line breaks the server wrote, whichever they are', () => {

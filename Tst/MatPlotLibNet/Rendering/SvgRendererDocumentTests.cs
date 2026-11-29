@@ -28,7 +28,7 @@ public class SvgRendererDocumentTests
     {
         ISvgRenderer writer = new CallersWriter();
 
-        Assert.Null(writer.RenderDocument(TwoPanels()));
+        Assert.Null(writer.RenderDocument(TwoPanels(), "chart"));
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public class SvgRendererDocumentTests
     {
         ISvgRenderer writer = new SvgTransform();
 
-        var document = writer.RenderDocument(TwoPanels());
+        var document = writer.RenderDocument(TwoPanels(), "chart");
 
         Assert.NotNull(document);
         Assert.Equal(2, document.Axes.Count);

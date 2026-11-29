@@ -13,15 +13,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MatPlotLibNet.Blazor.Tests;
 
-/// <summary>Serializes every test in this assembly that subscribes to the process-global
-/// <see cref="ChartDiagnostics.Emitted"/> event. xunit test collections are scoped per assembly, so
-/// this mirrors (does not share state with) the sibling <c>ChartDiagnosticsGlobalState</c> collection
-/// defined in the MatPlotLibNet.Tests assembly.</summary>
-[CollectionDefinition("ChartDiagnosticsGlobalState", DisableParallelization = true)]
-public sealed class ChartDiagnosticsGlobalStateCollection
-{
-}
-
 /// <summary>Council fix — <see cref="ChartSubscriptionClient"/>'s private DisposeCurrentHubAsync used
 /// a bare <c>catch { }</c> around <c>hub.DisposeAsync()</c> to swallow dispose-time races (an
 /// already-closing/closed hub during teardown, e.g. a second ConnectAsync tearing down the prior hub

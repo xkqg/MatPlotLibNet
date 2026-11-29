@@ -19,10 +19,13 @@
     "@angular/common": "^19.0.0",
     "@microsoft/signalr": "^8.0.0",
     "rxjs": "^7.8.0",
-    "tslib": "^2.6.0"
+    "tslib": "^2.6.0",
+    "vitest": "^3.0.0"
   },
   "scripts": {
-    "build": "tsc"
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "keywords": [
     "angular",

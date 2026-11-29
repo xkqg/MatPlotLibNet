@@ -39,6 +39,21 @@ public sealed class SkiaFontsTests
         Assert.Equal("Noto Sans Hebrew", registered.Family);
     }
 
+    /// <summary>A font registered while a figure is drawn again and again (a live chart) is the face of its next draw: a plot kept
+    /// from the draws before was handed out as it was, in the face that stood in for the font, for as long as nothing else changed.</summary>
+    [Fact]
+    public void AFontRegistered_IsTheFaceOfTheNextDraw_OfAFigureDrawnBefore()
+    {
+        using var hebrew = Plt.Style.Context(new StyleSheet("hebrew", new Dictionary<string, object> { [RcParamKeys.FontFamily] = "Noto Sans Hebrew" }));
+        var figure = Plt.Create().AddSubPlot(1, 1, 1, ax => ax.WithTitle("שלום").Plot([1.0, 2.0], [3.0, 4.0])).Build();
+        for (int i = 0; i < 3; i++) _ = figure.ToSvg();   // from the third draw the plot is handed out as kept
+        string before = figure.ToSvg();
+
+        SkiaFonts.Register(NotoSansHebrewPath);
+
+        Assert.NotEqual(before, figure.ToSvg());
+    }
+
     [Fact]
     public void Resolve_AfterRegister_ReturnsTheRegisteredFont()
     {

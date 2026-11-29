@@ -7,9 +7,9 @@
 
     <!-- NuGet Package Properties -->
     <PackageId>MatPlotLibNet.Interactive</PackageId>
-    <Version>1.31.0</Version>
+    <Version>1.31.1</Version>
     <Description>Interactive display for MatPlotLibNet. Show charts in a browser popup with live SignalR updates.</Description>
-    <PackageTags>matplotlib;charting;plotting;visualization;interactive;browser;signalr;kestrel</PackageTags>
+    <PackageTags>matplotlib;charting;plotting;visualization;interactive;browser;signalr;kestrel;real-time;pan-zoom;svg</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
@@ -36,6 +36,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="MatPlotLibNet.Interactive.Tests" />
+    <!-- The browser suite opens the page the server shows a figure on, without launching a browser of the machine. -->
+    <InternalsVisibleTo Include="MatPlotLibNet.Browser.Tests" />
   </ItemGroup>
 
 </Project>

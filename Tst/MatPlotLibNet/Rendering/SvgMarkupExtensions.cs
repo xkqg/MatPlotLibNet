@@ -125,6 +125,9 @@ public static partial class SvgMarkupExtensions
     [GeneratedRegex("""url\(#([^)]*)\)""")]
     private static partial Regex UrlPattern();
 
+    [GeneratedRegex(@"\b(?<part>(?:bg|ov|s\d+)-)?(?<kind>clip|grad|hatch|title|desc)-[0-9a-f]{10}\b")]
+    private static partial Regex HashedIdPattern();
+
     [GeneratedRegex(@"<polyline\s+points=""([^""]+)""")]
     private static partial Regex PolylinePattern();
 
@@ -201,14 +204,35 @@ public static partial class SvgMarkupExtensions
         /// <summary>Every id a <c>url(#id)</c> reference points at, in document order.</summary>
         public IReadOnlyList<string> UrlReferences() => [.. UrlPattern().Matches(svg).Select(reference => reference.Groups[1].Value)];
 
+        /// <summary>The markup with every id the library hashes (<c>{part}{kind}-{hash}</c>) numbered instead, per part and kind in
+        /// the order each first appears: <c>s2-grad-0</c>, <c>clip-1</c>, <c>title-0</c>. A test of what is drawn reads its ids this
+        /// way; the hash itself is held by <c>SvgIdUniquenessTests</c>.</summary>
+        public string WithIdsNumbered()
+        {
+            var numbers = new Dictionary<string, int>(StringComparer.Ordinal);
+            var given = new Dictionary<string, string>(StringComparer.Ordinal);
+            return HashedIdPattern().Replace(svg, match =>
+            {
+                if (given.TryGetValue(match.Value, out string? numbered)) return numbered;
+                string kind = match.Groups["part"].Value + match.Groups["kind"].Value;
+                int number = numbers.GetValueOrDefault(kind);
+                numbers[kind] = number + 1;
+                return given[match.Value] = string.Create(CultureInfo.InvariantCulture, $"{kind}-{number}");
+            });
+        }
+
         /// <summary>The text as an XML document, a picture or a project file: the one place a test parses markup.</summary>
         public XDocument Xml() => XDocument.Parse(svg);
 
         /// <summary>Every element called <paramref name="local"/> anywhere in the picture, in document order.</summary>
         public IEnumerable<XElement> Each(string local) => svg.Xml().Each(local);
 
-        /// <summary>The elements called <paramref name="local"/> that are drawn straight into the picture, not inside a group.</summary>
-        public IEnumerable<XElement> Direct(string local) => svg.Xml().Root!.Children(local);
+        /// <summary>The elements called <paramref name="local"/> that are drawn straight into the picture, not inside a group. A scripted
+        /// picture is written in its parts (a group each, <see cref="MatPlotLibNet.Rendering.Svg.SvgPartMarker"/>), which is how the
+        /// picture is written, not a group it draws: what stands in a part counts as drawn straight in.</summary>
+        public IEnumerable<XElement> Direct(string local) => svg.Xml().Root!.Elements()
+            .SelectMany(element => element.Attribute(MatPlotLibNet.Rendering.Svg.SvgPartMarker.Attribute) is null ? [element] : element.Elements())
+            .Where(element => element.Name.LocalName == local);
 
         /// <summary>How often <paramref name="needle"/> occurs in the markup, each occurrence counted once (they do not overlap).</summary>
         public int CountOf(string needle) => svg.AsSpan().Count(needle.AsSpan());

@@ -58,11 +58,13 @@ describe('MplLiveChart', () => {
     expect(wrapper.html()).not.toContain('<svg>initial</svg>');
   });
 
-  it('passes chartId and hubUrl to the composable', () => {
+  it('passes chartId, as a getter the composable follows, and hubUrl to the composable', () => {
     mount(MplLiveChart, {
       props: { chartId: 'sensor-1', hubUrl: '/my-hub' },
     });
 
-    expect(useMplLiveChart).toHaveBeenCalledWith('sensor-1', '/my-hub');
+    const [chartId, hubUrl] = vi.mocked(useMplLiveChart).mock.calls[0];
+    expect((chartId as () => string)()).toBe('sensor-1');
+    expect(hubUrl).toBe('/my-hub');
   });
 });

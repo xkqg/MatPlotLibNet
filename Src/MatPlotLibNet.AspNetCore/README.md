@@ -77,6 +77,11 @@ app.MapChartHub();
 4. One background reader task per chart (`ChartSession`) drains the channel in order. It applies each event with `FigureInteractionEvent.ApplyTo(figure)` and calls `IChartPublisher.PublishSvgAsync` once per drained batch. Bursts therefore coalesce: 50 wheel events over one frame produce exactly one re-render. One event costs the chart only itself: an event that names a subplot the figure does not have (the figure changed after the page drew, or the index was crafted) is dropped and changes nothing, and one that throws, such as an application event that fails in its `ApplyTo` or a registered handler that fails, is counted and skipped. The reader goes on with the next event and keeps answering; only cancelling the session or closing the channel ends it.
 5. `PublishSvgAsync` sends the new SVG to every subscriber of the chart's SignalR group. Several viewers of the same chart stay in sync through that existing group mechanism, and the hub stamps every event with the connection it came in on and the name the chart gave it ("Viewer 2"); `EnableViewerCursors()` shows each viewer's pointer to the others.
 
+**The hub authorizes nothing.** Any connection can join a chart by its id and send it gestures; the name a chart gives a viewer
+is a label, not a right. Protect a chart that only some users may see or change as any ASP.NET Core endpoint is protected: map
+the hub in a route group that requires authorization (`app.MapGroup("/secure").RequireAuthorization().MapChartHub()`, which serves
+the hub and its mount module under `/secure/charts-hub`), or set an authorization fallback policy.
+
 ### Event hierarchy (`MatPlotLibNet.Interaction` in the core package)
 
 The events are stacked records, and each one applies itself. The hierarchy follows SOLID-OCP: to add a new interaction, add a new subclass.
@@ -109,52 +114,28 @@ Opting in sets `Figure.ChartId` and `Figure.ServerInteraction = true`. It also t
 
 ### Frontend hookup
 
-Any environment that can create a `@microsoft/signalr` `HubConnection` will work. Unless the chart is an `MplLiveChart`, which hands its script the connection its client holds, the script inside the SVG reads `window.__mpl_signalr_connection` each time it sends an event, and registers its hover-tooltip handler on that connection when it runs, so the host page exposes the connection globally once, before it mounts the first SVG.
-
-The interaction script travels inside the SVG, and a browser never runs a `<script>` that arrives through `innerHTML`. Mount every SVG, the first one and each update, with a function that puts the markup in place and re-creates its script elements, such as `mplMountSvg` below. With a plain `innerHTML` the chart is drawn but no gesture reaches the server.
+Any environment that can create a `@microsoft/signalr` `HubConnection` will work. The interaction script travels inside the SVG,
+and a browser never runs a `<script>` that arrives through `innerHTML`, so mount every SVG, the first one and each update, with
+`mountSvg`: it puts the markup in place, runs its scripts, hands them the connection you pass and holds a redraw back while the viewer
+is in the middle of a drag. `MapChartHub` serves it next to the hub, as `/charts-hub/mount-svg.js`; the npm packages ship the same
+module as `@matplotlibnet/client`.
 
 ```html
 <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
-<script>
-    // Mounts a chart's SVG markup in host and runs the scripts inside it. A <script> that arrives through
-    // innerHTML never runs, so each one is replaced by a fresh copy, which the browser runs as it is inserted.
-    // A chart the viewer is in the middle of a drag or a band on says so (data-mpl-busy): replacing it would cut
-    // the gesture off, so the latest picture waits for the chart's mpl:idle event.
-    function mplMountSvg(host, svgMarkup) {
-        var busy = host.querySelector('svg[data-mpl-busy]');
-        if (busy) {
-            var first = !host.__mplHeldBack;
-            host.__mplHeldBack = svgMarkup;
-            if (first) busy.addEventListener('mpl:idle', function () {
-                var held = host.__mplHeldBack; host.__mplHeldBack = null;
-                if (held) mplMountSvg(host, held);
-            }, { once: true });
-            return;
-        }
-        host.innerHTML = svgMarkup;
-        host.querySelectorAll('script').forEach(function (inert) {
-            var live = document.createElementNS(inert.namespaceURI, 'script');
-            for (var i = 0; i < inert.attributes.length; i++)
-                live.setAttribute(inert.attributes[i].name, inert.attributes[i].value);
-            live.textContent = inert.textContent;
-            inert.parentNode.replaceChild(live, inert);
-        });
-    }
+<script type="module">
+    import { mountSvg } from '/charts-hub/mount-svg.js';
 
     const host = document.getElementById('chart-host');
     const conn = new signalR.HubConnectionBuilder()
         .withUrl('/charts-hub')
         .withAutomaticReconnect()
         .build();
-    window.__mpl_signalr_connection = conn;
     conn.on('UpdateChartSvg', (id, svg) => {
-        if (id === 'live-1') mplMountSvg(host, svg);
+        if (id === 'live-1') mountSvg(host, svg, conn);
     });
-    conn.start()
-        .then(() => conn.invoke('Subscribe', 'live-1'))
-        .then(() => fetch('/api/chart/live.svg'))
-        .then(resp => resp.text())
-        .then(svg => mplMountSvg(host, svg));
+    await conn.start();
+    await conn.invoke('Subscribe', 'live-1');
+    mountSvg(host, await (await fetch('/api/chart/live.svg')).text(), conn);
 </script>
 ```
 

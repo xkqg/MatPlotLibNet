@@ -13,28 +13,13 @@ namespace MatPlotLibNet;
 /// SVG and PNG output share the same layout metrics.</remarks>
 public static class FontMetricsDefault
 {
-    private static volatile Installed _installed = new(new DefaultFontMetrics());
+    private static volatile IFontMetrics _current = new DefaultFontMetrics();
 
     /// <summary>Gets or sets the default text measurement strategy.</summary>
     /// <exception cref="ArgumentNullException">The value set is <see langword="null"/>.</exception>
     public static IFontMetrics Current
     {
-        get => _installed.Metrics;
-        set => _installed = new Installed(value ?? throw new ArgumentNullException(nameof(value)));
-    }
-
-    /// <summary>The installed metrics when they read the glyphs of a font (<see cref="Rendering.TextMeasurement.IGlyphInkMetrics"/>, the
-    /// Skia package's), worked out once when they are installed; <see langword="null"/> for metrics without glyphs. The one place the
-    /// measuring seam (<see cref="Rendering.TextMeasurement.TextExtentExtensions"/>) asks, so a measure under any look tests no type
-    /// of the metrics.</summary>
-    internal static Rendering.TextMeasurement.IGlyphInkMetrics? GlyphInk => _installed.Glyphs;
-
-    /// <summary>The metrics installed and what they can read, swapped as one.</summary>
-    /// <param name="metrics">The metrics.</param>
-    private sealed class Installed(IFontMetrics metrics)
-    {
-        internal IFontMetrics Metrics { get; } = metrics;
-
-        internal Rendering.TextMeasurement.IGlyphInkMetrics? Glyphs { get; } = metrics as Rendering.TextMeasurement.IGlyphInkMetrics;
+        get => _current;
+        set => _current = value ?? throw new ArgumentNullException(nameof(value));
     }
 }

@@ -11,8 +11,9 @@
 @inject IJSRuntime JS
 
 <div @ref="_host" class="mpl-chart mpl-live @CssClass" data-mpl-live="@ChartId">
-    @* The key is on the inner element: mounting the chart again must not replace the host the page side is attached to. *@
-    <div @key="_mount" style="display: contents">@((MarkupString)_svgContent)</div>
+    @* The inner element is where the picture is mounted. Once the page side is attached, the page's mount module puts every
+       picture in it, so Blazor renders its content only before (the first picture, a prerendered page). *@
+    <div data-mpl-mount style="display: contents">@((MarkupString)_svgContent)</div>
 </div>
 
 @code {
@@ -41,13 +42,12 @@
     private IJSObjectReference? _module;
     private DotNetObjectReference<LiveChartBridge>? _bridge;
     private IDisposable? _svgSubscription;
+    private IDisposable? _chartSubscription;
     private IDisposable? _messageSubscription;
 
-    // A redrawn picture that arrived while the viewer was in the middle of a drag or a band. Only the latest is kept.
-    private string? _pendingSvg;
+    // The chart this component watches on the client, once it has subscribed: a new ChartId is watched in its place.
+    private string? _watched;
 
-    // Mounting the chart again, once the page side is in place, runs its script again with the connection present.
-    private int _mount;
 
     protected override void OnInitialized()
     {
@@ -55,10 +55,17 @@
         _client = Client ?? new ChartSubscriptionClient();
     }
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         if (InitialFigure is not null && string.IsNullOrEmpty(_svgContent))
             _svgContent = SvgRendererDefault.Current.Render(InitialFigure);
+
+        // The same component given another chart (a list keyed by place, a route parameter) watches that chart instead.
+        if (_watched is { } watched && watched != ChartId)
+        {
+            await LeaveAsync(watched);
+            await WatchAsync();
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -68,7 +75,7 @@
         _svgSubscription = _client.SubscribeSvgUpdates((id, svg) =>
             id == ChartId ? ApplyAsync(svg) : Task.CompletedTask);
 
-        _client.OnChartUpdated((id, json) =>
+        _chartSubscription = _client.SubscribeChartUpdates((id, json) =>
         {
             if (id != ChartId) return Task.CompletedTask;
             var figure = ChartSerializerDefault.Current.FromJson(json);
@@ -78,8 +85,48 @@
         if (_client is IChartGestureSender sender)
             await AttachPageAsync(sender);
 
-        await _client.ConnectAsync(ResolveHubUrl());
-        await _client.SubscribeAsync(ChartId);
+        // A hub that cannot be reached costs this chart its updates and is said as a diagnostic; it must not end the circuit,
+        // which would take every component of the page with it.
+        try
+        {
+            await _client.ConnectAsync(ResolveHubUrl());
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            ChartDiagnostics.Emit(new ChartDiagnostic(nameof(MplLiveChart),
+                $"The live chart '{ChartId}' could not connect to its hub, so it shows no updates: {ex.Message}", ex));
+            return;
+        }
+
+        await WatchAsync();
+    }
+
+    /// <summary>Watches the chart this component shows on its client.</summary>
+    private async Task WatchAsync()
+    {
+        _watched = ChartId;
+        await GuardedAsync(() => _client.SubscribeAsync(ChartId), "watch");
+    }
+
+    /// <summary>Stops watching <paramref name="chartId"/>: the client leaves it on the server when no other component watches it.</summary>
+    private Task LeaveAsync(string chartId)
+    {
+        _watched = null;
+        return GuardedAsync(() => _client.UnsubscribeAsync(chartId), "stop watching");
+    }
+
+    /// <summary>A subscription of the client that fails (a connection that dropped) is said as a diagnostic, not thrown out of
+    /// a render.</summary>
+    private async Task GuardedAsync(Func<Task> act, string what)
+    {
+        try
+        {
+            await act();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            ChartDiagnostics.Emit(new ChartDiagnostic(nameof(MplLiveChart), $"The live chart could not {what} '{ChartId}': {ex.Message}", ex));
+        }
     }
 
     /// <summary>Gives the chart's script a connection to send its gestures through, and the messages about the other
@@ -90,8 +137,9 @@
         try
         {
             _module = await JS.InvokeAsync<IJSObjectReference>("import", ModulePath);
-            _bridge = DotNetObjectReference.Create(new LiveChartBridge(sender, ShowHeldBackAsync));
-            await _module.InvokeVoidAsync("attach", _host, _bridge);
+            _bridge = DotNetObjectReference.Create(new LiveChartBridge(sender));
+            // The mount module is served by the chart hub, next to it (MapChartHub): the file every other host mounts with.
+            await _module.InvokeVoidAsync("attach", _host, _bridge, ResolveHubUrl().TrimEnd('/') + "/mount-svg.js");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -107,43 +155,29 @@
         if (_client is IChartMessageSource source)
             _messageSubscription = source.SubscribeMessages(PassMessageOnAsync);
 
-        _mount++;
-        await InvokeAsync(StateHasChanged);
+        // The picture shown is mounted again by the page, so that its script runs with the connection there.
+        await ApplyAsync(_svgContent);
     }
 
-    /// <summary>Mounts a redrawn picture, unless the viewer is in the middle of a gesture on the one it replaces: the
-    /// mount would cut it off, so the picture is held back (the latest wins) until the chart says it is idle.</summary>
+    /// <summary>Shows a picture. With the page side attached, the page's mount module puts it in place: it runs the picture's
+    /// script and holds a redraw back while the viewer is in the middle of a drag or a band (the one owner of that wait, as for
+    /// every other host). Without it (prerendering, a page that is gone), Blazor renders the markup.</summary>
     private async Task ApplyAsync(string svg)
     {
-        if (_module is not null && await IsBusyAsync())
+        if (_module is not null)
         {
-            _pendingSvg = svg;
-            return;
+            try
+            {
+                await _module.InvokeVoidAsync("mount", _host, svg);
+                return;
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+            {
+                // The page is gone: there is no page side to mount with any more.
+                _module = null;
+            }
         }
 
-        _pendingSvg = null;
-        _svgContent = svg;
-        await InvokeAsync(StateHasChanged);
-    }
-
-    private async Task<bool> IsBusyAsync()
-    {
-        try
-        {
-            return await _module!.InvokeAsync<bool>("isBusy", _host);
-        }
-        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>The chart went idle: the picture that was held back is mounted.</summary>
-    private async Task ShowHeldBackAsync()
-    {
-        if (_pendingSvg is not { } svg) return;
-
-        _pendingSvg = null;
         _svgContent = svg;
         await InvokeAsync(StateHasChanged);
     }
@@ -190,10 +224,13 @@
     public async ValueTask DisposeAsync()
     {
         // A client handed in by the host belongs to the host, which may share it with other components: this one takes
-        // its own registrations away and leaves the client alone. Only a client this component made is disposed (BUG B4).
+        // its own registrations away, leaves its chart (the client leaves it on the server once nobody else watches it) and
+        // leaves the client alone. Only a client this component made is disposed (BUG B4).
         _svgSubscription?.Dispose();
+        _chartSubscription?.Dispose();
         _messageSubscription?.Dispose();
         _bridge?.Dispose();
+        if (_watched is { } watched) await LeaveAsync(watched);
 
         if (_module is not null)
         {

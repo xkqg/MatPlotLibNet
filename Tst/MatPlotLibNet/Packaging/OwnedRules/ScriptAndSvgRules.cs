@@ -52,6 +52,44 @@ internal static class ScriptAndSvgRules
         "                svg.setPointerCapture(e.pointerId);",
         "                var pt = svg.createSVGPoint();"] };
 
+/// <summary>A script that took the page's first chart when it had no current script wired the first chart once per script on the
+    /// page and the others never: no script takes the first match of the page, its chart is the one the preamble finds.</summary>
+    private static readonly OwnedRule NoFirstMatchOfThePage = OwnedRule.Nowhere(
+        "a script never takes the first match of the page (document.querySelector): the chart it acts on is the one SvgScriptPreamble.Root finds, so two charts on one page never wire one",
+        @"document\.querySelector\(",
+        under: "Src/") with { Finds = [
+        "    internal const string Root = Locator + \"document.querySelector('svg')\" + Guard;",
+        "    var svg = (document.currentScript && document.currentScript.parentNode) || (document.querySelector('[data-treemap-node]') || {}).ownerSVGElement;"] };
+
+/// <summary>Every plot numbers its series and legend entries from nought, so a script that looked a number up in the whole chart
+    /// acted on every plot that had that number: it looks it up inside the plot (SvgScriptPreamble.AxesScope).</summary>
+    private static readonly OwnedRule NoChartWideLookUpOfAPlotsNumber = OwnedRule.Nowhere(
+        "a script looks a series or a legend entry up by its number inside the plot it belongs to (axesOf): no script looks a number up in the whole chart",
+        @"svg\.querySelectorAll\('\[\{\{SvgAttributes\.(?:SeriesIndex|LegendIndex)\}\}=",
+        under: "Src/MatPlotLibNet/") with { Finds = [
+        "                    var series = svg.querySelectorAll('[{{SvgAttributes.SeriesIndex}}=\"' + idx + '\"]');"] };
+
+/// <summary>A treemap numbers its nodes from "0" and a Sankey diagram by index, so a table built over the whole chart merged two
+    /// series: a script builds the table of a series inside it (SvgScriptPreamble.SeriesScope).</summary>
+    private static readonly OwnedRule NoChartWideTableOfASeries = OwnedRule.Nowhere(
+        "a script builds the table of a treemap or a Sankey diagram inside its series (seriesIn, seriesOf): no script reads a series' nodes or links off the whole chart",
+        @"svg\.querySelectorAll\('\[data-(?:treemap-node|sankey-node-id|sankey-link-source)\]'\)",
+        under: "Src/MatPlotLibNet/") with { Finds = [
+        "            var all = Array.prototype.slice.call(svg.querySelectorAll('[data-treemap-node]'));",
+        "            var links = svg.querySelectorAll('[data-sankey-link-source]');"] };
+
+/// <summary>What a chart leaves on the page outside itself (a tooltip on the body, a route on the page's connection, a timer) is
+    /// tied to the chart once, in SvgScriptPreamble.Lifetime: every script that put a tooltip on the body left one more per redraw,
+    /// and a route kept by chart id was taken by the chart mounted last.</summary>
+    private static readonly OwnedRule ChartLifetime = new(
+        "what a chart's script leaves on the page outside the chart (an element on the body, a route on the hub, whether the chart is still on the page) goes through SvgScriptPreamble.Lifetime (overlay, route, gone): no script appends to the body, keeps a route table or reads isConnected itself",
+        @"document\.body\.appendChild|\.isConnected\b|Routes\[|__mpl\w*Routes\b",
+        "Src/MatPlotLibNet/Rendering/Svg/SvgScriptPreamble.cs") { Under = "Src/MatPlotLibNet/", Finds = [
+        "            document.body.appendChild(tip);",
+        "                if (!svg.isConnected) { window.removeEventListener('mpl:rows', onRows); return; }",
+        "                tooltipRoutes[chartId] = showTooltip;",
+        "                peerRoutes = peerHub.__mplPeerRoutes;"] };
+
 /// <summary>The SVG namespace.</summary>
     private static readonly OwnedRule SvgNamespace = new(
         "the SVG namespace is written once, in SvgAttributes.Namespace: the writers, the scripts and the page read it",
@@ -136,26 +174,24 @@ internal static class ScriptAndSvgRules
         PartMarker,
         InteractionTokenName,
         ScriptPreambleRule,
+        NoFirstMatchOfThePage,
+        NoChartWideLookUpOfAPlotsNumber,
+        NoChartWideTableOfASeries,
+        ChartLifetime,
         SvgNamespace,
         ZoomNotchOfAScript,
         CameraOfAScript,
         NumberOfAnAttribute,
         LoopbackAddress,
         TreemapNodeTag,
-        new("the SVG clip path element is written by the element buffer that owns the clip stack",
-            "<clipPath",
-            "Src/MatPlotLibNet/Rendering/Svg/SvgElementBuffer.cs") { Finds = [
-            "        _sb.Append(\"<defs><clipPath id=\\\"\").Append(id)"] },
+        new("an SVG definition (a clip path, a gradient, a hatch pattern) is written by SvgIdScope.Define under the id it makes of the figure's salt, the part and what it defines: nothing else opens a <defs> element",
+            "<defs><",
+            "Src/MatPlotLibNet/Rendering/Svg/SvgIdScope.cs") { Finds = [
+            "        _sb.Append(\"<defs><clipPath id=\\\"\").Append(id)",
+            "        _sb.Append(\"<defs><linearGradient id=\\\"\").Append(refId)",
+            "        _sb.Append(\"<defs><pattern id=\\\"\").Append(refId)"] },
         ClipsOfAnSvgElement,
         NextElementAttributes,
-        new("the SVG gradient paint server is written by the gradient registry",
-            "<linearGradient",
-            "Src/MatPlotLibNet/Rendering/Svg/SvgElementBuffer.cs") { Finds = [
-            "        _sb.Append(\"<defs><linearGradient id=\\\"\").Append(refId)"] },
-        new("the SVG hatch paint server is written by the hatch registry",
-            "<pattern ",
-            "Src/MatPlotLibNet/Rendering/Svg/SvgElementBuffer.cs") { Finds = [
-            "        _sb.Append(\"<defs><pattern id=\\\"\").Append(refId)"] },
         RendererOfAKindNamedOnce,
     ];
 }

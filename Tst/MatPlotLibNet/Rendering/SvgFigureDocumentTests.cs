@@ -105,8 +105,8 @@ public sealed class SvgFigureDocumentTests
 
         var document = Svg.RenderDocument(figure);
 
-        Assert.Contains("<title id=\"chart-title\">", document.HeadBody);
-        Assert.Contains("<desc id=\"chart-desc\">two panels</desc>", document.HeadBody);
+        Assert.Contains("<title id=\"title-0\">", document.HeadBody.WithIdsNumbered());
+        Assert.Contains("<desc id=\"desc-0\">two panels</desc>", document.HeadBody.WithIdsNumbered());
         Assert.NotEmpty(document.Scripts);
         Assert.All(document.Scripts, script => Assert.Contains("<script", script));
     }

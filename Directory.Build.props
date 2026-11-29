@@ -54,7 +54,7 @@
        project's own `IsPackable` is not yet known in this file. -->
   <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith($([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', 'Src'))))">
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>1.30.0</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>1.31.0</PackageValidationBaselineVersion>
     <!-- The code-style rules Src/.editorconfig sets to warning (IDE0052: a private member written and never read) run in the
          build, so dead state fails it as any other warning does. -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
@@ -70,10 +70,10 @@
        Pinned, not floating: CVE-2026-62900 names four bands of Microsoft.Build.Tasks.Git, the package SourceLink
        pulls: 8.0.0, 10.0.102-10.0.110, 10.0.200-10.0.204 and 10.0.300-10.0.301. The 8.0.0 and 10.0.200-10.0.204
        bands have no patched release inside them (the fix there is a newer SDK); 10.0.111 and 10.0.303 are the
-       fixes of the other two. 10.0.403 lies above every band, so it is outside all four, and a floating range
+       fixes of the other two. 10.0.404 lies above every band, so it is outside all four, and a floating range
        could drift back into one of them on its own. -->
   <PropertyGroup>
-    <SourceLinkVersion>10.0.403</SourceLinkVersion>
+    <SourceLinkVersion>10.0.404</SourceLinkVersion>
   </PropertyGroup>
 
   <!-- The one place the System.Numerics.Tensors version is written (ReleaseVersionContractTests.APackageVersion_LivesInOnePlace holds

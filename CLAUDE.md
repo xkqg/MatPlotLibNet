@@ -99,7 +99,7 @@ to not compile. Check the member list before writing a chain (`get_type_overview
 
 **Rendering.** `FigureBuilder.Build()` → `Figure` → `ToSvg()`: SVG is the native output and the only one core produces.
 `MatPlotLibNet.Skia` adds PNG/PDF/GIF and installs a glyph-path provider through a `[ModuleInitializer]` when its assembly loads, which
-silently changes core's own output from `<text>` to `<path>` outlines. Render tests that assert on `>label<` assume the no-Skia default.
+silently changes core's own output from `<text>` to `<path>` outlines (unless `svg.fonttype` is `"none"`, read once per draw). Render tests that assert on `>label<` assume the no-Skia default.
 
 **A series lives in more than one file.** The class (`Models/Series/<family>/`) serialises and draws itself (`ToSeriesDto()`, `internal
 static FromSeriesDto(Axes, SeriesDto)`, `Accept(ISeriesVisitor, RenderArea)`; see `XY/LineSeries.cs`), but three central places still need

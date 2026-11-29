@@ -67,6 +67,19 @@ public sealed partial class ExamplesPageTests
         Assert.Matches(new Regex(@"\[\[(?:[^\]|]*\|)?Examples(?:#[^\]]*)?\]\]|\]\(Examples(?:#[^)]*)?\)"), home);
     }
 
+    /// <summary>The start page names the release the packages carry as the current one: it said 1.30.0 two releases on.</summary>
+    [Fact]
+    public void TheStartPage_NamesTheReleaseThePackagesCarry_AsTheCurrentOne()
+    {
+        var current = CurrentRelease().Match(Wiki.BesideTheRepository.Text("Home.md"));
+
+        Assert.True(current.Success, "Home.md does not say which release is the current one (\"**X is the current release.**\").");
+        Assert.Equal(Repository.PackageVersion, Version.Parse(current.Groups[1].Value));
+    }
+
+    [GeneratedRegex(@"\*\*(\d+\.\d+\.\d+) is the current release\.\*\*")]
+    private static partial Regex CurrentRelease();
+
     [Fact]
     public void AnExample_ShowsOnePicture_OnEveryPageOfTheWiki()
     {

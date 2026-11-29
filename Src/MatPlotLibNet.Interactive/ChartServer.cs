@@ -105,13 +105,19 @@ public sealed class ChartServer : IAsyncDisposable
     /// <summary>Whether the server holds a figure for <paramref name="chartId"/>.</summary>
     internal bool Holds(string chartId) => _figures.ContainsKey(chartId);
 
-    /// <summary>Updates a registered figure and pushes the change to connected browsers.</summary>
+    /// <summary>Updates a registered figure and pushes the change to connected browsers. A figure let go of meanwhile (its handle
+    /// disposed while a frame was under way) is not taken back and nothing is pushed for it.</summary>
     /// <param name="chartId">The chart to update.</param>
     /// <param name="figure">Its new figure.</param>
     /// <param name="ct">Ends the push to the browsers; an animation that is stopped passes its own.</param>
     internal async Task UpdateFigureAsync(string chartId, Figure figure, CancellationToken ct = default)
     {
-        _figures[chartId] = figure;
+        while (true)
+        {
+            if (!_figures.TryGetValue(chartId, out var held)) return;
+            if (_figures.TryUpdate(chartId, figure, held)) break;
+        }
+
         if (_publisher is not null)
             await _publisher.PublishSvgAsync(chartId, figure, ct).ConfigureAwait(false);
     }
@@ -229,7 +235,9 @@ public sealed class ChartServer : IAsyncDisposable
                 <div id="status">Connected</div>
 
                 <script src="/js/signalr.min.js"></script>
-                <script>
+                <script type="module">
+                    import { mountSvg } from "{{ChartServer.HubPath}}/mount-svg.js";
+
                     const chartId = "{{encodedChartId}}";
                     const container = document.getElementById("chart-container");
                     const status = document.getElementById("status");
@@ -239,53 +247,23 @@ public sealed class ChartServer : IAsyncDisposable
                         .withAutomaticReconnect()
                         .build();
 
+                    // Every push is the whole figure, mounted so that its scripts run (a script put in with innerHTML never
+                    // runs): the chart zooms, pans and toggles its legend after an update as it did before it.
                     connection.on("{{HubMethodNames.UpdateChartSvg}}", (id, svg) => {
-                        if (id === chartId) {
-                            container.innerHTML = svg;
-                        }
-                    });
-
-                    // Only the parts that changed: each is the whole <g data-mpl-part> element to put in place of the one of
-                    // the same name, and a new root tag brings the root's new attributes (a zoom moves the view it carries).
-                    function parseInSvg(root, markup) {
-                        return new DOMParser().parseFromString('<svg xmlns="' + root.namespaceURI + '">' + markup + '</svg>', "image/svg+xml").documentElement;
-                    }
-                    function applyParts(parts) {
-                        const root = container.querySelector("svg");
-                        if (!root) return;
-                        if (parts.rootTag) {
-                            const fresh = new DOMParser().parseFromString(parts.rootTag + "</svg>", "image/svg+xml").documentElement;
-                            for (const a of Array.from(root.attributes))
-                                if (!a.name.startsWith("xmlns") && !fresh.hasAttribute(a.name)) root.removeAttribute(a.name);
-                            for (const a of Array.from(fresh.attributes))
-                                if (!a.name.startsWith("xmlns")) root.setAttribute(a.name, a.value);
-                        }
-                        const swaps = [parts.background, parts.overlay, ...(parts.axes || []).map(a => a.markup)].filter(Boolean);
-                        for (const markup of swaps) {
-                            const fresh = parseInSvg(root, markup).firstElementChild;
-                            if (!fresh) continue;
-                            const name = fresh.getAttribute("{{SvgPartMarker.Attribute}}");
-                            const old = Array.from(root.children).find(c => c.getAttribute("{{SvgPartMarker.Attribute}}") === name);
-                            if (old) old.replaceWith(document.importNode(fresh, true));
-                        }
-                    }
-                    connection.on("{{HubMethodNames.UpdateChartParts}}", (id, parts) => {
-                        if (id === chartId) {
-                            applyParts(parts);
-                        }
+                        if (id === chartId) mountSvg(container, svg, connection);
                     });
 
                     connection.onreconnecting(() => { status.textContent = "Reconnecting..."; });
                     connection.onreconnected(() => {
                         status.textContent = "Connected";
-                        connection.invoke("{{HubMethodNames.SubscribeToParts}}", chartId);
+                        connection.invoke("{{HubMethodNames.Subscribe}}", chartId);
                     });
                     connection.onclose(() => { status.textContent = "Disconnected"; });
 
                     async function start() {
                         try {
                             await connection.start();
-                            await connection.invoke("{{HubMethodNames.SubscribeToParts}}", chartId);
+                            await connection.invoke("{{HubMethodNames.Subscribe}}", chartId);
                             status.textContent = "Connected";
                         } catch (err) {
                             status.textContent = "Connection failed";

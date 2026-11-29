@@ -53,11 +53,17 @@ public class AspNetCoreSeamsTests
         await registry.UnregisterAsync("s");
     }
 
-    [Fact]
-    public async Task APublishThatFails_IsCounted_AndTheStreamGoesOn()
+    /// <summary>A send that failed, or that was cancelled by something other than the session ending (a client's connection
+    /// that closed), costs that frame and is counted.</summary>
+    public static TheoryData<string> FailedSends { get; } = new("failed", "cancelled by another");
+
+    [Theory]
+    [MemberData(nameof(FailedSends))]
+    public async Task APublishThatFails_IsCounted_AndTheStreamGoesOn(string how)
     {
         using var stream = new StreamingFigure(Plt.Create().Plot([1.0, 2.0], [3.0, 4.0]).Build());
-        await using var session = new StreamingChartSession("s", stream, new RecordingChartPublisher { Throw = new InvalidOperationException("the client is gone") }, NullCallerPublisher.Instance, new ChartSessionOptions());
+        Exception failure = how == "failed" ? new InvalidOperationException("the client is gone") : new OperationCanceledException();
+        await using var session = new StreamingChartSession("s", stream, new RecordingChartPublisher { Throw = failure }, NullCallerPublisher.Instance, new ChartSessionOptions());
 
         stream.RequestRender();
         await Eventually.HoldsAsync(() => session.FaultedPublishCount > 0);

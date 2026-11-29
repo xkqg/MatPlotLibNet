@@ -24,6 +24,25 @@ public class AnimationSourceFollowerTests
         Assert.Equal(1, source.SubscriberCount);
     }
 
+    /// <summary>A control that leaves the screen stops listening to its source and keeps it; back, it listens again, once: a control
+    /// torn down kept listening to a source still playing, which kept it alive and kept setting its figure.</summary>
+    [Fact]
+    public void Leaving_StopsListening_AndComingBack_ListensAgain_Once()
+    {
+        var source = new FakeAnimationSource();
+        var follower = new AnimationSourceFollower(new PostedWork().Post, _ => { });
+        follower.Follow(source);
+
+        follower.Leave();
+        follower.Leave();
+        Assert.Equal(0, source.SubscriberCount);
+        Assert.Same(source, follower.Source);
+
+        follower.Return();
+        follower.Return();
+        Assert.Equal(1, source.SubscriberCount);
+    }
+
     [Fact]
     public void ANewSource_LetsGoOfTheOldOne()
     {

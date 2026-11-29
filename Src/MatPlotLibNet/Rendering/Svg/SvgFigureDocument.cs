@@ -7,10 +7,11 @@ namespace MatPlotLibNet.Rendering.Svg;
 
 /// <summary>An SVG document of a figure in the parts it is written from: the root element's opening tag, the title and the
 /// description, the background (with the figure's title and what it draws under its subplots), one part per subplot, what the
-/// figure draws above them, and the scripts. <see cref="ToSvg"/> writes the document <c>ToSvg</c> has always written;
-/// <see cref="ToWrappedSvg"/> writes it with every drawn part in a group of its own, named by its <see cref="SvgPartMarker"/>
-/// (<c>background</c>, <c>axes-0</c>, <c>axes-1</c>, …, <c>overlay</c>), so a receiver can replace one part without the
-/// rest.</summary>
+/// figure draws above them, and the scripts. <see cref="ToWrappedSvg"/> writes it with every drawn part in a group of its own,
+/// named by its <see cref="SvgPartMarker"/> (<c>background</c>, <c>axes-0</c>, <c>axes-1</c>, …, <c>overlay</c>), so a receiver
+/// can replace one part without the rest. <see cref="ToSvg"/> writes a document with scripts that way too, since a script finds the
+/// plot an element belongs to by the part it stands in (<see cref="SvgScriptPreamble.AxesScope"/>); a document without scripts it
+/// writes without the groups, as it always has.</summary>
 internal sealed class SvgFigureDocument
 {
     internal SvgFigureDocument(string rootTag, string headBody, SvgRenderContext background, IReadOnlyList<SvgRenderContext> axes,
@@ -44,8 +45,8 @@ internal sealed class SvgFigureDocument
     /// <summary>The scripts, in the order they are written, each without its line break.</summary>
     internal IReadOnlyList<string> Scripts { get; }
 
-    /// <summary>The document as <c>ToSvg</c> writes it.</summary>
-    internal string ToSvg() => Write(wrapped: false);
+    /// <summary>The document as <c>ToSvg</c> writes it: in its part groups when it carries a script.</summary>
+    internal string ToSvg() => Write(wrapped: Scripts.Count > 0);
 
     /// <summary>The document with every drawn part in a named group of its own.</summary>
     internal string ToWrappedSvg() => Write(wrapped: true);
@@ -59,8 +60,11 @@ internal sealed class SvgFigureDocument
     /// <summary>What the figure draws above its subplots in its named group, as <see cref="ToWrappedSvg"/> writes it.</summary>
     internal string WrappedOverlay() => Wrapped("overlay", Overlay);
 
+    /// <summary>What the name of the part of a subplot starts with, before its index.</summary>
+    internal const string AxesPartPrefix = "axes-";
+
     /// <summary>The name of the part of the subplot at <paramref name="index"/>.</summary>
-    internal static string AxesPartName(int index) => "axes-" + index.InvariantText();
+    internal static string AxesPartName(int index) => AxesPartPrefix + index.InvariantText();
 
     private static string Wrapped(string name, SvgRenderContext part)
     {

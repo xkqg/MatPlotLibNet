@@ -2,6 +2,8 @@
 
 <h1>MatPlotLibNet Blazor Sample</h1>
 
+<p>Both charts zoom with the wheel and pan with a drag, each on its own.</p>
+
 <h2>Bar Chart</h2>
 <MplChart Figure="_barChart" />
 
@@ -15,6 +17,7 @@
     private Figure _barChart = Plt.Create()
         .WithTitle("Quarterly Revenue")
         .WithTheme(Theme.Seaborn)
+        .WithZoomPan()
         .Bar(["Q1", "Q2", "Q3", "Q4"], [120.0, 340, 250, 410],
             bar => { bar.Color = Colors.Blue; bar.Label = "Revenue ($k)"; })
         .Build();
@@ -22,6 +25,7 @@
     private Figure _scatterChart = Plt.Create()
         .WithTitle("Temperature vs Ice Cream Sales")
         .WithTheme(Theme.FiveThirtyEight)
+        .WithZoomPan()
         .Scatter([15, 18, 21, 24, 27, 30, 33, 36],
                  [50, 65, 80, 95, 120, 150, 170, 200],
             s => { s.Color = Colors.Orange; s.Label = "Sales"; })

@@ -28,6 +28,7 @@
     <Project Path="Tst/MatPlotLibNet.Wpf/MatPlotLibNet.Wpf.Tests.csproj" />
     <Project Path="Tst/MatPlotLibNet.AspNetCore/MatPlotLibNet.AspNetCore.Tests.csproj" />
     <Project Path="Tst/MatPlotLibNet.Interactive/MatPlotLibNet.Interactive.Tests.csproj" />
+    <Project Path="Tst/MatPlotLibNet.Browser/MatPlotLibNet.Browser.Tests.csproj" />
     <Project Path="Tst/MatPlotLibNet.GraphQL/MatPlotLibNet.GraphQL.Tests.csproj" />
     <Project Path="Tst/MatPlotLibNet.DataFrame/MatPlotLibNet.DataFrame.Tests.csproj" />
     <Project Path="Tst/MatPlotLibNet.Mcp/MatPlotLibNet.Mcp.Tests.csproj" />

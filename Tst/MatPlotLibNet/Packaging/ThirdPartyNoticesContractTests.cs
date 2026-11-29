@@ -55,6 +55,10 @@ public class ThirdPartyNoticesContractTests
     /// the Geo README says so where the package page shows it.</summary>
     private static readonly string[] PublicDomain = [@"Data\*.geojson"];
 
+    /// <summary>Embedded files the repository writes itself: the client package's mount module, which the AspNetCore package embeds
+    /// so the chart hub serves the code the npm packages ship.</summary>
+    private static readonly string[] LibrarysOwn = [@"..\matplotlibnet-client\src\lib\mount-svg.js"];
+
     private static readonly string Root = RepositoryRoot.Folder;
 
     private static string Normalised(string text) => Regex.Replace(text, @"\s+", " ").Trim();
@@ -74,7 +78,7 @@ public class ThirdPartyNoticesContractTests
             string project = Path.GetFileNameWithoutExtension(csproj.Path);
             foreach (string include in Embedded(project))
             {
-                bool named = ThirdParty.Any(t => t.Project == project && t.Include == include) || PublicDomain.Contains(include);
+                bool named = ThirdParty.Any(t => t.Project == project && t.Include == include) || PublicDomain.Contains(include) || LibrarysOwn.Contains(include);
                 if (!named) unnamed.Add($"{project}: {include}");
             }
         }

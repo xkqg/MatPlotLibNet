@@ -29,7 +29,11 @@ public class MplStreamingChartView : MplChartView
     private readonly StreamingFigureFollower _follower;
 
     /// <summary>Initializes a new streaming chart view.</summary>
-    public MplStreamingChartView() => _follower = new StreamingFigureFollower(PostToMainThread, Invalidate);
+    public MplStreamingChartView()
+    {
+        _follower = new StreamingFigureFollower(PostToMainThread, Invalidate);
+        Follows(_follower);
+    }
 
     /// <inheritdoc />
     /// <remarks>The follower's redraw: the limits follow the data, then the view is drawn.</remarks>
@@ -49,15 +53,5 @@ public class MplStreamingChartView : MplChartView
         view._follower.Follow(streaming);
         // The view draws the figure the streaming figure wraps; one let go of leaves the last picture where it was.
         if (streaming is not null) view.Figure = streaming.Figure;
-    }
-
-    /// <inheritdoc />
-    protected override void OnHandlerChanging(HandlerChangingEventArgs args)
-    {
-        base.OnHandlerChanging(args);
-        if (args.NewHandler is null)
-        {
-            _follower.Follow(null);
-        }
     }
 }

@@ -22,7 +22,7 @@ public class SvgMarkupWriterTests
 
         internal MarkupSurface() => Markup = new SvgRenderContext.SvgMarkupWriter(Buffer);
 
-        internal string Written => Buffer.Markup.ToString();
+        internal string Written => Buffer.Markup.ToString().WithIdsNumbered();
     }
 
     [Fact]

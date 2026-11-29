@@ -23,6 +23,21 @@ public sealed class SignalRTestHostTests
         Assert.NotNull(host.Services.GetService<FigureRegistry>());
     }
 
+    /// <summary>Beside the hub, the module a page mounts a pushed chart with is served: the npm client's own source file, so a page
+    /// that imports it runs the code the npm packages run.</summary>
+    [Fact]
+    public async Task TheHub_ServesTheMountModuleBesideIt_TheNpmClientsOwnFile()
+    {
+        using var host = SignalRTestHost.Start();
+        using var client = host.GetTestClient();
+
+        using var response = await client.GetAsync("/charts-hub/mount-svg.js", TestContext.Current.CancellationToken);
+
+        Assert.Equal("text/javascript", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(MatPlotLibNet.Tests.Packaging.RepositoryTree.FileAt("Src", "matplotlibnet-client", "src", "lib", "mount-svg.js").Text,
+            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task AHostWithEndpointsOfItsOwn_ServesThose_AndNotTheHubUnlessItMapsIt()
     {

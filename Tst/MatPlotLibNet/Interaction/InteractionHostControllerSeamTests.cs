@@ -133,8 +133,10 @@ public class InteractionHostControllerSeamTests
         Assert.Same(zoom, Assert.Single(handler.Events));
     }
 
+    /// <summary>A factory set after the paint makes the controller of the next gesture, from that paint: the control is not
+    /// painted again first. The gesture used to be ignored until something else repainted the chart, which a still chart never does.</summary>
     [Fact]
-    public void AFactorySetAfterAPaint_MakesTheControllerOfTheNextPaint()
+    public void AFactorySetAfterAPaint_MakesTheControllerOfTheNextGesture_FromThatPaint()
     {
         var host = new InteractionHost();
         var figure = NewFigure();
@@ -152,8 +154,8 @@ public class InteractionHostControllerSeamTests
         host.Update(figure, ChartLayout.Create(figure, [Area]));
         host.HandleScroll(new ScrollInputArgs(1, 1, 0, 1));
 
-        Assert.False(attachedBeforeThePaint);
-        Assert.Equal(["scroll"], Assert.Single(made).Calls);
+        Assert.False(attachedBeforeThePaint);   // dropped with the old factory, until a gesture comes
+        Assert.Equal(["scroll", "scroll"], Assert.Single(made).Calls);
         Assert.Throws<ArgumentNullException>(() => host.ControllerFactory = null!);
     }
 }

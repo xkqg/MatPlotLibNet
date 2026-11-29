@@ -30,6 +30,25 @@ public class RcParamsTests
         Assert.True(size(rc) > 0);
     }
 
+    /// <summary>matplotlib's <c>svg.fonttype</c> is <c>'path'</c> until set, and takes <c>'path'</c> or <c>'none'</c> and nothing else,
+    /// set by itself or in a style sheet.</summary>
+    [Theory]
+    [InlineData("path", false)]
+    [InlineData("none", false)]
+    [InlineData("type3", true)]
+    [InlineData("None", true)]
+    public void TheFontTypeOfAnSvg_IsPathOrNone(string value, bool refused)
+    {
+        var sheet = new StyleSheet("fonttype", new Dictionary<string, object> { [RcParamKeys.SvgFontType] = value });
+
+        var set = Record.Exception(() => new RcParams().Set(RcParamKeys.SvgFontType, value));
+        var applied = Record.Exception(() => Plt.Style.Context(sheet).Dispose());
+
+        Assert.Equal("path", RcParams.Default.Get<string>(RcParamKeys.SvgFontType));
+        Assert.Equal(refused, set is ArgumentException);
+        Assert.Equal(refused, applied is ArgumentException);
+    }
+
     [Fact]
     public void SetAndGet_ReturnsSameValue()
     {

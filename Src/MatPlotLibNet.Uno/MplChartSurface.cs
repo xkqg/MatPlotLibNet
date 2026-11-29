@@ -41,6 +41,7 @@ public abstract class MplChartSurface : SKCanvasElement, IServerInteractive
         PointerWheelChanged += OnElementPointerWheelChanged;
         KeyDown += OnElementKeyDown;
         Unloaded += (_, _) => Release();
+        Loaded += (_, _) => Return();
     }
 
     /// <summary>Gets or sets whether the reader can work the chart: pan, zoom, reset and brush-select. Off by default.</summary>
@@ -80,9 +81,27 @@ public abstract class MplChartSurface : SKCanvasElement, IServerInteractive
     /// limits from the data first.</summary>
     private protected virtual void Repaint() => Invalidate();
 
+    /// <summary>The followers of what the control is fed from outside itself (a streaming figure, an animation source), which the
+    /// surface tells when the control leaves the screen and comes back.</summary>
+    private readonly List<IControlFollower> _followers = [];
+
+    /// <summary>Hands the surface a follower of the control, to let go of its source while the control is off the screen and to
+    /// follow it again when it comes back.</summary>
+    private protected void Follows(IControlFollower follower) => _followers.Add(follower);
+
     /// <summary>What the surface lets go of when it is unloaded: what its painter recorded of the figure, so shown again it paints
-    /// from scratch. A streaming element lets go of its figure too, which outlives it.</summary>
-    internal virtual void Release() => _painter.Dispose();
+    /// from scratch, and the sources its followers follow, which outlive the control (kept, to be followed again).</summary>
+    internal void Release()
+    {
+        _painter.Dispose();
+        foreach (var follower in _followers) follower.Leave();
+    }
+
+    /// <summary>The control is loaded again: its followers follow the sources they kept, once.</summary>
+    internal void Return()
+    {
+        foreach (var follower in _followers) follower.Return();
+    }
 
     /// <inheritdoc />
     /// <remarks>The paint only draws: it writes nothing into the figure (a streaming element set the limits from the data before

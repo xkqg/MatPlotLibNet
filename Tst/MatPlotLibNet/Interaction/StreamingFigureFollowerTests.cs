@@ -43,9 +43,33 @@ public class StreamingFigureFollowerTests
 
         follower.Follow(stream);
 
-        Assert.Same(stream, follower.Figure);
+        Assert.Same(stream, follower.Source);
         Assert.Equal(1, Listeners(stream));
         Assert.Equal(9.0, stream.Figure.SubPlots[0].XAxis.Max);
+    }
+
+    /// <summary>A control that leaves the screen lets go of its figure and keeps it; back, it follows it again, once, and a figure
+    /// bound while it was away is the one it follows: a control let go of for good froze on its last picture.</summary>
+    [Fact]
+    public void Leaving_LetsGoOfTheFigure_AndComingBack_FollowsTheOneBoundNow_Once()
+    {
+        var (first, _) = Streaming();
+        var (second, _) = Streaming();
+        using var a = first;
+        using var b = second;
+        var follower = new StreamingFigureFollower(new PostedWork().Post, () => { });
+        follower.Follow(first);
+
+        follower.Leave();
+        Assert.Equal(0, Listeners(first));
+        follower.Follow(second);   // bound while away
+        Assert.Equal(0, Listeners(second));
+        follower.Return();
+        follower.Return();
+
+        Assert.Equal(0, Listeners(first));
+        Assert.Equal(1, Listeners(second));
+        Assert.Same(second, follower.Source);
     }
 
     [Fact]
@@ -64,7 +88,7 @@ public class StreamingFigureFollowerTests
 
         follower.Follow(null);
         Assert.Equal(0, Listeners(second));
-        Assert.Null(follower.Figure);
+        Assert.Null(follower.Source);
         Assert.Null(Record.Exception(() => follower.Follow(null)));   // letting go twice is harmless
     }
 

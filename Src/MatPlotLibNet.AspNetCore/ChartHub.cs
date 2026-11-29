@@ -1,6 +1,7 @@
 ﻿// Copyright (c) 2026 H.P. Gansevoort. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using MatPlotLibNet.Diagnostics;
 using MatPlotLibNet.Interaction;
 using Microsoft.AspNetCore.SignalR;
 
@@ -23,40 +24,48 @@ public sealed class ChartHub : Hub<IChartHubClient>
     }
 
     /// <summary>Hands an event the client sent to the chart's session, stamped with the connection it arrived on and the name
-    /// the chart gave that connection, over whatever the payload said: a client cannot speak for another viewer.</summary>
-    private void Route(FigureInteractionEvent evt) =>
-        _registry.Publish(evt.ChartId, evt.StampedBy(Context.ConnectionId, _subscriptions.ViewerNameOf(evt.ChartId, Context.ConnectionId)));
+    /// the chart gave that connection, over whatever the payload said: a client cannot speak for another viewer. An event for a
+    /// chart the registry does not hold goes nowhere, and is said as a diagnostic (<see cref="ChartDiagnostics"/>) so the miss is
+    /// seen: a page that names another id, or a chart that has ended.</summary>
+    private void Route(FigureInteractionEvent evt)
+    {
+        if (!_registry.Publish(evt.ChartId, evt.StampedBy(Context.ConnectionId, _subscriptions.ViewerNameOf(evt.ChartId, Context.ConnectionId))))
+            ChartDiagnostics.Emit(new ChartDiagnostic(nameof(ChartHub),
+                $"A {evt.GetType().Name} for the chart '{evt.ChartId}' went nowhere: no chart is registered under that id, or it is ending.", null));
+    }
 
     /// <summary>Subscribes the calling client to updates for the specified chart.</summary>
-    public Task Subscribe(string chartId)
-    {
-        _subscriptions.Subscribe(chartId, Context.ConnectionId);
-        return Groups.AddToGroupAsync(Context.ConnectionId, chartId);
-    }
+    public Task Subscribe(string chartId) => JoinAsync(chartId, patches: false);
 
     /// <summary>Subscribes the calling client to updates for the specified chart as a viewer that patches: it is sent the
     /// whole document once, with every drawn part in a group named by <c>data-mpl-part</c>, and after that only the parts that
     /// changed (<see cref="IChartHubClient.UpdateChartParts"/>); when nothing changed it is sent nothing. Every other message
     /// of the chart (view changes, cursors, tooltips) reaches it as it reaches any subscriber.</summary>
-    public Task SubscribeToParts(string chartId)
-    {
-        _subscriptions.SubscribeToParts(chartId, Context.ConnectionId);
-        return Groups.AddToGroupAsync(Context.ConnectionId, chartId);
-    }
+    public Task SubscribeToParts(string chartId) => JoinAsync(chartId, patches: true);
 
     /// <summary>Unsubscribes the calling client from updates for the specified chart.</summary>
     public async Task Unsubscribe(string chartId)
     {
         _subscriptions.Unsubscribe(chartId, Context.ConnectionId);
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, chartId);
-        await Clients.Group(chartId).ViewerLeft(chartId, Context.ConnectionId);
-        await ForgetIfUnwatchedAsync(chartId);
+        await LeftAsync(chartId);
     }
 
-    /// <summary>A chart its last viewer has left is told to the registry, so the publisher lets go of the picture it kept to
-    /// send each viewer only what changed.</summary>
-    private async Task ForgetIfUnwatchedAsync(string chartId)
+    /// <summary>The one way the calling connection joins a chart: the ledger records the viewer, then the connection joins the
+    /// chart's group, which every message of the chart is sent to.</summary>
+    private Task JoinAsync(string chartId, bool patches)
     {
+        if (patches) _subscriptions.SubscribeToParts(chartId, Context.ConnectionId);
+        else _subscriptions.Subscribe(chartId, Context.ConnectionId);
+        return Groups.AddToGroupAsync(Context.ConnectionId, chartId);
+    }
+
+    /// <summary>What follows the calling connection leaving a chart, however it left: the others are told, so its pointer does not
+    /// stay where it was, and a chart its last viewer has left is told to the registry, so the publisher lets go of the picture it
+    /// kept to send each viewer only what changed.</summary>
+    private async Task LeftAsync(string chartId)
+    {
+        await Clients.OthersInGroup(chartId).ViewerLeft(chartId, Context.ConnectionId);
         if (!_subscriptions.HasSubscribers(chartId)) await _registry.ViewersLeftAsync(chartId);
     }
 
@@ -67,12 +76,7 @@ public sealed class ChartHub : Hub<IChartHubClient>
         var charts = _subscriptions.ChartsOf(Context.ConnectionId);
         _subscriptions.Disconnected(Context.ConnectionId);
 
-        // The others in each chart the connection was in are told it is gone, so its pointer does not stay where it was.
-        foreach (var chartId in charts)
-        {
-            await Clients.OthersInGroup(chartId).ViewerLeft(chartId, Context.ConnectionId);
-            await ForgetIfUnwatchedAsync(chartId);
-        }
+        foreach (var chartId in charts) await LeftAsync(chartId);
 
         await base.OnDisconnectedAsync(exception);
     }

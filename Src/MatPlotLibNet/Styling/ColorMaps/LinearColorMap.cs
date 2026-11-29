@@ -61,12 +61,14 @@ public sealed class LinearColorMap : IColorMap, IJsonDescribed<ColorMapDto>
     /// in <see cref="ColorMapRegistry"/> under <paramref name="name"/> and its reversed variant
     /// (<c>{name}_r</c>). Positions are auto-normalised to <c>[0, 1]</c> if the range is not already
     /// <c>[0, 1]</c>.</summary>
-    /// <param name="name">Registry name. Must be non-empty; existing registrations with the same name are overwritten.</param>
+    /// <param name="name">Registry name. Must be non-empty and not the name of a map the library ships; a map of your own registered
+    /// before under the name is replaced.</param>
     /// <param name="colors">At least 2 <see cref="ColorStop"/> entries with strictly increasing positions.
     /// Positions need not start at 0 or end at 1 — they are normalised automatically.</param>
     /// <returns>The newly created <see cref="LinearColorMap"/>, already registered under both
     /// <paramref name="name"/> and <c>{name}_r</c>.</returns>
-    /// <exception cref="ArgumentException">Fewer than 2 stops, non-increasing positions, or <paramref name="name"/> is null/whitespace.</exception>
+    /// <exception cref="ArgumentException">Fewer than 2 stops, non-increasing positions, or <paramref name="name"/> is null/whitespace
+    /// or names a map the library ships (or its reverse), which matplotlib refuses to overwrite too.</exception>
     public static LinearColorMap FromList(string name, IReadOnlyList<ColorStop> colors)
     {
         if (string.IsNullOrWhiteSpace(name))

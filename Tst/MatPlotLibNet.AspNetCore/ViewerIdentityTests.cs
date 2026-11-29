@@ -80,11 +80,14 @@ public class ViewerIdentityTests : IAsyncDisposable
         await Registry.UnregisterAsync("v-2");
     }
 
+    /// <summary>While another viewer is still there, one who left and came back is a new viewer with the next name. A chart nobody
+    /// views any more ends its count with its last viewer, so what the server keeps per chart does not grow with every id it saw.</summary>
     [Fact]
     public async Task AViewerWhoLeftAndCameBack_GetsANewName_NotAnotherViewersOldOne()
     {
         var ct = TestContext.Current.CancellationToken;
         var recorder = Record("v-3");
+        var bystander = await JoinAsync("v-3", ct);
         var first = await JoinAsync("v-3", ct);
         await first.DisposeAsync();
 
@@ -92,8 +95,9 @@ public class ViewerIdentityTests : IAsyncDisposable
         await again.InvokeAsync(nameof(ChartHub.OnPan), new PanEvent("v-3", 0, 0.1, 0.1), ct);
         await recorder.WaitForAsync(1);
 
-        Assert.Equal("Viewer 2", Assert.Single(recorder.Handled).Context.ViewerName);
+        Assert.Equal("Viewer 3", Assert.Single(recorder.Handled).Context.ViewerName);
 
+        await bystander.DisposeAsync();
         await again.DisposeAsync();
         await Registry.UnregisterAsync("v-3");
     }

@@ -1,7 +1,8 @@
 // Copyright (c) 2026 H.P. Gansevoort. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-import { Component, Input, OnChanges, SimpleChanges, ElementRef, ViewChild } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, SimpleChanges, ElementRef, ViewChild } from '@angular/core';
+import type { Subscription } from 'rxjs';
 import { ChartService } from './chart.service';
 import { mountSvg } from '@matplotlibnet/client';
 
@@ -22,7 +23,7 @@ import { mountSvg } from '@matplotlibnet/client';
   standalone: true,
   imports: []
 })
-export class MplChartComponent implements OnChanges {
+export class MplChartComponent implements OnChanges, OnDestroy {
   @Input() chartUrl: string = '';
   @Input() cssClass: string = '';
 
@@ -32,11 +33,15 @@ export class MplChartComponent implements OnChanges {
 
   @ViewChild('host', { static: true }) host!: ElementRef<HTMLElement>;
 
+  // The one load under way: a new address drops the one before, so a slower, older answer never shows over a newer one.
+  private load: Subscription | null = null;
+
   constructor(private chartService: ChartService) {}
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['chartUrl'] && this.chartUrl) {
-      this.chartService.getSvg(this.chartUrl).subscribe({
+      this.load?.unsubscribe();
+      this.load = this.chartService.getSvg(this.chartUrl).subscribe({
         next: svg => {
           this.svgContent = svg;
           // Mounted so that the scripts of an interactive chart run (a script that arrives through innerHTML never does).
@@ -45,5 +50,11 @@ export class MplChartComponent implements OnChanges {
         error: err => console.error('Failed to load chart:', err)
       });
     }
+  }
+
+  /** A load still under way when the component goes shows nothing. */
+  ngOnDestroy(): void {
+    this.load?.unsubscribe();
+    this.load = null;
   }
 }

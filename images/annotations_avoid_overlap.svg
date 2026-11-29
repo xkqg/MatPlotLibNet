@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 420" width="700" height="420" style="width:100%;height:auto" role="img" aria-labelledby="chart-title">
-<title id="chart-title"></title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 420" width="700" height="420" style="width:100%;height:auto" role="img" aria-labelledby="title-b0fcb9c2d4">
+<title id="title-b0fcb9c2d4"></title>
 <rect x="0" y="0" width="700" height="420" fill="#FFFFFF" />
 <rect x="88" y="50" width="542" height="324" fill="#FFFFFF" />
 <path d="M4.41 -9.22Q3.36 -9.22 2.82 -8.18Q2.29 -7.14 2.29 -5.05Q2.29 -2.97 2.82 -1.93Q3.36 -0.89 4.41 -0.89Q5.48 -0.89 6.01 -1.93Q6.54 -2.97 6.54 -5.05Q6.54 -7.14 6.01 -8.18Q5.48 -9.22 4.41 -9.22ZM4.41 -10.31Q6.12 -10.31 7.02 -8.96Q7.91 -7.62 7.91 -5.05Q7.91 -2.5 7.02 -1.15Q6.12 0.2 4.41 0.2Q2.71 0.2 1.81 -1.15Q0.92 -2.5 0.92 -5.05Q0.92 -7.62 1.81 -8.96Q2.71 -10.31 4.41 -10.31Z" fill="#000000" transform="translate(112.64,394.27) translate(-4.42,0)" />
@@ -27,8 +27,8 @@
 <line x1="83.14" y1="123.64" x2="88.56" y2="123.64" stroke="#000000" stroke-width="1.11" />
 <line x1="83.14" y1="64.73" x2="88.56" y2="64.73" stroke="#000000" stroke-width="1.11" />
 <g class="series" aria-label="Growth">
-<defs><clipPath id="clip-0"><rect x="88" y="50" width="542" height="324" /></clipPath></defs>
-<g clip-path="url(#clip-0)">
+<defs><clipPath id="s0-clip-360863177e"><rect x="88" y="50" width="542" height="324" /></clipPath></defs>
+<g clip-path="url(#s0-clip-360863177e)">
 <polyline points="112.64,359.27 161.91,329.82 211.18,300.36 260.45,270.91 309.73,241.45 359,212 408.27,182.55 457.55,153.09 506.82,123.64 556.09,94.18 605.36,64.73" fill="none" stroke="#1F77B4" stroke-width="2.08" stroke-linejoin="round" />
 </g>
 </g>

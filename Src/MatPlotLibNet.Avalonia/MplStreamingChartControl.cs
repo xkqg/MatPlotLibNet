@@ -13,7 +13,8 @@ namespace MatPlotLibNet.Avalonia;
 /// An Avalonia control that renders a <see cref="StreamingFigure"/> with automatic
 /// re-rendering when streamed data arrives. Subscribes to <see cref="StreamingFigure.RenderRequested"/>
 /// and marshals invalidation to the UI thread via <see cref="Dispatcher"/>, through the wiring every native streaming control
-/// composes (the library's streaming follower), and lets go of the figure when it leaves the visual tree.
+/// composes (the library's streaming follower), lets go of the figure while it is out of the visual tree, and
+/// follows it again when it is attached again.
 /// </summary>
 public sealed class MplStreamingChartControl : MplChartSurface
 {
@@ -29,7 +30,11 @@ public sealed class MplStreamingChartControl : MplChartSurface
     static MplStreamingChartControl() => AffectsRender<MplStreamingChartControl>(StreamingFigureProperty);
 
     /// <summary>Initializes a new streaming chart control.</summary>
-    public MplStreamingChartControl() => _follower = new StreamingFigureFollower(PostAtRenderPriority, InvalidateVisual);
+    public MplStreamingChartControl()
+    {
+        _follower = new StreamingFigureFollower(PostAtRenderPriority, InvalidateVisual);
+        Follows(_follower);
+    }
 
     /// <summary>Gets or sets the <see cref="Models.Streaming.StreamingFigure"/> to render.</summary>
     public StreamingFigure? StreamingFigure
@@ -53,10 +58,4 @@ public sealed class MplStreamingChartControl : MplChartSurface
     /// <remarks>The follower's redraw: the limits follow the data, then the control is drawn.</remarks>
     private protected override void Repaint() => _follower.Redraw();
 
-    /// <inheritdoc />
-    internal override void Release()
-    {
-        _follower.Follow(null);
-        base.Release();
-    }
 }

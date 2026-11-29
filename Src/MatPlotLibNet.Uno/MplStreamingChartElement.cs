@@ -14,7 +14,8 @@ namespace MatPlotLibNet.Uno;
 /// automatic re-rendering when streamed data arrives. Subscribes to
 /// <see cref="StreamingFigure.RenderRequested"/> and marshals invalidation via
 /// <see cref="DispatcherQueue"/>, through the wiring every native streaming control composes (the library's streaming
-/// follower), and lets go of the figure when it is unloaded, even if its StreamingFigure never changed.
+/// follower), lets go of the figure while it is unloaded, even if its StreamingFigure never changed, and
+/// follows it again when it is loaded again.
 /// </summary>
 public sealed class MplStreamingChartElement : MplChartSurface
 {
@@ -31,8 +32,11 @@ public sealed class MplStreamingChartElement : MplChartSurface
     private readonly StreamingFigureFollower _follower;
 
     /// <summary>Initializes a new streaming chart element.</summary>
-    public MplStreamingChartElement() =>
+    public MplStreamingChartElement()
+    {
         _follower = new StreamingFigureFollower(work => DispatcherQueue.Post(work), Invalidate);
+        Follows(_follower);
+    }
 
     /// <summary>Gets or sets the <see cref="Models.Streaming.StreamingFigure"/> to render.</summary>
     public StreamingFigure? StreamingFigure
@@ -48,10 +52,4 @@ public sealed class MplStreamingChartElement : MplChartSurface
     /// <remarks>The follower's redraw: the limits follow the data, then the element is drawn.</remarks>
     private protected override void Repaint() => _follower.Redraw();
 
-    /// <inheritdoc />
-    internal override void Release()
-    {
-        _follower.Follow(null);
-        base.Release();
-    }
 }

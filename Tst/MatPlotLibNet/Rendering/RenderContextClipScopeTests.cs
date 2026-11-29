@@ -64,7 +64,7 @@ public class RenderContextClipScopeTests
 
         Assert.Equal(
             "<defs><clipPath id=\"clip-0\"><path d=\"M 60 20 L 10 70 L 110 70 Z \" /></clipPath></defs>\n<g clip-path=\"url(#clip-0)\">\n</g>\n",
-            ctx.GetOutput());
+            ctx.GetOutput().WithIdsNumbered());
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public class RenderContextClipScopeTests
         using var clip = ctx.ClippedTo(new ClipRegion(Box));
 
         Assert.StartsWith("<defs><clipPath id=\"clip-0\"><rect x=\"10\" y=\"20\" width=\"100\" height=\"50\" /></clipPath></defs>\n",
-            ctx.GetOutput());
+            ctx.GetOutput().WithIdsNumbered());
     }
 
     /// <summary>A surface of your own is not told to cut its texts (it draws a text as it draws it), and its scope puts nothing back.</summary>

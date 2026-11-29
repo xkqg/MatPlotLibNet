@@ -80,7 +80,10 @@ public class ThemeLooksTests
 
         var read = written.ToTheme();
 
-        Assert.Equal(written, ThemeDto.From(read));
+        // The cycle is an array a theme copies in and out, so it is compared by its colours.
+        var readBack = ThemeDto.From(read);
+        Assert.Equal(written with { CycleColors = null }, readBack with { CycleColors = null });
+        Assert.Equal(written.CycleColors, readBack.CycleColors);
         // A tick ladder carries a staircase it works out from its steps, a new array for each ladder made, so it is compared by
         // what it was made of: the steps, bins and least count the written form holds, compared above.
         Assert.Equal(theme.Looks with { Ticks = theme.Looks.Ticks with { Ladder = null } }, read.Looks with { Ticks = read.Looks.Ticks with { Ladder = null } });

@@ -26,8 +26,19 @@ public sealed class Theme
     /// <summary>The fill of the plot area behind the data.</summary>
     public Color AxesBackground { get; init; }
 
+    private readonly Color[] _cycleColors = [];
+
     /// <summary>The colours handed to successive series that name none of their own, starting over after the last. Ignored when <see cref="PropCycler"/> is set.</summary>
-    public Color[] CycleColors { get; init; }
+    /// <remarks>A theme keeps a copy of the colours it is given and hands out a copy, so an edit of either array changes no theme: a
+    /// shipped theme is shared by every figure of the process.</remarks>
+    public Color[] CycleColors
+    {
+        get => [.. _cycleColors];
+        init => _cycleColors = [.. value];
+    }
+
+    /// <summary>The cycle as the theme holds it, for the library's own reads, which hand it to no caller.</summary>
+    internal Color[] HeldCycleColors => _cycleColors;
 
     /// <summary>The font of text that does not name its own.</summary>
     public Font DefaultFont { get; init; }
@@ -106,7 +117,7 @@ public sealed class Theme
     /// map falls back to when it was given none, so they wear the theme's colours as matplotlib's <c>C0</c>, <c>C1</c>... do. Made on
     /// the first ask and kept, so a draw allocates none.</summary>
     internal ListedColorMap CycleMap =>
-        _cycleMap ??= new ListedColorMap("cycle", PropCycler is { NamesColors: true } cycler ? [.. cycler.ColorCycle] : CycleColors);
+        _cycleMap ??= new ListedColorMap("cycle", PropCycler is { NamesColors: true } cycler ? [.. cycler.ColorCycle] : HeldCycleColors);
 
     /// <summary>Everything this theme says about how things are drawn beyond its colours, font, grid and margins: its ticks, its
     /// patches, its colour bars, its dots and so on, one look for each concern. Every library theme wears

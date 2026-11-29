@@ -4,6 +4,141 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.31.1]
+
+**1.31.1 lets several charts share one page, and one chart its viewers, components and threads.** Every SVG numbered its ids from
+zero, so two charts on one page defined the same ones, and the second chart was clipped by the first chart's rectangle and named by its
+title. What follows was found the same way: by running pages, clients, controls and builds with two or more of each. Nothing public is
+removed or renamed.
+
+### Fixed
+
+- **Two charts on one page no longer share an id.** Every part of a figure (its background, each subplot, the first one too, and what
+  is drawn above them) writes its ids under a prefix of its own, followed by a hash of what the id defines and of a salt, as matplotlib
+  makes the ids of its SVG. The salt is the chart's id when the picture is of a chart (published under it, or a figure with a
+  `ChartId`), else one of the figure's own. Two `MplChart` components, two inline SVGs or a chart in a hidden tab beside another keep
+  their own clip paths, hatches, gradients and title, with nothing to set, and a screen reader reads each chart by its own title. A
+  figure drawn again, or built anew for the next publish of its chart, writes the ids it wrote before, so a live viewer is still sent
+  only the parts that changed.
+- **A chart registered again hands over.** `FigureRegistry.Register` (and `RegisterStreaming`) under an id that is taken used to
+  start the new session at once, so a send of the old figure still under way could land after the new one, and the viewers kept the
+  old picture until somebody touched the chart. The new session now starts when the old one has ended and then sends its figure.
+- **A viewer who leaves and comes back gets the whole picture again.** While another viewer stayed, the server still counted the
+  returning connection as holding the picture it dropped when it left, and sent it only the parts that changed, which it ignored:
+  its chart stayed blank until the layout changed. A viewer is now one join, and a new join is sent the whole document.
+- **A server keeps a chart only while someone views it.** The list of viewers kept every chart id a client ever named, and the
+  publisher kept the last picture of every chart it published, viewed or not; both now let a chart go with its last viewer. An
+  interactive figure whose handle was disposed while a frame was under way is no longer taken back by that frame.
+- **GraphQL subscriptions receive what is published.** `AddMatPlotLibNetGraphQL` registered the SignalR publisher, which GraphQL
+  alone could not even build, and nothing sent to the subscriptions: `onChartSvgUpdated` never fired, the sample's loop included.
+  The publisher the container holds is now the GraphQL one, in front of the SignalR publisher when `AddMatPlotLibNetSignalR` is
+  added too, in either order.
+- **A chart's script never wires another chart.** A host that runs a script itself leaves it no current script, and every script
+  then took the page's first chart: that chart was wired once for every script on the page and the others not at all. Such a
+  script now wires its chart only when it is the one chart on the page that holds a script.
+- **A legend acts on its own plot.** Every plot numbers its series from nought, so in a figure of several plots a click on a legend
+  entry hid the series with that number in every plot, a drag moved the first plot's legend, the legend's remembered place was
+  shared by every chart in the same host, and a server chart named the plot nearest the pointer. Each legend now toggles, moves and
+  remembers within its own plot, and a server chart names the plot the legend belongs to.
+- **Two treemaps or two Sankey diagrams in one figure keep apart.** Each numbers its nodes from the start, so a click that
+  collapsed a node of one treemap collapsed the same node of the other, and a hover lit the other diagram's flow. Each series is
+  now wired with tables of its own.
+- **A 3-D plot no longer switches zoom and pan off for the whole figure.** A figure with a 2-D plot beside a 3-D one got no zoom or
+  pan at all. The zoom and pan now leave alone only what starts in a 3-D plot, and the keys a 3-D scene handles turn its camera
+  without panning the figure.
+- **A server chart's next gesture starts from the zoom it shows.** A viewer sent only the plots that changed kept zooming and
+  panning from the view it had when it was first drawn, so the first gesture after the server applied a zoom jumped back. A plot
+  sent again is now read again.
+- **A redrawn chart leaves nothing behind.** A host that runs a chart's scripts again after every update (the React, Vue and
+  Angular wrappers, `mountSvg`) left one more tooltip on the page's body each time, and a tooltip showing at the swap stayed on
+  screen. A chart now keeps one tooltip, removed once the chart is gone, and a step-through animation taken off the page stops its
+  timer.
+- **The same chart shown twice on one page hears its messages twice.** Two panels showing one chart on one connection shared one
+  route for tooltips, view changes and the other viewers' pointers, and the panel mounted last took it. Each panel now hears them
+  and shows its own tooltip.
+- **A brush on a server chart reaches the charts linked to it.** A chart with `WithServerInteraction` and `LinkSelection` sent its
+  brush to the server only, so the other charts of its group never lit the rows.
+- **A figure shown with `ShowAsync` keeps its interaction after an update.** The page put every pushed figure in with
+  `innerHTML`, which runs no script, so after the first `UpdateAsync` or animation frame the chart no longer zoomed, panned or
+  toggled its legend. The page now mounts every push with the one mount module.
+- **Live charts that share one `ChartSubscriptionClient` keep their updates.** A second `MplLiveChart` on the same client opened
+  a new connection, which had joined only its own chart, so the first went silent; the chart data handler was one slot the second
+  took; a chart that went away was never left, so the server kept drawing it, and leaving one of two charts of one id silenced
+  both. The client now keeps one connection per hub, counts who watches each chart and joins every watched chart again on a new
+  connection. An unreachable hub no longer throws out of the render, a component given another `ChartId` follows it, and a live
+  chart keeps the parts its scripts find their plots by.
+- **The React, Vue and Angular live charts let go of their connection, and follow their chart.** A live chart unmounted before
+  its connection was up kept a connection subscribed for the life of the page (the leave failed before the dispose ran, also twice
+  under React's development mode); connecting a client again left the old connection reconnecting; the Vue and Angular live charts
+  kept watching their first chart id; and the Angular chart showed whichever of two loads answered last. The TypeScript client now
+  keeps one connection per hub, counts who watches each chart and joins them again on a new connection, as the .NET client does,
+  and the components clean up however far they got.
+- **A native chart that comes back on screen is fed again, and one taken off lets go.** A WPF, Avalonia, Uno or MAUI streaming
+  control unloaded and loaded again (a tab switched away and back, a handler made again) let go of its figure for good and froze
+  on its last picture; a chart control torn down kept listening to an animation source still playing, which kept the control alive.
+  Both now let go of their source while off the screen and follow it again when they come back.
+- **A native chart made interactive after it painted answers the first gesture.** Turning `IsInteractive` on, routing a painted
+  control to a server or setting its `ControllerFactory` left it ignoring every gesture until something else repainted it, which a
+  still chart never does. The control now acts from its last paint.
+- **A style applied while other threads build wears whole.** `Plt.Style.Use` wrote a style key by key into a shared dictionary,
+  so a figure built on another thread meanwhile could wear part of one style and part of another (measured: a dark figure with a
+  ggplot axes), and a read during a write could lose an entry. The parameters are now one snapshot, replaced whole, and a style
+  sheet is applied in one replacement.
+- **A draw measures all its text alike.** Every measure and every outlined text read the installed font metrics and glyph source
+  again, so metrics installed in the middle of a draw (the Skia package loading on another thread) laid out part of a figure with
+  one and part with the other. A draw now reads them once when it begins. A font registered with `SkiaFonts.Register` is also the
+  face of the next draw of a figure drawn before: a plot kept from the earlier draw was handed out again in the old face.
+- **What a caller edits of a shared value changes no other figure.** `Theme.CycleColors` handed out the array of a shipped theme,
+  and a theme's copy shared it, so `Theme.Dark.CycleColors[0] = ...` repainted every dark figure of the process; a theme now keeps
+  a copy of the colours it is given and hands out a copy. `FibonacciRetracement` computes from its own ratios, so an edit of
+  `FibonacciRetracement.Levels` moves no retracement. `NaturalEarth110m.Countries()`, `Coastlines()` and `BoundaryLines()` hand
+  every caller a list of its own, so a set filtered in place for one map leaves the next map the whole set; a map of the set
+  handed out still writes the name of the set into its JSON.
+- **The Blazor recipe registers its chart once, where the application starts.** The README and the sample registered it in the
+  page, so a second window took the chart from the first and closing either ended it for the other. The README also says that
+  the hub authorizes nothing (a route group with `RequireAuthorization` protects it) and the native controls' page that a figure
+  is shown by one control at a time.
+- **A gesture that goes nowhere is said.** The hub reports a gesture for a chart that is not registered, and a native control routed
+  to a server reports a gesture of a figure without a chart id, through `ChartDiagnostics` (sources `ChartHub` and
+  `SignalREventSink`); before, both were dropped without a word.
+
+### Added
+
+- **`RcParamKeys.SvgFontType`** (matplotlib's `svg.fonttype`): `"path"`, the default, writes the text of an SVG as glyph outlines
+  wherever the Skia package has loaded, as before; `"none"` keeps every text a `<text>` element, so the SVG no longer depends on
+  which packages loaded. Any other value is refused when it is set, as matplotlib refuses it.
+- **`RcParamKeys.SvgHashSalt`** (matplotlib's `svg.hashsalt`): fix the salt and the same figure writes the same SVG bytes on every run;
+  figures that differ still write different ids.
+
+### Changed
+
+- **The ids of an SVG are hashed.** `clip-0`, `hatch-0` and `chart-title` are now `s0-clip-…`, `s0-hatch-…` and `title-…`. Code that
+  looked an element up by one of the old ids reads it from the SVG instead. `SaveOptions.SvgIdPrefix` still puts a name of your own in
+  front of every id.
+- **An SVG with scripts is written in its parts.** Its background, each plot and what lies above them stand each in a group named
+  by `SvgPartMarker` (`data-mpl-part`), as a live viewer already receives it, so a script finds the plot an element belongs to. An
+  SVG without scripts is written as before.
+- **`ColorMapRegistry` refuses the name of a map the library ships**, in any spelling and for its reverse, from `Register` and
+  from `LinearColorMap.FromList` alike, as matplotlib refuses to overwrite a builtin: a `FromList("viridis", ...)` used to
+  replace viridis for every figure of the process. A map of your own is still registered, and replaced, under its own name.
+- **`FigureRegistry` owns a chart's identity.** A figure registered without a `ChartId` takes the id it is registered under. A
+  figure whose `ChartId` names another chart (built for another id, or already held under one) and an empty id are refused with an
+  `ArgumentException`: such a figure was never sent a gesture, and one figure held under two ids was changed under two gates.
+- **`IChartSubscriptionClient.SubscribeChartUpdates`** registers a chart data handler and returns the token that removes it, as
+  `SubscribeSvgUpdates` does for the picture; `OnChartUpdated` and `OnSvgUpdated` keep their meaning of one handler a later call
+  replaces.
+- **`MplLiveChart` mounts every picture with the one mount module**, which the chart hub serves next to itself, so the wait for a
+  gesture in progress has one owner for every host. The TypeScript client gains `subscribeSvgUpdates` and `subscribeChartUpdates`,
+  and the Vue `useMplLiveChart` takes a ref or a getter for its chart id.
+- **One module mounts a pushed chart.** `MapChartHub` also serves `{hub}/mount-svg.js`, the file the npm client ships, so a page
+  writes `import { mountSvg } from '/charts-hub/mount-svg.js'` and mounts every SVG with it: its scripts run, it is handed the
+  connection, and a redraw waits while the viewer is in the middle of a drag. The mount function the documentation had a page paste
+  in is gone, as is the Blazor page that pasted one: `MplLiveChart` mounts the chart itself.
+- **The zoom and pan script no longer carries a branch that kept the view in the page address.** It was switched on by an
+  attribute and keyed by an id that the library never writes, so it could never run.
+- **The packages are tagged with what they ship** on nuget.org: financial charts, candlesticks, technical indicators, dashboards,
+  real time, chart controls, MCP and more, so a search for one of them finds the package that has it.
+
 ## [1.31.0]
 
 **1.31.0 lets you choose what a native chart does with the pointer and the keyboard.** The WPF, Avalonia, Uno and MAUI controls

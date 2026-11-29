@@ -5,8 +5,24 @@ using MatPlotLibNet.Interaction;
 
 namespace MatPlotLibNet.Tests.Interaction;
 
+[Collection("ChartDiagnosticsGlobalState")]
 public class SignalREventSinkTests
 {
+    /// <summary>A native control routed to a server whose figure has no chart id sends gestures no server can place: the sink
+    /// sends none of them and says why, once per gesture, where the library says what it could not use.</summary>
+    [Fact]
+    public void AGestureOfAFigureWithoutAChartId_IsNotSent_AndIsSaidAsADiagnostic()
+    {
+        using var diagnostics = new DiagnosticsCapture();
+        int sent = 0;
+        var sink = SignalREventSink.Create((_, _) => { sent++; return Task.CompletedTask; });
+
+        sink(new ZoomEvent(string.Empty, 0, 1.0, 9.0, 0.5, 4.5));
+
+        Assert.Equal(0, sent);
+        Assert.Equal(nameof(SignalREventSink), Assert.Single(diagnostics.Seen).Source);
+    }
+
     [Fact]
     public void ZoomEvent_DispatchesToOnZoom()
     {

@@ -165,7 +165,8 @@ A colour map travels with the figure through JSON (`ToJson`, the MCP server, the
 ships goes by its name, a map built in code (`new LinearColorMap(...)`, `new ListedColorMap(...)`,
 `new ReversedColorMap(...)`) goes as its colours, with its under, over and bad colours. A map of a type you write
 yourself is code, which JSON cannot carry: it travels only by the name it is registered under with
-`ColorMapRegistry.Register`.
+`ColorMapRegistry.Register`. The name of a map the library ships is refused there, and by `LinearColorMap.FromList`, as
+matplotlib refuses to overwrite a builtin: every figure and every reader knows that map by its name.
 
 ## Triangular-mask heatmap
 

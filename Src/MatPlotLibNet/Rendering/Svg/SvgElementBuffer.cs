@@ -150,10 +150,10 @@ internal sealed class SvgElementBuffer : IClipSurface<string>
     /// <param name="outline">The shape of the clip.</param>
     internal void PushClip<TOutline>(TOutline outline) where TOutline : struct, ISvgGeometry
     {
-        string id = _ids.Clip(_clipCount++);
-        Markup.Append("<defs><clipPath id=\"").Append(id).Append("\">");
-        outline.WriteGeometry(Markup);
-        Markup.AppendLineLf(" /></clipPath></defs>");
+        var rest = new StringBuilder(">");
+        outline.WriteGeometry(rest);
+        rest.Append(" />");
+        string id = _ids.Define(Markup, "clip", _clipCount++, "clipPath", rest.ToString());
         _clips.Push(this, id);
     }
 
@@ -191,17 +191,20 @@ internal sealed class SvgElementBuffer : IClipSurface<string>
     /// </remarks>
     internal sealed class SvgGradientRegistry
     {
-        private readonly StringBuilder _sb;
+        private readonly StringBuilder _markup;
+
+        /// <summary>The definition being written, before its id is made of it (<see cref="SvgIdScope.Define"/>).</summary>
+        private readonly StringBuilder _sb = new();
         private readonly SvgIdScope _ids;
         private readonly Dictionary<LinearGradient, string> _shared = [];
         private int _gradientId;
 
         /// <summary>Constructs a registry that writes gradient defs to the supplied buffer.</summary>
         /// <param name="sb">The shared markup (the hosting <see cref="SvgElementBuffer"/>'s).</param>
-        /// <param name="ids">The scope that names the gradients; none for the first subplot of a figure.</param>
+        /// <param name="ids">The scope that names the gradients.</param>
         public SvgGradientRegistry(StringBuilder sb, SvgIdScope ids = default)
         {
-            _sb = sb;
+            _markup = sb;
             _ids = ids;
         }
 
@@ -218,15 +221,13 @@ internal sealed class SvgElementBuffer : IClipSurface<string>
         public string Register(Color from, Color to,
             double x1, double y1, double x2, double y2)
         {
-            string refId = _ids.Gradient(_gradientId++);
-            _sb.Append("<defs><linearGradient id=\"").Append(refId)
-               .Append("\" gradientUnits=\"userSpaceOnUse\" x1=\"").AppendSvgNumber(x1)
+            _sb.Clear()
+               .Append(" gradientUnits=\"userSpaceOnUse\" x1=\"").AppendSvgNumber(x1)
                .Append("\" y1=\"").AppendSvgNumber(y1).Append("\" x2=\"").AppendSvgNumber(x2)
                .Append("\" y2=\"").AppendSvgNumber(y2).Append("\">");
             AppendStop(0, from);
             AppendStop(1, to);
-            _sb.AppendLineLf("</linearGradient></defs>");
-            return refId;
+            return _ids.Define(_markup, "grad", _gradientId++, "linearGradient", _sb.ToString());
         }
 
         /// <summary>The id of the gradient of a shape's fill, defining it on first use: shapes that carry the same gradient share one
@@ -275,17 +276,20 @@ internal sealed class SvgElementBuffer : IClipSurface<string>
         /// <summary>What makes two patterns the same one: the hatch and the two colours it is painted in.</summary>
         private readonly record struct HatchKey(HatchPattern Hatch, Color Fill, Color Stroke);
 
-        private readonly StringBuilder _sb;
+        private readonly StringBuilder _markup;
+
+        /// <summary>The definition being written, before its id is made of it (<see cref="SvgIdScope.Define"/>).</summary>
+        private readonly StringBuilder _sb = new();
         private readonly SvgIdScope _scope;
         private readonly Dictionary<HatchKey, string> _ids = [];
         private int _hatchId;
 
         /// <summary>Constructs a registry that writes pattern defs to the supplied buffer.</summary>
         /// <param name="sb">The shared markup (the hosting <see cref="SvgElementBuffer"/>'s).</param>
-        /// <param name="ids">The scope that names the patterns; none for the first subplot of a figure.</param>
+        /// <param name="ids">The scope that names the patterns.</param>
         public SvgHatchRegistry(StringBuilder sb, SvgIdScope ids = default)
         {
-            _sb = sb;
+            _markup = sb;
             _scope = ids;
         }
 
@@ -303,11 +307,8 @@ internal sealed class SvgElementBuffer : IClipSurface<string>
                 return existing;
             }
 
-            string refId = _scope.Hatch(_hatchId++);
-            _ids[key] = refId;
-
-            _sb.Append("<defs><pattern id=\"").Append(refId)
-               .Append("\" patternUnits=\"userSpaceOnUse\" width=\"").AppendSvgNumber(Tile)
+            _sb.Clear()
+               .Append(" patternUnits=\"userSpaceOnUse\" width=\"").AppendSvgNumber(Tile)
                .Append("\" height=\"").AppendSvgNumber(Tile).Append("\">");
             if (!fill.IsNone)
             {
@@ -321,7 +322,8 @@ internal sealed class SvgElementBuffer : IClipSurface<string>
 
             AppendStrokes(hatch, hatchColor);
 
-            _sb.AppendLineLf("</pattern></defs>");
+            string refId = _scope.Define(_markup, "hatch", _hatchId++, "pattern", _sb.ToString());
+            _ids[key] = refId;
             return refId;
         }
 

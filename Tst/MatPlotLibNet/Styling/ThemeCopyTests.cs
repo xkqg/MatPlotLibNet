@@ -17,6 +17,10 @@ public class ThemeCopyTests
         .Where(p => p.CanWrite)
         .ToArray();
 
+    /// <summary>Whether two settings say the same: an array (the cycle, which a theme keeps and hands out as a copy) by its items.</summary>
+    private static bool Alike(object? a, object? b) =>
+        a is Array first && b is Array second ? first.Cast<object>().SequenceEqual(second.Cast<object>()) : Equals(a, b);
+
     [Fact]
     public void ACopy_KeepsEverySettingOfTheThemeItCopies()
     {
@@ -25,7 +29,7 @@ public class ThemeCopyTests
         var copy = new Theme("copy", probe);
 
         Assert.Equal("copy", copy.Name);
-        Assert.All(Settings, p => Assert.True(Equals(p.GetValue(copy), p.GetValue(probe)), $"the copy lost {p.Name}"));
+        Assert.All(Settings, p => Assert.True(Alike(p.GetValue(copy), p.GetValue(probe)), $"the copy lost {p.Name}"));
     }
 
     [Fact]
@@ -33,7 +37,7 @@ public class ThemeCopyTests
     {
         var probe = Probe();
 
-        Assert.All(Settings, p => Assert.False(Equals(p.GetValue(probe), p.GetValue(Theme.Default)),
+        Assert.All(Settings, p => Assert.False(Alike(p.GetValue(probe), p.GetValue(Theme.Default)),
             $"no value for {p.Name} that differs from the plain theme's: give its type a sample in {nameof(Sample)}"));
     }
 

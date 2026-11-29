@@ -148,6 +148,8 @@ internal static class WikiPictures
         yield return new("ggplot_axes_background", GgplotAxesBackground());
         yield return new("ggplot_heatmap_missing", GgplotHeatmapMissing());
         yield return new("gestures_without_legend_toggle", GesturesWithoutLegendToggle());
+        yield return new("two_charts_one_page", TwoChartsOnePage());
+        yield return new("two_charts_one_page_costs", TwoChartsOnePageCosts());
         yield return new("legend_toggle_load", LegendToggleLoad());
         yield return new("load_panels", LoadPanels());
         yield return new("marimekko_table", MarimekkoTable());
@@ -2090,6 +2092,14 @@ internal static class WikiPictures
         controller.HandleScroll(new ScrollInputArgs(200, 150, 0, -1));
         return figure;
     }
+
+    // The 1.31.1 example of the Examples page: the first of the two charts that share a page.
+    private static Figure TwoChartsOnePage() =>
+        Plt.Create().WithTitle("Revenue").Plot([1.0, 2, 3], [2.0, 4, 3]).Build();
+
+    // The second of the two charts of the 1.31.1 example.
+    private static Figure TwoChartsOnePageCosts() =>
+        Plt.Create().WithTitle("Costs").Plot([1.0, 2, 3], [3.0, 1, 2]).Build();
 
     private static Figure MathtextSubscriptTitle() =>
         Plt.Create().WithTitle(@"$a_\alpha$").Plot([1.0, 2, 3], [2.0, 4, 3]).Build();

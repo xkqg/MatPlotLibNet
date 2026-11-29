@@ -45,6 +45,9 @@ static string SamplesPath(string name)
 // Directory.Build.props packs into all fifteen packages from there.
 static string RepoPath(string name) => Path.Combine(OutputRoot(), name);
 
+// The pictures are kept in the repository, so every run writes the same bytes: the ids of an SVG are hashed with this salt (matplotlib's
+// svg.hashsalt) instead of one of each figure's own.
+RcParams.Default.Set(RcParamKeys.SvgHashSalt, "matplotlibnet-samples");
 
 // --- 1. Simple line chart -> SVG ---
 double[] x = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];

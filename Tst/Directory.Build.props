@@ -4,9 +4,14 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
-  <!-- Every suite holds its own theories to one row budget: the core suite compiles the guard, every other suite links it. -->
+  <!-- Every suite holds its own theories to one row budget, and every suite pins the salt the ids of an SVG are hashed with, as
+       matplotlib's test setup pins svg.hashsalt: the core suite compiles both, every other suite links them. -->
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'MatPlotLibNet.Tests'">
     <Compile Include="$(MSBuildThisFileDirectory)MatPlotLibNet\Packaging\TheoryRowBudgetContractTests.cs" LinkBase="Shared" />
+  </ItemGroup>
+  <!-- The browser suite runs with the salt unpinned, as a page in production does: two figures on one page must never share an id. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'MatPlotLibNet.Tests' and '$(MSBuildProjectName)' != 'MatPlotLibNet.Browser.Tests'">
+    <Compile Include="$(MSBuildThisFileDirectory)MatPlotLibNet\TestFixtures\SvgHashSaltSuiteInitializer.cs" LinkBase="Shared" />
   </ItemGroup>
 
 </Project>

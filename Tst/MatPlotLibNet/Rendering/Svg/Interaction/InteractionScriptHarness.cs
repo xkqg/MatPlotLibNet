@@ -76,7 +76,7 @@ public sealed class InteractionScriptHarness : IDisposable
     public DomDocument Document { get; }
 
     /// <summary>The page's <c>window</c>, which scripts listen on and dispatch to when charts talk to each other
-    /// (<c>mpl:rows</c>). Replaced by the test's own object when a test wires a SignalR connection.</summary>
+    /// (<c>mpl:rows</c>), and where a test puts the page's SignalR connection: wiring one keeps the rest of the window.</summary>
     public DomWindow Window { get; }
     /// <summary>The full SVG XML the figure produced. Useful for static assertions
     /// that complement behavioural ones.</summary>
@@ -190,16 +190,35 @@ public sealed class InteractionScriptHarness : IDisposable
     /// scripts of the markup it mounts does. Listeners on the replaced SVG stay registered but can never fire again,
     /// as in a browser.</summary>
     /// <param name="configure">The redrawn figure; it must carry the chart id of the SVG it replaces.</param>
-    public void Remount(Action<FigureBuilder> configure)
+    /// <param name="nth">Which of the SVGs carrying that chart id is replaced, in the order of the page; the first when left out.</param>
+    public void Remount(Action<FigureBuilder> configure, int nth = 0)
     {
         var fb = Plt.Create();
         configure(fb);
         var replacement = XElement.Parse(fb.ToSvg().WithoutDeclarations());
         string? chartId = replacement.Attribute("data-chart-id")?.Value;
-        var old = Document.Xml.Descendants("svg").First(e => e.Attribute("data-chart-id")?.Value == chartId);
+        var old = Document.Xml.Descendants("svg").Where(e => e.Attribute("data-chart-id")?.Value == chartId).ElementAt(nth);
         replacement.SetAttributeValue("id", old.Attribute("id")?.Value);
         old.ReplaceWith(replacement);
         RunEmbeddedScripts(Document.Wrap(replacement).querySelectorAllRaw("script"));
+    }
+
+    /// <summary>Applies one subplot of a redrawn chart the way a viewer that patches does (<c>UpdateChartParts</c>): the group of
+    /// the subplot at <paramref name="index"/> of the SVG carrying the same <c>data-chart-id</c> is replaced by the redrawn
+    /// figure's, and no script runs again; the scripts mounted with the chart go on with the new subplot under them.</summary>
+    /// <param name="index">The subplot to replace.</param>
+    /// <param name="configure">The redrawn figure; it must carry the chart id of the SVG it patches.</param>
+    public void PatchAxes(int index, Action<FigureBuilder> configure)
+    {
+        var fb = Plt.Create();
+        configure(fb);
+        var replacement = XElement.Parse(fb.ToSvg().WithoutDeclarations());
+        string? chartId = replacement.Attribute("data-chart-id")?.Value;
+        string part = MatPlotLibNet.Rendering.Svg.SvgFigureDocument.AxesPartName(index);
+        XElement PartOf(XElement svg) =>
+            svg.Descendants("g").First(g => g.Attribute(MatPlotLibNet.Rendering.Svg.SvgPartMarker.Attribute)?.Value == part);
+        var chart = Document.Xml.Descendants("svg").First(e => e.Attribute("data-chart-id")?.Value == chartId);
+        PartOf(chart).ReplaceWith(PartOf(replacement));
     }
 
     /// <summary>Installs a SignalR connection written in JavaScript at <c>window.__mpl_signalr_connection</c>, the
@@ -209,12 +228,12 @@ public sealed class InteractionScriptHarness : IDisposable
     /// so a test wires it and then <see cref="Remount"/>s.</summary>
     public JsSignalRHub WireJsSignalRHub()
     {
-        _engine.Execute("""
-            window = { __mpl_signalr_connection: {
+        Window.__mpl_signalr_connection = _engine.Evaluate("""
+            ({
                 invoked: [], payloads: [], handlers: [],
                 invoke: function (method, payload) { this.invoked.push(method); this.payloads.push(JSON.stringify(payload)); },
                 on: function (name, fn) { this.handlers.push({ name: name, fn: fn }); }
-            } };
+            })
             """);
         return new JsSignalRHub(_engine);
     }
@@ -319,7 +338,7 @@ public sealed class InteractionScriptHarness : IDisposable
     public SignalRInvokeMock WireSignalRMock()
     {
         var mock = new SignalRInvokeMock();
-        _engine.SetValue("window", new SignalRWindowStub(mock));
+        Window.__mpl_signalr_connection = Jint.Native.JsValue.FromObject(_engine, mock);
         return mock;
     }
 
@@ -337,16 +356,6 @@ public sealed class InteractionScriptHarness : IDisposable
     }
 
     public void Dispose() => _engine.Dispose();
-}
-
-/// <summary>Test-owned wrapper for <c>window</c> that holds a SignalR connection
-/// mock so embedded scripts can <c>window.__mpl_signalr_connection.invoke(...)</c>.
-/// Additional fields can be added as scripts evolve; this stub never throws on
-/// missing members (Jint silently returns undefined).</summary>
-public sealed class SignalRWindowStub
-{
-    public SignalRInvokeMock __mpl_signalr_connection { get; }
-    public SignalRWindowStub(SignalRInvokeMock mock) { __mpl_signalr_connection = mock; }
 }
 
 /// <summary>Records every <c>invoke(method, payload)</c> call made by the
@@ -422,6 +431,9 @@ public sealed class DomWindow
     private readonly record struct Listener(string Type, Jint.Native.JsValue Handler);
 
     internal DomWindow(Engine engine) => _engine = engine;
+
+    /// <summary>The page's SignalR connection (<c>window.__mpl_signalr_connection</c>), or <see langword="null"/> when the page has none.</summary>
+    public Jint.Native.JsValue? __mpl_signalr_connection { get; set; }
 
     /// <summary>Whether the page's reader asked for reduced motion; what <c>matchMedia('(prefers-reduced-motion: reduce)')</c> answers.</summary>
     public bool PrefersReducedMotion { get; set; }

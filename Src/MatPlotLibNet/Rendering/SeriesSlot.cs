@@ -367,7 +367,7 @@ internal static class SeriesSlotExtensions
         internal SeriesSlot SeriesSlot(int slotIndex)
         {
             var cycled = theme.PropCycler?[slotIndex];
-            var colour = theme.PropCycler is { NamesColors: true } && cycled is { } named ? named.Color : theme.CycleColors[slotIndex % theme.CycleColors.Length];
+            var colour = theme.PropCycler is { NamesColors: true } && cycled is { } named ? named.Color : theme.HeldCycleColors[slotIndex % theme.HeldCycleColors.Length];
             return new SeriesSlot(colour, cycled, theme);
         }
     }

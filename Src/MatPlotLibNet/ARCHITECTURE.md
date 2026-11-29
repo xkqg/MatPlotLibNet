@@ -1,4 +1,4 @@
-# MatPlotLibNet Core -- Architecture (v1.31.0)
+# MatPlotLibNet Core -- Architecture (v1.31.1)
 
 What the library is made of today and why it is shaped that way. Read it in this order: the packages, how a figure is
 drawn, where each file of the core library sits, which class owns each shared rule, where a chart verb lives, the design
@@ -247,7 +247,8 @@ ChartPublisher         renders the document in its parts (SvgTransform.RenderDoc
 GraphQLChartPublisher  decorates the publisher: it sends its subscribers the plain SVG the library's ChartPublisher hands
     |                  back from the document it just published (internal IKeepingChartPublisher.PublishSvgAndHandOnAsync), so a
     |                  publish draws the figure once; over a publisher of the caller's it draws the SVG itself; the
-    |                  view change and the forgetting of a chart it hands to the publisher it wraps
+    |                  view change and the forgetting of a chart it hands to the publisher it wraps; with no SignalR added
+    |                  it wraps NullChartPublisher, which sends nothing
     |
 FigureRegistry         one session per chart id, still (ChartSession) or streaming (StreamingChartSession), both an
     |                  internal IRegisteredChart; registering under a taken id replaces it, UnregisterAsync ends either
@@ -260,6 +261,10 @@ ChartHub               routes to SignalR group by chartId; SubscribeToParts reco
     +-- React/Vue/Angular clients: one ChartSubscriptionClient (TypeScript, the same pattern, svg-parts-document.ts) in
     |                    @matplotlibnet/client, which the three framework packages depend on and re-export
     +-- Interactive:     embedded JS in the HTML page ChartServer writes, which puts each part in place in the DOM
+    |
+    every host mounts a picture with the one mount module, mount-svg.js in @matplotlibnet/client (plain JavaScript): the npm
+    packages import it, the AspNetCore package embeds it and MapChartHub serves it at {hub}/mount-svg.js, which MplLiveChart
+    and the Interactive page import; it runs the picture's scripts and holds a redraw back while the chart is busy
 
 Client gesture (server-interactive chart): the SVG's script sends a zoom, pan, reset or legend event over the hub
     |
@@ -715,7 +720,10 @@ Each kind of series is one file named after it; its settings are in the API refe
       IGlyphPathProvider.cs — interface: GetPathData(text, font) — text as SVG <path>; null → <text> fallback
       IShapedGlyphPathProvider.cs — internal interface beside it: GetOutline(text, SpanFont) → ShapedOutline
       ShapedOutline.cs — internal readonly record struct: PathData, Advance
-      GlyphPathProviderExtensions.cs — internal extension(IGlyphPathProvider): OutlineOf(text, font, alignment)
+      GlyphPathProviderExtensions.cs — internal extension(IGlyphPathProvider): OutlineOf(text, font, alignment, metrics)
+      TextServices.cs — internal sealed record (Metrics, Outlines, Generation): what a draw measures and writes text with, read once
+        when its target is made and held by every context of the draw (Of(ctx)); svg.fonttype "none" leaves Outlines null, and a
+        font registered with SkiaFonts.Register renews Generation, which every kept subplot's key holds
     Text/ — the Unicode Bidirectional Algorithm, UAX #9
       BidiClassTable.cs / .g.cs — internal static: GetClass(codePoint) by binary search over 1 267 generated ranges
       BidiBrackets.cs / .g.cs — internal static: the 128 paired brackets for rule N0, canonical equivalents
@@ -913,6 +921,8 @@ Each kind of series is one file named after it; its settings are in the API refe
     InteractionHost.cs — where a native control's wiring lives: it is handed the figure and the layout of every paint (Painted),
                          makes the context and asks its ControllerFactory for the controller
     IServerInteractive.cs, ServerRouteExtensions.cs (internal) — a control says whether it is interactive and holds its host
+    ControlFollower.cs (internal) — ControlFollower<TSource> + IControlFollower: what a native control follows (Follow, Leave
+                                    while off screen, Return when back), one rule its two leaves below share
     AnimationSourceFollower.cs (internal) — what a native control does with its IAnimationSource: let go of the one before
     StreamingFigureFollower.cs (internal) — what a native streaming control does with its StreamingFigure: listen
     InputArgs/ — the three neutral records
@@ -1169,7 +1179,7 @@ type to 20 methods of its own, a type over it named with the reason it holds the
 | how a shape is painted on a canvas (fill, hatch over it, stroke, each when it shows) | `CanvasShapeExtensions.PaintIn` over an internal `ICanvasShape` (the layers a surface paints) | the five shape draws of `SkiaRenderContext` and of `MauiGraphicsRenderContext` |
 | the view attributes the browser scripts read (plot area, data range, scale name and linear threshold, with every digit) | `SvgWriterExtensions` (`AppendView`, `AppendPlotArea`, `AppendSecondaryViews`) | a series group's mapping, `WriteAxesView` |
 | how a `<text>` element opens (position, family, size, anchor and direction, rotation, italic, bold, fill), an accessible name | `SvgTextWriter` (its text element), `SvgMarkupWriter` | plain and rich text |
-| the ids an SVG render context writes | `SvgIdScope` | every subplot's `SvgRenderContext`, then `SaveOptions.SvgIdPrefix` |
+| the ids an SVG writes: a prefix per part and a hash of the figure's salt and of what each id defines (matplotlib's `svg.hashsalt`) | `SvgIdScope` (`Define`, `Id`), salted by `Figure.SvgIdSaltFor` (a fixed salt, else the chart id the picture is of, else the figure's own) | every part's `SvgRenderContext`, the title and description of `SvgTransform`, then `SaveOptions.SvgIdPrefix` |
 | a colour's alpha in the SVG, and a stroke drawn from a colour | `SvgWriterExtensions` (`AppendAlpha`, `AppendStroke`) | every SVG writer |
 | which renderer a series has | `SvgSeriesRenderer` (`Dispatch`) | drawing and collect mode (`AddMarks`) |
 | what a save setting means for a format | `SaveOptionsExtensions` (`DpiFor`, `TitleOrNull`, `AuthorOrNull`) | every export |
@@ -1809,11 +1819,11 @@ so none is removed.
 | `ChartSerializerDefault.Current` | slot | the serializer behind `ToJson` / `FromJson` when no DI container supplies one | the application |
 | `ChartRendererDefault.Current` | slot | the renderer every native control draws with, because none has a DI container to reach from its paint callback | the application; read by the WPF, Avalonia, Uno and MAUI controls |
 | `SvgRendererDefault.Current` | slot | the SVG writer of `ToSvg` / `Save` | the application |
-| `FontMetricsDefault.Current` | slot | the text measurement every render context lays out with | the application; `MatPlotLibNet.Skia` replaces it with Skia's metrics when its assembly loads |
-| `GlyphPathProviderDefault.Current` | slot | the glyph-to-path converter (`null`: text stays `<text>`) | `MatPlotLibNet.Skia` when its assembly loads |
+| `FontMetricsDefault.Current` | slot | the text measurement every render context lays out with, read once per draw (`TextServices`), so metrics installed during a draw are the next draw's | the application; `MatPlotLibNet.Skia` replaces it with Skia's metrics when its assembly loads |
+| `GlyphPathProviderDefault.Current` | slot | the glyph-to-path converter (`null`, or `svg.fonttype` set to `"none"`: text stays `<text>`) | `MatPlotLibNet.Skia` when its assembly loads |
 | `FigureExtensions.RegisterTransform` | registry | file extension -> exporter, seeded with a refusal for `.png`, `.pdf` and `.gif`; any other extension writes SVG | the application; `MatPlotLibNet.Skia` replaces the refusals |
 | `AxesRenderer.RegisterRenderer` | registry | coordinate system -> the factory of its axes renderer (Cartesian, polar, ternary, 3-D are seeded) | the application, to replace the renderer of a coordinate system |
-| `InterpolationRegistry`, `ColorMapRegistry`, `StyleSheetRegistry` | registries | name -> interpolation engine, colour map, style sheet; each ignores case | the application, by `Register` |
+| `InterpolationRegistry`, `ColorMapRegistry`, `StyleSheetRegistry` | registries | name -> interpolation engine, colour map, style sheet; each ignores case; `ColorMapRegistry` refuses the name of a map the library ships, as matplotlib refuses to overwrite a builtin | the application, by `Register` |
 | `SeriesRegistry` | registry | the JSON discriminator -> the series' own `FromSeriesDto` | the library for its own series; a package for its own (`GeoPolygonSeries.RegisterReader`, when the Geo assembly loads) |
 | `Plt.Style.Use` | the global look | writes `RcParams.Default`, which `FigureBuilder.Build` lays over the theme of a figure that names none | the application |
 | `ChartDiagnostics.Emitted` | event | every failure the library skips instead of throwing | the application, which unsubscribes when it is done |
@@ -1822,7 +1832,7 @@ so none is removed.
 | `SkiaFonts.Register` | registry (Skia) | font file -> face, one per family, weight and slant, replaced whole | the application |
 | `ShapedTextStore.Shared` | cache (Skia, internal) | every text the package shaped, by the face it resolved to, the size and the text, up to 4,096 and then started over | filled by the first caller |
 | `GeoAxesExtensions.WithProjection` | registry (Geo) | axes builder -> the projection it was given, in a `ConditionalWeakTable` keyed by the builder | the application, by `WithProjection`; read by every layer verb |
-| `NaturalEarth110m` | cache (Geo) | the coastlines, the countries and the boundary lines, read from the embedded resource on first use | filled by the first caller |
+| `NaturalEarth110m` | cache (Geo) | the coastlines, the countries and the boundary lines, read from the embedded resource on first use; every call hands out a list of the caller's own over the one set of features | filled by the first caller |
 
 A test that swaps a slot, or writes a name the library ships, joins a `*GlobalState` collection with
 `DisableParallelization = true` and puts the old value back (a `*Default.Current` slot through its `Holding`); a test that

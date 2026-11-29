@@ -14,25 +14,26 @@ namespace MatPlotLibNet.Tests.Rendering.Svg.Interaction;
 /// <para>Fix:
 /// <list type="number">
 /// <item>3D rotation script calls <c>e.stopPropagation()</c> on pointerdown + wheel (A.1).</item>
-/// <item>2D zoom/pan script bails out at init when its owning SVG contains any
+/// <item>2D zoom/pan script leaves alone every event that starts in a plot holding a
 /// <c>.mpl-3d-scene</c> — matches matplotlib's NavigationToolbar2 disabling Pan/Zoom on
-/// 3D axes (A.2).</item>
+/// 3D axes (A.2) — and still zooms and pans from any other plot of the figure.</item>
 /// </list></para></summary>
 public class ThreeDInteractionIsolationTests
 {
-    /// <summary>Fix A.2: when the SVG hosts a 3D scene, the 2D pan/zoom handler must not
-    /// be wired. Firing a pointer drag on the SVG root therefore leaves the viewBox
-    /// untouched (no pan).</summary>
+    /// <summary>Fix A.2: a drag that starts in a plot holding a 3D scene (on its panes, outside the scene's own group) reaches
+    /// the SVG root by bubbling; the 2D pan/zoom handler leaves it alone, so the viewBox stays untouched (no pan).</summary>
     [Fact]
     public void Drag3DSceneViaSvgRoot_DoesNotPanViewBox()
     {
         using var h = InteractionScriptHarness.ThreeDScene();
         var initialVb = h.GetAttribute("svg", "viewBox");
         Assert.NotNull(initialVb);
+        var svg = h.Chart();
+        var plot = h.Document.querySelector("[data-mpl-part='axes-0']")!;
 
-        h.Simulate("svg", "pointerdown", e => { e.clientX = 100; e.clientY = 100; });
-        h.Simulate("svg", "pointermove", e => { e.clientX = 200; e.clientY = 150; });
-        h.Simulate("svg", "pointerup",   e => { e.clientX = 200; e.clientY = 150; });
+        svg.Fire(new DomEvent("pointerdown") { target = plot, clientX = 100, clientY = 100 });
+        svg.Fire(new DomEvent("pointermove") { target = plot, clientX = 200, clientY = 150 });
+        svg.Fire(new DomEvent("pointerup") { target = plot, clientX = 200, clientY = 150 });
 
         var afterVb = h.GetAttribute("svg", "viewBox");
         Assert.Equal(initialVb, afterVb);
@@ -82,20 +83,28 @@ public class ThreeDInteractionIsolationTests
         Assert.Equal(initialVb, afterVb);
     }
 
-    /// <summary>2D charts continue to pan on drag — the 3D-scene bail-out only triggers
-    /// when an .mpl-3d-scene exists.</summary>
-    [Fact]
-    public void TwoDChart_StillPansOnDrag()
+    /// <summary>A 2D chart pans on drag, also beside a 3D plot: one plot that is 3D used to switch the zoom and pan of the
+    /// whole figure off.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TwoDChart_StillPansOnDrag(bool besideA3DPlot)
     {
-        using var h = InteractionScriptHarness.FromBuilder(b => b
-            .WithSize(600, 500)
-            .WithBrowserInteraction()
-            .Plot([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]));
+        using var h = InteractionScriptHarness.FromBuilder(b =>
+        {
+            b.WithSize(900, 500).WithBrowserInteraction()
+                .AddSubPlot(1, 2, 1, ax => ax.Plot([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]));
+            if (besideA3DPlot)
+                b.AddSubPlot(1, 2, 2, ax => ax.Surface([0.0, 1.0], [0.0, 1.0], new double[,] { { 0, 1 }, { 1, 0 } }));
+        });
 
         var initialVb = h.GetAttribute("svg", "viewBox");
+        var svg = h.Chart();
+        var plot = h.Document.querySelector("[data-mpl-part='axes-0']")!;
+        Assert.Equal("0", svg.getAttribute("tabindex"));
 
-        h.Simulate("svg", "pointerdown", e => { e.clientX = 100; e.clientY = 100; });
-        h.Simulate("svg", "pointermove", e => { e.clientX = 200; e.clientY = 200; });
+        svg.Fire(new DomEvent("pointerdown") { target = plot, clientX = 100, clientY = 100 });
+        svg.Fire(new DomEvent("pointermove") { target = plot, clientX = 200, clientY = 200 });
 
         var afterVb = h.GetAttribute("svg", "viewBox");
         Assert.NotEqual(initialVb, afterVb);

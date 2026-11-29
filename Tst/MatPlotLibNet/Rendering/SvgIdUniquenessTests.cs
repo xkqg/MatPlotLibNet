@@ -5,14 +5,14 @@ using System.Xml.Linq;
 using MatPlotLibNet.Models;
 using MatPlotLibNet.Rendering.Svg;
 using MatPlotLibNet.Styling;
+using MatPlotLibNet.Transforms;
 
 namespace MatPlotLibNet.Tests.Rendering;
 
-/// <summary>An id in an SVG names one element. Every subplot is drawn by a render context of its own that counted its clip,
-/// hatch and gradient definitions from zero, so the second subplot of a figure defined <c>clip-0</c> again and its clipped
-/// group resolved to whichever definition the browser met first. The first subplot keeps the ids it always had, so the SVG of
-/// a one-plot figure is the same bytes; each later subplot prefixes its own, and <see cref="SaveOptions.SvgIdPrefix"/> gives
-/// the figures that share an HTML page a prefix each.</summary>
+/// <summary>An id in an SVG names one element of the page the SVG ends up on, and a page holds many charts. Every part of a figure
+/// (the background, each subplot, the overlay) writes its ids under a prefix of its own, and every id is a hash of the figure's
+/// salt and of what it defines, as matplotlib makes its ids: two figures never share one, a figure drawn again writes the ids it
+/// wrote before, and <c>rcParams["svg.hashsalt"]</c> makes the same figure write the same bytes on every run.</summary>
 public class SvgIdUniquenessTests
 {
     private static Figure TwoHatchedPlots() => Plt.Create().WithSize(800, 380)
@@ -58,21 +58,59 @@ public class SvgIdUniquenessTests
     }
 
     [Fact]
-    public void TheFirstPlot_KeepsTheIdsItAlwaysHad()
+    public void EveryPlot_WritesItsIdsUnderAPrefixOfItsOwn_TheFirstToo()
     {
-        string svg = TwoHatchedPlots().ToSvg();
+        var ids = TwoHatchedPlots().ToSvg().Ids();
 
-        Assert.Contains("clip-0", svg.Ids());
-        Assert.Contains("hatch-0", svg.Ids());
+        Assert.Contains(ids, id => id.StartsWith("s0-clip-", StringComparison.Ordinal));
+        Assert.Contains(ids, id => id.StartsWith("s0-hatch-", StringComparison.Ordinal));
+        Assert.Contains(ids, id => id.StartsWith("s1-clip-", StringComparison.Ordinal));
+        Assert.Contains(ids, id => id.StartsWith("title-", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void AOnePlotFigure_WritesTheIdsOfAlways_WithNoPrefix()
+    public void AFigureDrawnAgain_WritesTheIdsItWroteBefore()
     {
-        string svg = OneHatchedPlot().ToSvg();
+        // A live viewer is sent only the parts that changed, which a fresh id on every draw would turn into every part.
+        var figure = TwoHatchedPlots();
 
-        Assert.Equal(["chart-title", "clip-0", "clip-1", "hatch-0"], svg.Ids().Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
-        Assert.DoesNotContain("s0-", svg, StringComparison.Ordinal);
+        Assert.Equal(figure.ToSvg(), figure.ToSvg());
+    }
+
+    [Fact]
+    public void UnderAFixedSalt_TheSameFigureWritesTheSameBytes_AndTwoDifferentOnesStillShareNoId()
+    {
+        // matplotlib's svg.hashsalt: reproducible output, and ids that still differ wherever the figures differ.
+        using var salt = Salted("pinned");
+        string once = TwoHatchedPlots().ToSvg();
+        string again = TwoHatchedPlots().ToSvg();
+        string other = OneHatchedPlot().ToSvg();
+
+        Assert.Equal(once, again);
+        // An id the two share names the same definition in both (here the title of two untitled figures), so it resolves alike.
+        foreach (string shared in once.Ids().Intersect(other.Ids(), StringComparer.Ordinal))
+            Assert.Equal(DefinitionOf(once, shared), DefinitionOf(other, shared));
+    }
+
+    /// <summary>A scope in which every figure made takes <paramref name="salt"/>; an empty one leaves each figure its own.</summary>
+    private static StyleContext Salted(string salt) =>
+        Plt.Style.Context(new StyleSheet("salt", new Dictionary<string, object> { [RcParamKeys.SvgHashSalt] = salt }));
+
+    /// <summary>The element of <paramref name="svg"/> that defines <paramref name="id"/>, as written.</summary>
+    private static string DefinitionOf(string svg, string id) =>
+        svg.Xml().Root!.DescendantsAndSelf().First(e => (string?)e.Attribute("id") == id).ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
+
+    [Fact]
+    public void TheRoot_IsLabelledByTheTitleOfItsOwnFigure()
+    {
+        string svg = Plt.Create().WithTitle("Revenue").WithDescription("by quarter").Plot([1.0, 2], [3.0, 4]).Build().ToSvg();
+        var root = svg.Xml().Root!;
+
+        string labelledBy = root.Attribute("aria-labelledby")!.Value;
+        string describedBy = root.Attribute("aria-describedby")!.Value;
+
+        Assert.Equal(labelledBy, svg.Each("title").First().Attribute("id")!.Value);
+        Assert.Equal(describedBy, svg.Each("desc").First().Attribute("id")!.Value);
     }
 
     [Fact]
@@ -82,7 +120,7 @@ public class SvgIdUniquenessTests
 
         AssertEveryIdOnce_AndEveryReferenceResolves(svg);
         Assert.All(svg.Ids(), id => Assert.StartsWith("fig1-", id, StringComparison.Ordinal));
-        Assert.Contains("aria-labelledby=\"fig1-chart-title\"", svg, StringComparison.Ordinal);
+        Assert.StartsWith("fig1-title-", svg.Xml().Root!.Attribute("aria-labelledby")!.Value, StringComparison.Ordinal);
         Assert.NotNull(svg.Xml());
     }
 
@@ -93,6 +131,51 @@ public class SvgIdUniquenessTests
         string second = TwoHatchedPlots().ToSvg().WithSaveOptions(new SaveOptions { SvgIdPrefix = "b-" });
 
         AssertEveryIdOnce_AndEveryReferenceResolves(first + second);
+    }
+
+    /// <summary>Two different figures on one HTML page (two <c>MplChart</c> components, two inline SVGs) with nothing set by the
+    /// caller: each figure's clipped group, hatch and title label must resolve to its own definition. Every figure numbered its ids
+    /// from zero, so the second figure clipped its plot with the first figure's rectangle.</summary>
+    [Fact]
+    public void TwoDifferentFiguresOnOnePage_ShareNoId_WithNothingSetByTheCaller()
+    {
+        using var unpinned = Salted(string.Empty);
+        string first = TwoHatchedPlots().ToSvg();
+        string second = OneHatchedPlot().ToSvg();
+
+        var shared = first.Ids().Intersect(second.Ids(), StringComparer.Ordinal).ToArray();
+
+        Assert.True(shared.Length == 0, $"Ids both figures define, so a page holding both resolves the second figure's references to the first: {string.Join(", ", shared)}.");
+    }
+
+    /// <summary>The picture of a chart is the chart's: published under a chart id (or drawn from a figure that carries one), its ids
+    /// are made of that id, so a figure built anew for every publish writes the ids the one before wrote, whatever either was drawn as
+    /// before; two charts still share none.</summary>
+    [Fact]
+    public void APictureOfAChart_WritesTheIdsOfItsChartId_WhicheverFigureDrewIt()
+    {
+        using var unpinned = Salted(string.Empty);
+        var drawnBefore = TwoHatchedPlots();
+        _ = drawnBefore.ToSvg();
+        _ = drawnBefore.ToSvg();   // drawn twice under its own salt: its plots are kept as drawn
+        var carriesTheId = TwoHatchedPlots();
+        carriesTheId.ChartId = "wall";
+
+        string published = new SvgTransform().RenderDocument(drawnBefore, "wall").ToSvg();
+
+        Assert.Equal(new SvgTransform().RenderDocument(TwoHatchedPlots(), "wall").ToSvg(), published);
+        Assert.Equal(carriesTheId.ToSvg(), published);
+        Assert.Empty(published.Ids().Intersect(new SvgTransform().RenderDocument(TwoHatchedPlots(), "door").ToSvg().Ids(), StringComparer.Ordinal));
+        Assert.Empty(published.Ids().Intersect(drawnBefore.ToSvg().Ids(), StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void AFixedSalt_StillDecidesTheIds_OfAPicturePublishedUnderAChartId()
+    {
+        using var salt = Salted("pinned");
+        var figure = TwoHatchedPlots();
+
+        Assert.Equal(figure.ToSvg(), new SvgTransform().RenderDocument(figure, "wall").ToSvg());
     }
 
     [Theory]

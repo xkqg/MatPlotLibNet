@@ -96,7 +96,7 @@ internal static class TextExtentExtensions
         /// <summary>The installed metrics, when this surface was told looks that measure like Agg and they read glyphs; otherwise
         /// <see langword="null"/>, and the surface's own box is what a text measures.</summary>
         private IGlyphInkMetrics? GlyphInkMetrics() =>
-            FontMetricsDefault.GlyphInk is { } glyphs && ctx.LooksTold.Text.MeasuresLikeAgg ? glyphs : null;
+            TextServices.Of(ctx).GlyphInk is { } glyphs && ctx.LooksTold.Text.MeasuresLikeAgg ? glyphs : null;
     }
 
     extension(IGlyphInkMetrics metrics)

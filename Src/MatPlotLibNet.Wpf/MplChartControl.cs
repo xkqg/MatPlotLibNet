@@ -25,9 +25,12 @@ public sealed class MplChartControl : MplChartSurface
     private readonly AnimationSourceFollower _animation;
 
     /// <summary>Creates a chart control.</summary>
-    public MplChartControl() =>
+    public MplChartControl()
+    {
         // A frame arrives on the animation's own thread and a dependency property may only be set on the dispatcher's.
         _animation = new AnimationSourceFollower(work => Dispatcher.InvokeAsync(work), fig => Figure = fig);
+        Follows(_animation);
+    }
 
     /// <summary>Gets or sets the <see cref="IAnimationSource"/> whose frames the control shows.</summary>
     public IAnimationSource? AnimationSource

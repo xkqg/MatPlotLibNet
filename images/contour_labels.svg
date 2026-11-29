@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" style="width:100%;height:auto" role="img" aria-labelledby="chart-title">
-<title id="chart-title"></title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" style="width:100%;height:auto" role="img" aria-labelledby="title-b0fcb9c2d4">
+<title id="title-b0fcb9c2d4"></title>
 <rect x="0" y="0" width="800" height="600" fill="#FFFFFF" />
 <rect x="100" y="72" width="620" height="462" fill="#FFFFFF" />
 <path d="M1.47 -4.93L10.17 -4.93L10.17 -3.78L1.47 -3.78ZM16.89 -8.93L13.43 -3.53L16.89 -3.53ZM16.53 -10.13L18.25 -10.13L18.25 -3.53L19.69 -3.53L19.69 -2.39L18.25 -2.39L18.25 0L16.89 0L16.89 -2.39L12.32 -2.39L12.32 -3.71Z" fill="#000000" transform="translate(165.26,554.27) translate(-10.24,0)" />
@@ -22,8 +22,8 @@
 <line x1="95.14" y1="290.84" x2="100.56" y2="290.84" stroke="#000000" stroke-width="1.11" />
 <line x1="95.14" y1="193.58" x2="100.56" y2="193.58" stroke="#000000" stroke-width="1.11" />
 <line x1="95.14" y1="96.32" x2="100.56" y2="96.32" stroke="#000000" stroke-width="1.11" />
-<defs><clipPath id="clip-0"><rect x="100" y="72" width="620" height="462" /></clipPath></defs>
-<g clip-path="url(#clip-0)">
+<defs><clipPath id="s0-clip-ae4607bb64"><rect x="100" y="72" width="620" height="462" /></clipPath></defs>
+<g clip-path="url(#s0-clip-ae4607bb64)">
 <polyline points="100,469.84 132.63,471.2 150.85,461.05 157.68,436.74 132.63,414.64 100,416.69" fill="none" stroke="#5978E3" stroke-width="2.08" stroke-linejoin="round" />
 <polyline points="494.26,461.05 524.21,472.61 556.84,465.92 562.62,461.05 567.47,436.74 556.84,422.55 524.21,412.53 491.58,431.68 488.57,436.74 491.58,454.58 494.26,461.05" fill="none" stroke="#5978E3" stroke-width="2.08" stroke-linejoin="round" />
 <polyline points="296.64,315.16 328.42,320.61 346.39,315.16 361.05,300.63 364.79,290.84 361.05,281.05 346.39,266.53 328.42,261.08 296.64,266.53 295.79,266.97 284.32,290.84 295.79,314.72 296.64,315.16" fill="none" stroke="#5978E3" stroke-width="2.08" stroke-linejoin="round" />

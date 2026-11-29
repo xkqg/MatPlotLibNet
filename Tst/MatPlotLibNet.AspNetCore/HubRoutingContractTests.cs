@@ -157,7 +157,8 @@ public class HubRoutingContractTests
     {
         var script = SvgTransform.ServerInteractionScript(SvgTransform.ServerScriptBranches.All);
 
-        var heard = Regex.Matches(script, @"\.on\('([A-Za-z0-9]+)'").Select(m => m.Groups[1].Value).Distinct().ToArray();
+        // A script hears a message through the preamble's route(hub, 'Name', chartId, handler), or on the hub itself.
+        var heard = Regex.Matches(script, @"(?:\.on\(|route\([^,()]+,\s*)'([A-Za-z0-9]+)'").Select(m => m.Groups[1].Value).Distinct().ToArray();
 
         Assert.NotEmpty(heard);
         Assert.All(heard, name => Assert.Contains(name, ServerMessages));

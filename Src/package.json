@@ -1,0 +1,15 @@
+{
+  "name": "matplotlibnet-typescript",
+  "private": true,
+  "description": "The TypeScript packages of MatPlotLibNet as one npm workspace: the client resolves to its own folder for the React, Vue and Angular packages, and one lock file holds every dependency.",
+  "workspaces": [
+    "matplotlibnet-client",
+    "matplotlibnet-react",
+    "matplotlibnet-vue",
+    "matplotlibnet-angular"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "test": "npm test --workspaces"
+  }
+}

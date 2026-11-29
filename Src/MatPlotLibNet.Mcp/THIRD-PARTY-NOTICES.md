@@ -692,7 +692,7 @@ The Appendix below is the text of every licence and notice file that the package
 | HarfBuzzSharp.NativeAssets.Win32 | 8.3.1.5 | MIT |
 | HarfBuzzSharp.NativeAssets.macOS | 8.3.1.5 | MIT |
 | Microsoft.Extensions.AI.Abstractions | 10.11.0 | MIT |
-| Microsoft.Extensions.Caching.Abstractions | 10.0.13 | MIT |
+| Microsoft.Extensions.Caching.Abstractions | 10.0.14 | MIT |
 | Microsoft.Extensions.Configuration | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration.Abstractions | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration.Binder | 10.0.15 | MIT |
@@ -720,8 +720,8 @@ The Appendix below is the text of every licence and notice file that the package
 | Microsoft.Extensions.Options | 10.0.15 | MIT |
 | Microsoft.Extensions.Options.ConfigurationExtensions | 10.0.15 | MIT |
 | Microsoft.Extensions.Primitives | 10.0.15 | MIT |
-| ModelContextProtocol | 2.3.0 | Apache-2.0 |
-| ModelContextProtocol.Core | 2.3.0 | Apache-2.0 |
+| ModelContextProtocol | 2.4.0 | Apache-2.0 |
+| ModelContextProtocol.Core | 2.4.0 | Apache-2.0 |
 | NetTopologySuite | 2.6.0 | BSD-3-Clause |
 | SkiaSharp | 3.119.4 | MIT |
 | SkiaSharp.HarfBuzz | 3.119.4 | MIT |
@@ -729,7 +729,7 @@ The Appendix below is the text of every licence and notice file that the package
 | SkiaSharp.NativeAssets.Win32 | 3.119.4 | MIT |
 | SkiaSharp.NativeAssets.macOS | 3.119.4 | MIT |
 | System.Diagnostics.EventLog | 10.0.15 | MIT |
-| System.IO.Hashing | 10.0.14 | MIT |
+| System.IO.Hashing | 10.0.15 | MIT |
 | System.Numerics.Tensors | 10.0.15 | MIT |
 | pocketken.H3 | 4.5.0.1 | file LICENSE |
 

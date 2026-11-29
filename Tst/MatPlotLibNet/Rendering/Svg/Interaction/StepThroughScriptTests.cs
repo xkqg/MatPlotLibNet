@@ -38,6 +38,20 @@ public class StepThroughScriptTests
 
     // ── on load ─────────────────────────────────────────────────────────────────
 
+    /// <summary>A page that takes the animation away (a single-page app moving on) leaves no timer behind: its next tick ends it,
+    /// where the interval ran on for good over nodes no page showed.</summary>
+    [Fact]
+    public void AnAnimationTakenOffThePage_StopsItsTimer_AtItsNextTick()
+    {
+        using var h = InteractionScriptHarness.FromSvg(Steps(3));
+        Assert.Equal(1, h.ActiveIntervals);
+
+        h.Document.querySelector("svg[data-interval-ms]")!.Xml.Remove();
+        h.Tick();
+
+        Assert.Equal(0, h.ActiveIntervals);
+    }
+
     [Fact]
     public void OnLoad_TheControlsAppear_TheFirstFrameIsShown_AndItPlays()
     {

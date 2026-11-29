@@ -3,6 +3,7 @@
 
 using System.Reflection;
 using MatPlotLibNet.Models.Streaming;
+using SkiaSharp;
 
 namespace MatPlotLibNet.Avalonia.Tests;
 
@@ -27,8 +28,16 @@ public class MplStreamingChartControlTests
         Assert.Equal(0, Listeners(first));
         Assert.Equal(1, Listeners(second));
 
+        using var canvas = SKSurface.Create(new SKImageInfo(320, 240));
+        control.Painter.Paint(canvas.Canvas, second.Figure, null);
+        control.Painter.Paint(canvas.Canvas, second.Figure, null);
+        Assert.NotNull(control.Painter.Recordings);
+
         control.Release();
         Assert.Equal(0, Listeners(second));
+        Assert.Null(control.Painter.Recordings);
+        control.Return();
+        Assert.Equal(1, Listeners(second));
     }
 
     private static int Listeners(StreamingFigure figure) =>

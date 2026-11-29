@@ -178,6 +178,22 @@ public sealed class Figure : IChangeTracked
     /// (the default).</summary>
     public string? ChartId { get; set => Change(ref field, value); }
 
+    /// <summary><c>rcParams["svg.hashsalt"]</c> as it was when the figure was made; <see langword="null"/> when it was unset (an
+    /// empty one counts as unset, as matplotlib's <c>None</c>).</summary>
+    private readonly string? _pinnedSvgIdSalt =
+        RcParams.Current.Get(RcParamKeys.SvgHashSalt, string.Empty) is { Length: > 0 } pinned ? pinned : null;
+
+    /// <summary>A salt of the figure's own, the same for its life.</summary>
+    private readonly string _ownSvgIdSalt = Guid.NewGuid().ToString("N");
+
+    /// <summary>The salt the ids of a picture of this figure are hashed with (<see cref="Rendering.Svg.SvgIdScope"/>): the pinned
+    /// <c>rcParams["svg.hashsalt"]</c>; else the id of the chart the picture is of, the one it is published under or else the
+    /// figure's own <see cref="ChartId"/>, so a figure built anew for every publish of a chart writes the ids the one before wrote;
+    /// else the figure's own, so a figure drawn again writes the ids it wrote before and two figures on one page share none.</summary>
+    /// <param name="publishedAs">The chart id the picture is published under; <see langword="null"/> for a picture that is not.</param>
+    internal string SvgIdSaltFor(string? publishedAs) =>
+        _pinnedSvgIdSalt ?? ((publishedAs ?? ChartId) is { Length: > 0 } chart ? chart : _ownSvgIdSalt);
+
     /// <summary>When <see langword="true"/>, the SVG output embeds the SignalR interaction
     /// dispatcher script instead of the local client-side <c>Svg*Script</c> IIFEs, so zoom / pan /
     /// reset / legend-toggle events flow to the server for authoritative mutation + re-render.

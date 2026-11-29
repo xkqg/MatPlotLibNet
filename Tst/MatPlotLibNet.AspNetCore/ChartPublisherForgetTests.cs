@@ -17,14 +17,18 @@ public sealed class ChartPublisherForgetTests
 
     private static Figure NewFigure() => Plt.Create().Plot([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]).Build();
 
-    [Fact]
-    public async Task Forget_LetsGoOfWhatWasKeptForTheChart()
+    /// <summary>The picture of a chart is kept only while somebody views it (a chart published under a new id for every request,
+    /// or never watched, keeps nothing), and until it is forgotten.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Forget_LetsGoOfWhatWasKeptForTheChart_WhichIsKeptOnlyWhileItIsViewed(bool viewed)
     {
         var hub = new ChartHubDouble(Chart);
-        hub.Subscriptions.Subscribe(Chart, "viewer");
+        if (viewed) hub.Subscriptions.Subscribe(Chart, "viewer");
         var publisher = hub.Publisher();
         await publisher.PublishSvgAsync(Chart, NewFigure(), TestContext.Current.CancellationToken);
-        Assert.True(publisher.Holds(Chart));
+        Assert.Equal(viewed, publisher.Holds(Chart));
 
         await ((IChartPublisher)publisher).ForgetAsync(Chart);
 

@@ -17,6 +17,10 @@ internal struct ThemedSurface
     private ThemeLooks? _looks;
     private double _opacity = 1.0;
 
+    /// <summary>What the surface measures and writes text with, read once when the surface was made (or handed by the draw it belongs
+    /// to): metrics installed in the middle of a draw are the next draw's.</summary>
+    internal TextMeasurement.TextServices Text { get; set; } = TextMeasurement.TextServices.Current;
+
     /// <summary>A surface that was told nothing: a library theme's looks, no math texts, full opacity. A constructor, not the default
     /// value, because the opacity is held as the plain double it is (an optional one would weigh eight bytes more in every context); a
     /// context holds its surface as <c>new()</c>.</summary>
@@ -38,7 +42,7 @@ internal struct ThemedSurface
 
     /// <summary>The metrics a text's box is measured by: the installed metrics, for every surface of the library, so math laid out on
     /// one of them is the layout the others read.</summary>
-    internal readonly IFontMetrics BoxMetrics => FontMetricsDefault.Current;
+    internal readonly IFontMetrics BoxMetrics => Text.Metrics;
 
     /// <summary>Takes the opacity the marks are drawn at next, cut to 0 to 1.</summary>
     /// <param name="opacity">The opacity asked for.</param>

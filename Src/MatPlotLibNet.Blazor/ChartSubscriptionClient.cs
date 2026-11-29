@@ -13,7 +13,11 @@ namespace MatPlotLibNet.Blazor;
 
 /// <summary>SignalR-based implementation of <see cref="IChartSubscriptionClient"/> for Blazor and .NET clients. It is
 /// also what a live chart's script reaches the server through (<see cref="IChartGestureSender"/>) and hears about the
-/// other viewers from (<see cref="IChartMessageSource"/>): one connection per viewer, owned here.</summary>
+/// other viewers from (<see cref="IChartMessageSource"/>): one connection per viewer, owned here.
+/// <para>Several components may share one client. Connecting again to the hub it is connected to keeps its one connection;
+/// a chart is joined on the server when its first watcher subscribes and left when its last one unsubscribes; every chart
+/// that is watched is joined again on a new connection (another hub, or one that came back after a network blip); and
+/// every component registers its own handlers, each of which it takes away again.</para></summary>
 public sealed class ChartSubscriptionClient : IChartSubscriptionClient, IChartGestureSender, IChartMessageSource
 {
     private readonly IHubConnector _connector;
@@ -22,15 +26,24 @@ public sealed class ChartSubscriptionClient : IChartSubscriptionClient, IChartGe
     private IDisposable? _svgUpdatedToken;
     private IDisposable? _chartUpdatedToken;
     private IDisposable? _partsToken;
-    private Func<string, string, Task>? _onSvgUpdated;
-    private Func<string, string, Task>? _onChartUpdated;
     private bool _disposed;
 
-    // Several callbacks can listen at once (two components showing one chart through this client), and a connection that
-    // came back must join its charts again, so both are kept as sets that a callback can leave.
+    // The one connection, by the hub it goes to: a second ConnectAsync to the same hub waits for the first instead of
+    // tearing it down. Decided under the gate, as are the watcher counts.
+    private readonly object _gate = new();
+    private string? _hubUrl;
+    private Task? _connecting;
+
+    // Several callbacks can listen at once (two components showing one chart through this client), each a set that a callback
+    // can leave; the old setters (OnSvgUpdated, OnChartUpdated) hold one registration of their own, which a later call replaces.
     private readonly ConcurrentDictionary<Guid, Func<string, string, Task>> _svgSubscribers = new();
+    private readonly ConcurrentDictionary<Guid, Func<string, string, Task>> _chartSubscribers = new();
     private readonly ConcurrentDictionary<Guid, Func<string, JsonElement, Task>> _messageSubscribers = new();
-    private readonly ConcurrentDictionary<string, byte> _subscribedCharts = new();
+    private IDisposable? _svgSetter;
+    private IDisposable? _chartSetter;
+
+    // How many watchers each chart has: the chart is joined on the server at the first and left at the last.
+    private readonly Dictionary<string, int> _watchers = new(StringComparer.Ordinal);
 
     // The last whole document of every chart the server sends in parts: a part that arrives is put in place in it, and the
     // whole document is handed on, so a component never sees a part.
@@ -51,25 +64,46 @@ public sealed class ChartSubscriptionClient : IChartSubscriptionClient, IChartGe
     internal string? ConnectionId => _hub?.ConnectionId;
 
     /// <inheritdoc/>
-    public async Task ConnectAsync(string hubUrl, CancellationToken ct = default)
+    /// <remarks>Connected, or connecting, to <paramref name="hubUrl"/> already (a second component sharing the client), the client
+    /// keeps that connection and this call waits for it. To another hub, the connection there is let go of and a new one opened,
+    /// on which every watched chart is joined again. A connect that failed is tried again by the next call.</remarks>
+    public Task ConnectAsync(string hubUrl, CancellationToken ct = default)
     {
+        lock (_gate)
+        {
+            if (_connecting is { IsFaulted: false, IsCanceled: false } && string.Equals(_hubUrl, hubUrl, StringComparison.Ordinal))
+                return _connecting;
+
+            var previous = _connecting ?? Task.CompletedTask;
+            _hubUrl = hubUrl;
+            return _connecting = ConnectAfterAsync(previous, hubUrl, ct);
+        }
+    }
+
+    /// <summary>Opens the connection to <paramref name="hubUrl"/> once a connect still under way has ended, and joins every
+    /// watched chart on it.</summary>
+    private async Task ConnectAfterAsync(Task previous, string hubUrl, CancellationToken ct)
+    {
+        try { await previous.ConfigureAwait(false); } catch (Exception) { /* a connect that failed leaves nothing to wait for */ }
+
         // BUG B1(a): a prior _hub must be fully torn down before rebuilding — otherwise
         // it is silently orphaned and, thanks to WithAutomaticReconnect, keeps
         // reconnecting forever (zombie connection, resource leak).
         await DisposeCurrentHubAsync();
 
-        _hub = _connector.Connect(hubUrl);
+        var hub = _hub = _connector.Connect(hubUrl);
 
         // BUG B1(b): capture the On(...) tokens so they can be explicitly unregistered
         // (DisposeCurrentHubAsync) instead of being discarded, which made them
         // impossible to unregister short of disposing the whole hub.
-        _svgUpdatedToken = _connector.Listen(_hub, HubMethodNames.UpdateChartSvg, HandleSvgUpdatedAsync);
-        _chartUpdatedToken = _connector.Listen(_hub, HubMethodNames.UpdateChart, HandleChartUpdatedAsync);
-        _partsToken = _hub.On<string, SvgPartsMessage>(HubMethodNames.UpdateChartParts, HandlePartsAsync);
-        RegisterMessageHandlers(_hub);
-        _hub.Reconnected += _ => HandleReconnectedAsync();
+        _svgUpdatedToken = _connector.Listen(hub, HubMethodNames.UpdateChartSvg, HandleSvgUpdatedAsync);
+        _chartUpdatedToken = _connector.Listen(hub, HubMethodNames.UpdateChart, HandleChartUpdatedAsync);
+        _partsToken = hub.On<string, SvgPartsMessage>(HubMethodNames.UpdateChartParts, HandlePartsAsync);
+        RegisterMessageHandlers(hub);
+        hub.Reconnected += _ => HandleReconnectedAsync();
 
-        await _hub.StartAsync(ct);
+        await hub.StartAsync(ct);
+        await RejoinAsync(hub, ct);
     }
 
     /// <summary>The messages about the other viewers and the tooltip the server computes for this one, each handed to the
@@ -97,24 +131,28 @@ public sealed class ChartSubscriptionClient : IChartSubscriptionClient, IChartGe
     }
 
     /// <summary>A lost connection that came back is a new connection to the server: it has none of the groups the old one
-    /// joined. Every chart this client had subscribed to is subscribed to again, so a chart does not go silent for good
-    /// after a network blip.</summary>
-    internal async Task HandleReconnectedAsync()
-    {
-        var hub = _hub;
-        if (hub is null) return;
+    /// joined. Every chart this client watches is subscribed to again, so a chart does not go silent for good after a network
+    /// blip.</summary>
+    internal Task HandleReconnectedAsync() => _hub is { } hub ? RejoinAsync(hub, CancellationToken.None) : Task.CompletedTask;
 
-        foreach (var chartId in _subscribedCharts.Keys)
+    /// <summary>The one way a connection joins the charts this client watches: on a new connection and on one that came back.
+    /// A chart that cannot be joined is said as a diagnostic, and the others are joined still.</summary>
+    private async Task RejoinAsync(HubConnection hub, CancellationToken ct)
+    {
+        string[] watched;
+        lock (_gate) watched = [.. _watchers.Keys];
+
+        foreach (var chartId in watched)
         {
             try
             {
-                await SubscribeOnAsync(hub, chartId, CancellationToken.None);
+                await SubscribeOnAsync(hub, chartId, ct);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 ChartDiagnostics.Emit(new ChartDiagnostic(
                     nameof(ChartSubscriptionClient),
-                    $"Subscribing to '{chartId}' again after a reconnect failed: {ex.Message}",
+                    $"Subscribing to '{chartId}' on the connection failed: {ex.Message}",
                     ex));
             }
         }
@@ -181,40 +219,50 @@ public sealed class ChartSubscriptionClient : IChartSubscriptionClient, IChartGe
     internal Task HandlePartsAsync(string id, SvgPartsMessage parts) =>
         _documents.TryGetValue(id, out var document) && document.Apply(parts) ? DeliverSvgAsync(id, document.Plain) : Task.CompletedTask;
 
-    private async Task DeliverSvgAsync(string id, string svg)
-    {
-        if (_onSvgUpdated is not null)
-            await _onSvgUpdated(id, svg);
+    private Task DeliverSvgAsync(string id, string svg) => DeliverAsync(_svgSubscribers, id, svg);
 
-        foreach (var subscriber in _svgSubscribers.Values)
-            await subscriber(id, svg);
-    }
+    internal Task HandleChartUpdatedAsync(string id, string json) => DeliverAsync(_chartSubscribers, id, json);
 
-    internal async Task HandleChartUpdatedAsync(string id, string json)
+    /// <summary>Hands an update to every callback registered for its kind.</summary>
+    private static async Task DeliverAsync(ConcurrentDictionary<Guid, Func<string, string, Task>> subscribers, string id, string payload)
     {
-        if (_onChartUpdated is not null)
-            await _onChartUpdated(id, json);
+        foreach (var subscriber in subscribers.Values)
+            await subscriber(id, payload);
     }
 
     /// <inheritdoc/>
+    /// <remarks>One more watcher of the chart: the chart is joined on the server when it is the first, at once when the client is
+    /// connected and else when it connects.</remarks>
     public async Task SubscribeAsync(string chartId, CancellationToken ct = default)
     {
-        if (_hub is not null)
+        bool first;
+        lock (_gate)
         {
-            await SubscribeOnAsync(_hub, chartId, ct);
-            _subscribedCharts[chartId] = 0;
+            _watchers[chartId] = (first = !_watchers.TryGetValue(chartId, out int count)) ? 1 : count + 1;
         }
+
+        if (first && _hub is { } hub) await SubscribeOnAsync(hub, chartId, ct);
     }
 
     /// <inheritdoc/>
+    /// <remarks>One watcher of the chart less: the chart is left on the server when it was the last, so a component that goes
+    /// leaves the others that show the chart through this client watching it.</remarks>
     public async Task UnsubscribeAsync(string chartId, CancellationToken ct = default)
     {
-        if (_hub is not null)
+        lock (_gate)
         {
-            _subscribedCharts.TryRemove(chartId, out _);
-            _documents.TryRemove(chartId, out _);
-            await _hub.InvokeAsync(HubMethodNames.Unsubscribe, chartId, ct);
+            if (!_watchers.TryGetValue(chartId, out int count)) return;
+            if (count > 1)
+            {
+                _watchers[chartId] = count - 1;
+                return;
+            }
+
+            _watchers.Remove(chartId);
         }
+
+        _documents.TryRemove(chartId, out _);
+        if (_hub is { } hub) await hub.InvokeAsync(HubMethodNames.Unsubscribe, chartId, ct);
     }
 
     /// <summary>Subscribes as a viewer that patches; a server from before parts existed has no such method, and is subscribed
@@ -232,22 +280,33 @@ public sealed class ChartSubscriptionClient : IChartSubscriptionClient, IChartGe
     }
 
     /// <inheritdoc/>
-    public void OnSvgUpdated(Func<string, string, Task> handler) => _onSvgUpdated = handler;
+    public void OnSvgUpdated(Func<string, string, Task> handler) => Replace(ref _svgSetter, SubscribeSvgUpdates(handler));
 
     /// <inheritdoc/>
-    public IDisposable SubscribeSvgUpdates(Func<string, string, Task> handler)
+    public IDisposable SubscribeSvgUpdates(Func<string, string, Task> handler) => Add(_svgSubscribers, handler);
+
+    /// <inheritdoc/>
+    public void OnChartUpdated(Func<string, string, Task> handler) => Replace(ref _chartSetter, SubscribeChartUpdates(handler));
+
+    /// <inheritdoc/>
+    public IDisposable SubscribeChartUpdates(Func<string, string, Task> handler) => Add(_chartSubscribers, handler);
+
+    /// <inheritdoc/>
+    public IDisposable SubscribeMessages(Func<string, JsonElement, Task> handler) => Add(_messageSubscribers, handler);
+
+    /// <summary>Registers <paramref name="handler"/> in <paramref name="subscribers"/> and returns the token that takes it out.</summary>
+    private static IDisposable Add<THandler>(ConcurrentDictionary<Guid, THandler> subscribers, THandler handler)
     {
         var key = Guid.NewGuid();
-        _svgSubscribers[key] = handler;
-        return new Unsubscription(() => _svgSubscribers.TryRemove(key, out _));
+        subscribers[key] = handler;
+        return new Unsubscription(() => subscribers.TryRemove(key, out _));
     }
 
-    /// <inheritdoc/>
-    public IDisposable SubscribeMessages(Func<string, JsonElement, Task> handler)
+    /// <summary>The registration of an old setter: the one it made before is taken out, as the setter always replaced it.</summary>
+    private static void Replace(ref IDisposable? setter, IDisposable registration)
     {
-        var key = Guid.NewGuid();
-        _messageSubscribers[key] = handler;
-        return new Unsubscription(() => _messageSubscribers.TryRemove(key, out _));
+        setter?.Dispose();
+        setter = registration;
     }
 
     /// <inheritdoc/>
@@ -258,9 +317,6 @@ public sealed class ChartSubscriptionClient : IChartSubscriptionClient, IChartGe
     {
         public void Dispose() => remove();
     }
-
-    /// <inheritdoc/>
-    public void OnChartUpdated(Func<string, string, Task> handler) => _onChartUpdated = handler;
 
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
@@ -296,13 +352,15 @@ public sealed class ChartSubscriptionClient : IChartSubscriptionClient, IChartGe
         /// <summary>The document as it stands.</summary>
         internal string Svg { get; private set; }
 
-        /// <summary>The document without its part groups: what the figure's <c>ToSvg</c> writes, byte for byte, so a component
-        /// is handed the same picture whether the server sent it whole or in parts. Each group's opening line and its closing
-        /// <c>&lt;/g&gt;</c> line are taken out with the line breaks the server wrote.</summary>
+        /// <summary>The document as the figure's <c>ToSvg</c> writes it, byte for byte, so a component is handed the same picture
+        /// whether the server sent it whole or in parts: with its part groups when it carries a script (a script finds the plot an
+        /// element belongs to by the part it stands in), else without them, each group's opening line and its closing
+        /// <c>&lt;/g&gt;</c> line taken out with the line breaks the server wrote.</summary>
         internal string Plain
         {
             get
             {
+                if (Svg.Contains("<script", StringComparison.Ordinal)) return Svg;
                 var text = new System.Text.StringBuilder(Svg.Length);
                 int at = 0;
                 for (int start = Svg.IndexOf(SvgPartMarker.Opening, StringComparison.Ordinal); start >= 0;

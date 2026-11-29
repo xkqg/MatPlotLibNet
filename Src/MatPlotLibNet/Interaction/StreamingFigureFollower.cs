@@ -13,8 +13,9 @@ namespace MatPlotLibNet.Interaction;
 /// <para>The WPF, Avalonia, Uno and MAUI controls derive from four different base classes and differ only in how they reach
 /// their thread and how they draw, so each composes one follower and hands it those two. The limits are written on the UI
 /// thread only, where the control draws and where a gesture changes them: one writer, and a paint never sees half-written
-/// limits. Nothing here is thread-safe beyond that: the control calls it on its UI thread.</para></summary>
-internal sealed class StreamingFigureFollower
+/// limits. Nothing here is thread-safe beyond that: the control calls it on its UI thread. Following, letting go and following again
+/// when the control comes back is the base's (<see cref="ControlFollower{TSource}"/>).</para></summary>
+internal sealed class StreamingFigureFollower : ControlFollower<StreamingFigure>
 {
     private readonly UiThreadDispatch _dispatch;
     private readonly Action _draw;
@@ -28,28 +29,16 @@ internal sealed class StreamingFigureFollower
         _draw = draw;
     }
 
-    /// <summary>The figure followed now, or <see langword="null"/>.</summary>
-    internal StreamingFigure? Figure { get; private set; }
-
-    /// <summary>Follows <paramref name="figure"/> and lets go of the one followed before. <see langword="null"/> only lets
-    /// go, which a control does when it is torn down: the figure outlives the control, and would otherwise keep asking a dead
-    /// one to draw.</summary>
-    /// <param name="figure">The figure the control shows now, or <see langword="null"/>.</param>
-    internal void Follow(StreamingFigure? figure)
+    /// <inheritdoc />
+    /// <remarks>The first draw shows the data that is there already, within the limits its scale modes ask for.</remarks>
+    protected override void Attach(StreamingFigure source)
     {
-        if (Figure is { } old)
-        {
-            old.RenderRequested -= OnRenderRequested;
-            Figure = null;
-        }
-
-        if (figure is null) return;
-
-        Figure = figure;
-        figure.RenderRequested += OnRenderRequested;
-        // The first draw shows the data that is there already, within the limits its scale modes ask for.
-        figure.ApplyAxisScaling();
+        source.RenderRequested += OnRenderRequested;
+        source.ApplyAxisScaling();
     }
+
+    /// <inheritdoc />
+    protected override void Detach(StreamingFigure source) => source.RenderRequested -= OnRenderRequested;
 
     /// <summary>The figure asked to be drawn (data arrived), on a pool thread: the rest happens on the control's thread.</summary>
     private void OnRenderRequested() => _dispatch(Redraw);
@@ -60,7 +49,7 @@ internal sealed class StreamingFigureFollower
     /// waiting when the figure was let go of, a gesture after it) it only draws.</summary>
     internal void Redraw()
     {
-        Figure?.ApplyAxisScaling();
+        Source?.ApplyAxisScaling();
         _draw();
     }
 }

@@ -7,9 +7,10 @@ using MatPlotLibNet.Geo.GeoJson;
 
 namespace MatPlotLibNet.Geo.Tests;
 
-/// <summary>The built-in sets are read once and shared (a map names its built-in set by the very list it holds), whoever asks and
-/// however many ask at once: two callers that found the cache empty together each read their own list and the later one replaced the
-/// earlier, so a map holding the earlier list wrote its features out in full instead of the id of the set (measured as a test that
+/// <summary>The features of a built-in set are read once and shared (a map names its built-in set by the very features it holds; each
+/// caller gets a list of its own over them), whoever asks and however many ask at once: two callers that found the cache empty together
+/// each read their own features and the later read replaced the earlier, so a map holding the earlier wrote its features out in full
+/// instead of the id of the set (measured as a test that
 /// failed in about one run of five of the Geo suite, which asks for the countries from many tests at once). Each of the three sets is
 /// read once however the callers race.</summary>
 [Collection("NaturalEarthCache")]
@@ -40,9 +41,14 @@ public class NaturalEarth110mThreadSafetyTests
         return results;
     }
 
-    /// <summary>Every caller was handed <paramref name="kept"/>, the list the cache keeps (a failure names the count, not the lists).</summary>
-    private static void OneList(List<GeoFeature>[] results, List<GeoFeature> kept) =>
-        Assert.True(results.All(list => ReferenceEquals(list, kept)), $"{results.Count(list => !ReferenceEquals(list, kept))} of {results.Length} callers read a list of their own");
+    /// <summary>Every caller was handed the features of <paramref name="kept"/>, the ones the cache keeps, each in a list of its own (a
+    /// failure names the count, not the lists).</summary>
+    private static void OneSet(List<GeoFeature>[] results, List<GeoFeature> kept)
+    {
+        Assert.True(results.All(list => list.SequenceEqual(kept, ReferenceEqualityComparer.Instance)),
+            $"{results.Count(list => !list.SequenceEqual(kept, ReferenceEqualityComparer.Instance))} of {results.Length} callers read features of their own");
+        Assert.Equal(results.Length, results.Distinct(ReferenceEqualityComparer.Instance).Count());
+    }
 
     public static TheoryData<string, Func<List<GeoFeature>>> Sets => new()
     {
@@ -53,9 +59,9 @@ public class NaturalEarth110mThreadSafetyTests
 
     [Theory]
     [MemberData(nameof(Sets))]
-    public void TwelveCallersAskingForASetTogether_ReadOneList(string set, Func<List<GeoFeature>> ask)
+    public void TwelveCallersAskingForASetTogether_ReadOneSet(string set, Func<List<GeoFeature>> ask)
     {
-        OneList(AskAtOnce(ask), ask());
+        OneSet(AskAtOnce(ask), ask());
         _ = set;
     }
 

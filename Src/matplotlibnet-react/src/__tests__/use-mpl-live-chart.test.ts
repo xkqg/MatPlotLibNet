@@ -83,7 +83,11 @@ describe('useMplLiveChart', () => {
     expect(result.current.svgContent).toBe('');
   });
 
-  it('cleans up on unmount', async () => {
+  it.each([
+    ['its leave works', false],
+    ['its leave fails (a connection still starting, or gone)', true],
+  ])('cleans up on unmount when %s', async (_, leaveFails) => {
+    if (leaveFails) mockUnsubscribe.mockRejectedValueOnce(new Error('not connected'));
     const { unmount } = renderHook(() => useMplLiveChart('chart-1'));
 
     await vi.waitFor(() => {

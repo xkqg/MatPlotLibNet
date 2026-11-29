@@ -46,7 +46,7 @@ public class SankeySeriesRenderTests
         new DrawnToken("Sankey_GradientMode_EmitsLinearGradientDefs", () => Plt.Create()
             .AddSubPlot(1, 1, 1, ax => ax.HideAllAxes().Sankey(LinearNodes(), LinearLinks(),
                 s => s.LinkColorMode = SankeyLinkColorMode.Gradient))
-            .ToSvg(), "<linearGradient", "<stop", "url(#grad-"),
+            .ToSvg(), "<linearGradient", "<stop", "url(#s0-grad-"),
         new DrawnToken("Sankey_SourceMode_DoesNotEmitGradientDefs", () => Plt.Create()
             .AddSubPlot(1, 1, 1, ax => ax.HideAllAxes().Sankey(LinearNodes(), LinearLinks(),
                 s => s.LinkColorMode = SankeyLinkColorMode.Source))
@@ -88,7 +88,7 @@ public class SankeySeriesRenderTests
                     s.Orient = SankeyOrientation.Vertical;
                     s.LinkColorMode = SankeyLinkColorMode.Gradient;
                 }))
-            .ToSvg(), "<linearGradient", "url(#grad-"),
+            .ToSvg(), "<linearGradient", "url(#s0-grad-"),
         // Non-gradient link color mode (Source) — `LinkColorMode == Gradient` false arm.
         new DrawnToken("Sankey_LinkColorModeSource_NoGradientDefs", () => Plt.Create()
             .WithSize(400, 300)

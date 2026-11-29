@@ -21,7 +21,8 @@ namespace MatPlotLibNet.Wpf;
 /// <para>The figure raises <see cref="StreamingFigure.RenderRequested"/> on a thread pool thread, so the
 /// request is marshalled to the dispatcher before anything touches the control. The wiring is the one every native streaming
 /// control composes (the library's streaming follower); this control hands it the dispatcher and its invalidate, and lets go of
-/// the figure when it is unloaded: the figure outlives the control, and would otherwise keep invalidating a dead one.</para>
+/// the figure while it is unloaded and follows it again when it is loaded: the figure outlives the control, and would otherwise keep
+/// invalidating a dead one, or leave a control loaded again frozen on its last picture.</para>
 /// </remarks>
 public sealed class MplStreamingChartControl : MplChartSurface
 {
@@ -38,8 +39,11 @@ public sealed class MplStreamingChartControl : MplChartSurface
     private readonly StreamingFigureFollower _follower;
 
     /// <summary>Initializes a new streaming chart control.</summary>
-    public MplStreamingChartControl() =>
+    public MplStreamingChartControl()
+    {
         _follower = new StreamingFigureFollower(work => Dispatcher.BeginInvoke(work), InvalidateVisual);
+        Follows(_follower);
+    }
 
     /// <summary>Gets or sets the <see cref="Models.Streaming.StreamingFigure"/> to render.</summary>
     public StreamingFigure? StreamingFigure
@@ -55,10 +59,4 @@ public sealed class MplStreamingChartControl : MplChartSurface
     /// <remarks>The follower's redraw: the limits follow the data, then the control is drawn.</remarks>
     private protected override void Repaint() => _follower.Redraw();
 
-    /// <inheritdoc />
-    internal override void Release()
-    {
-        _follower.Follow(null);
-        base.Release();
-    }
 }

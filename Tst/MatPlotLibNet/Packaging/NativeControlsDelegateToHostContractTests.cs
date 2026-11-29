@@ -95,14 +95,17 @@ public class NativeControlsDelegateToHostContractTests
         "Src/MatPlotLibNet.Uno/MplChartElement.cs", "Src/MatPlotLibNet.Maui/MplChartView.cs",
     ];
 
+    /// <summary>A chart control follows its animation source through the library's follower and hands it to its surface: a control
+    /// torn down kept listening to a source still playing, which kept the control alive and kept setting its figure.</summary>
     [Theory]
     [MemberData(nameof(AnimatedControls))]
-    public void AChartControl_HasAnAnimationSource_ThroughTheFollower(string path)
+    public void AChartControl_HasAnAnimationSource_ThroughTheFollower_WhichItsSurfaceTakesAwayAndBack(string path)
     {
         string text = TextOf(path);
 
         Assert.Matches(@"public IAnimationSource\? AnimationSource", text);
         Assert.Matches(@"new AnimationSourceFollower\(", text);
+        Assert.Matches(@"Follows\(_animation\)", text);
     }
 
     /// <summary>The Blazor component is a control too, and it is read as source: it follows its animation source through the same
@@ -125,18 +128,38 @@ public class NativeControlsDelegateToHostContractTests
     ];
 
     /// <summary>A streaming leaf follows the figure it is bound to through the library's streaming follower, is painted again through
-    /// the follower's redraw (the limits follow the data, then it draws), and lets go of the figure when it leaves the screen: the
-    /// figure outlives the control and would otherwise keep asking a dead one to draw.</summary>
+    /// the follower's redraw (the limits follow the data, then it draws), and hands the follower to its surface, which lets go of the
+    /// figure when the control leaves the screen and follows it again when it comes back: the figure outlives the control, and a
+    /// control let go of for good after an unload (a tab switched away and back) froze on its last picture.</summary>
     [Theory]
     [MemberData(nameof(StreamingLeaves))]
-    public void AStreamingLeaf_FollowsItsFigure_RepaintsThroughTheFollower_AndLetsGoWhenItLeaves(string path)
+    public void AStreamingLeaf_FollowsItsFigure_RepaintsThroughTheFollower_AndLetsItsSurfaceTakeItAwayAndBack(string path)
     {
         string text = TextOf(path);
 
         Assert.Matches(@"new StreamingFigureFollower\(", text);
         Assert.Matches(@"override void Repaint\(\) => _follower\.Redraw\(\);", text);
         Assert.Matches(@"_follower\.Follow\((?!null\))", text);
-        Assert.Matches(@"_follower\.Follow\(null\)", text);
+        Assert.Matches(@"Follows\(_follower\)", text);
+        Assert.DoesNotMatch(@"Follow\(null\)", text);
+    }
+
+    /// <summary>Every surface of the four packages, the MAUI view (which is its own surface) included.</summary>
+    public static TheoryData<string> SurfacesOfTheFourPackages { get; } =
+    [
+        "Src/MatPlotLibNet.Wpf/MplChartSurface.cs", "Src/MatPlotLibNet.Avalonia/MplChartSurface.cs",
+        "Src/MatPlotLibNet.Uno/MplChartSurface.cs", "Src/MatPlotLibNet.Maui/MplChartView.cs",
+    ];
+
+    /// <summary>Every surface tells the followers its control holds when the control leaves the screen and when it comes back.</summary>
+    [Theory]
+    [MemberData(nameof(SurfacesOfTheFourPackages))]
+    public void ASurface_TellsItsFollowersWhenTheControlLeavesAndComesBack(string path)
+    {
+        string text = TextOf(path);
+
+        Assert.Matches(@"\.Leave\(\)", text);
+        Assert.Matches(@"\.Return\(\)", text);
     }
 
     public static TheoryData<string> ServerRouteFiles { get; } =

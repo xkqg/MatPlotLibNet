@@ -1,0 +1,16 @@
+[
+  {
+    "name": "an axes part is put in place of the part of its name, and a document with a script keeps its groups",
+    "wrapped": "<svg viewBox=\"0 0 10 10\">\n<title id=\"t\">t</title>\n<g data-mpl-part=\"background\">\n<rect/>\n</g>\n<g data-mpl-part=\"axes-0\">\n<g>a</g>\n</g>\n<g data-mpl-part=\"overlay\">\n<text>o</text>\n</g>\n<script type=\"text/ecmascript\"><![CDATA[ (function(){})(); ]]></script>\n</svg>\n",
+    "parts": { "rootTag": null, "background": null, "overlay": null, "axes": [ { "index": 0, "markup": "<g data-mpl-part=\"axes-0\">\n<g>changed</g>\n</g>\n" } ] },
+    "svg": "<svg viewBox=\"0 0 10 10\">\n<title id=\"t\">t</title>\n<g data-mpl-part=\"background\">\n<rect/>\n</g>\n<g data-mpl-part=\"axes-0\">\n<g>changed</g>\n</g>\n<g data-mpl-part=\"overlay\">\n<text>o</text>\n</g>\n<script type=\"text/ecmascript\"><![CDATA[ (function(){})(); ]]></script>\n</svg>\n",
+    "plain": "<svg viewBox=\"0 0 10 10\">\n<title id=\"t\">t</title>\n<g data-mpl-part=\"background\">\n<rect/>\n</g>\n<g data-mpl-part=\"axes-0\">\n<g>changed</g>\n</g>\n<g data-mpl-part=\"overlay\">\n<text>o</text>\n</g>\n<script type=\"text/ecmascript\"><![CDATA[ (function(){})(); ]]></script>\n</svg>\n"
+  },
+  {
+    "name": "the root tag and the overlay are replaced, and a document without a script loses its groups",
+    "wrapped": "<svg data-xmin=\"0\">\n<g data-mpl-part=\"background\">\n<rect/>\n</g>\n<g data-mpl-part=\"overlay\">\n<text>o</text>\n</g>\n</svg>\n",
+    "parts": { "rootTag": "<svg data-xmin=\"2\">\n", "background": null, "overlay": "<g data-mpl-part=\"overlay\">\n<text>p</text>\n</g>\n", "axes": [] },
+    "svg": "<svg data-xmin=\"2\">\n<g data-mpl-part=\"background\">\n<rect/>\n</g>\n<g data-mpl-part=\"overlay\">\n<text>p</text>\n</g>\n</svg>\n",
+    "plain": "<svg data-xmin=\"2\">\n<rect/>\n<text>p</text>\n</svg>\n"
+  }
+]

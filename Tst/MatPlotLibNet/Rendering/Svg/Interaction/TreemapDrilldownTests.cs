@@ -112,6 +112,24 @@ public class TreemapDrilldownTests
         Assert.NotEqual("hidden", mens.style.visibility);
     }
 
+    /// <summary>Every treemap numbers its nodes from "0", so two treemaps in one figure shared one table of nodes: a click collapses
+    /// the tree it was made in, and the other tree is left as it was.</summary>
+    [Fact]
+    public void InAFigureOfTwoTreemaps_AClickCollapsesOnlyItsOwnTree()
+    {
+        using var h = InteractionScriptHarness.FromBuilder(b =>
+        {
+            b.WithSize(900, 500).WithTreemapDrilldown();
+            for (int i = 1; i <= 2; i++) b.AddSubPlot(1, 2, i, ax => ax.Treemap(SampleRoot).HideAllAxes());
+        });
+
+        h.Chart().Fire(new DomEvent("click") { target = h.Document.QuerySelectorAllRaw("rect[data-treemap-node='0.0']")[0] });
+
+        var phones = h.Document.QuerySelectorAllRaw("rect[data-treemap-node='0.0.0']");
+        Assert.Equal("hidden", phones[0].style.visibility);
+        Assert.NotEqual("hidden", phones[1].style.visibility);
+    }
+
     [Fact]
     public void ClickParent_Twice_RestoresExpandedChildren()
     {

@@ -82,11 +82,9 @@ public static class Plt
         /// Every figure built afterwards in the process without a theme of its own wears the look the sheet describes.
         /// For scoped changes prefer <see cref="Context(StyleSheet)"/>.
         /// </summary>
-        public static void Use(StyleSheet sheet)
-        {
-            foreach (var kv in sheet.Parameters)
-                RcParams.Default.Set(kv.Key, kv.Value);
-        }
+        /// <remarks>The sheet is applied in one replacement of the defaults: a figure built on another thread meanwhile wears the
+        /// sheet whole or not at all.</remarks>
+        public static void Use(StyleSheet sheet) => RcParams.Default.SetAll(sheet.Parameters);
 
         /// <summary>
         /// Applies the named style sheet globally.

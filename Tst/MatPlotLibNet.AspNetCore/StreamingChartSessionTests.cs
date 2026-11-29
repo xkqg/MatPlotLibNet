@@ -122,6 +122,66 @@ public class StreamingChartSessionTests
 
     // ── Phase J coverage additions ────────────────────────────────────────────
 
+    /// <summary>A session that takes over from the one before sends no frame until that one has ended; then the gesture reader sends
+    /// the figure as it stands, which holds every frame asked for meanwhile.</summary>
+    [Fact]
+    public async Task AFrameAskedForDuringTheHandOver_IsSentOnceTheSessionBeforeHasEnded()
+    {
+        using var stream = new StreamingFigure(Plt.Create().Plot([1.0, 2.0], [3.0, 4.0]).Build());
+        var publisher = new RecordingChartPublisher();
+        var before = new TaskCompletionSource();
+        await using var session = new StreamingChartSession("c1", stream, publisher, NullCallerPublisher.Instance, new ChartSessionOptions(), before.Task);
+
+        stream.RequestRender();
+        Assert.Empty(publisher.Calls);
+
+        before.SetResult();
+        await publisher.WaitForAtLeastAsync(1);
+    }
+
+    /// <summary>A frame asked for on another thread while the session is being disposed (the stream raised its event before the
+    /// session let go of it) is not sent: the send would outlive the session's end.</summary>
+    [Fact]
+    public async Task AFrameAskedForWhileTheSessionIsDisposed_IsNotSent()
+    {
+        using var stream = new StreamingFigure(Plt.Create().Plot([1.0, 2.0], [3.0, 4.0]).Build());
+        var publisher = new RecordingChartPublisher();
+        var session = new StreamingChartSession("c1", stream, publisher, NullCallerPublisher.Instance, new ChartSessionOptions());
+        var raisedBefore = (Action)typeof(StreamingFigure).GetField(nameof(StreamingFigure.RenderRequested),
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(stream)!;
+
+        await session.DisposeAsync();
+        raisedBefore();
+
+        Assert.Empty(publisher.Calls);
+    }
+
+    /// <summary>The stream does not wait on a slow client, so frames are sent while the one before is still going out; the end of
+    /// the session waits for every one of them, whether a send then goes through or is cancelled by that very end, which is no
+    /// failure of the send.</summary>
+    public static TheoryData<bool> SendsCancelledByTheEnd { get; } = new(false, true);
+
+    [Theory]
+    [MemberData(nameof(SendsCancelledByTheEnd))]
+    public async Task TheEndOfTheSession_WaitsForEveryFrameStillBeingSent(bool cancelledByTheEnd)
+    {
+        using var stream = new StreamingFigure(Plt.Create().Plot([1.0, 2.0], [3.0, 4.0]).Build());
+        var slowClient = new TaskCompletionSource();
+        var publisher = new RecordingChartPublisher { Until = slowClient.Task };
+        var session = new StreamingChartSession("c1", stream, publisher, NullCallerPublisher.Instance, new ChartSessionOptions());
+
+        stream.RequestRender();
+        stream.RequestRender();
+        var ending = session.DisposeAsync().AsTask();
+
+        Assert.Equal(2, publisher.Calls.Count);
+        Assert.False(ending.IsCompleted);
+        if (cancelledByTheEnd) slowClient.SetCanceled(TestContext.Current.CancellationToken);
+        else slowClient.SetResult();
+        await ending;
+        Assert.Equal(0, session.FaultedPublishCount);
+    }
+
     /// <summary>DisposeAsync is idempotent — calling DisposeAsync
     /// twice on the same session is idempotent; the second call is a no-op.</summary>
     [Fact]

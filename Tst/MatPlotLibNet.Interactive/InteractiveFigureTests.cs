@@ -29,13 +29,13 @@ public class InteractiveFigureTests
     }
 
     /// <summary>UpdateAsync. Routes through ChartServer.Instance.UpdateFigureAsync;
-    /// without EnsureStarted, that method stores the figure in the dictionary and the
+    /// without EnsureStarted, that method updates the figure the server holds and the
     /// null-publisher arm short-circuits — no network, no exception.</summary>
     [Fact]
     public async Task UpdateAsync_WithoutStartedServer_NoOp()
     {
         var fig = Plt.Create().Plot([1.0], [2.0]).Build();
-        using var iv = new InteractiveFigure("chart-update-x10a", fig);
+        using var iv = new InteractiveFigure(ChartServer.Instance.RegisterFigure(fig), fig);
         await iv.UpdateAsync();
 
         Assert.True(ChartServer.Instance.Holds(iv.ChartId));
@@ -62,7 +62,7 @@ public class InteractiveFigureTests
     public async Task AnimateAsync_Generic_OneFrame_PublishesAndCompletes()
     {
         var fig = Plt.Create().Plot([1.0], [2.0]).Build();
-        using var iv = new InteractiveFigure("chart-animate-x10a", fig);
+        using var iv = new InteractiveFigure(ChartServer.Instance.RegisterFigure(fig), fig);
 
         var animation = new TestAnimation(frameCount: 1);
         await iv.AnimateAsync(animation, TestContext.Current.CancellationToken);
@@ -76,7 +76,7 @@ public class InteractiveFigureTests
     public async Task AnimateAsync_LegacyBuilder_OneFrame_PublishesAndCompletes()
     {
         var fig = Plt.Create().Plot([1.0], [2.0]).Build();
-        using var iv = new InteractiveFigure("chart-legacy-x10a", fig);
+        using var iv = new InteractiveFigure(ChartServer.Instance.RegisterFigure(fig), fig);
 
         var builder = new AnimationBuilder(frameCount: 1, frameGenerator: i => fig)
         {
@@ -108,7 +108,7 @@ public class InteractiveFigureTests
     /// <summary>A shown figure is held by the process' server so its page can be loaded again; disposing the handle lets it
     /// go, so a session that shows many figures does not keep every one of them.</summary>
     [Fact]
-    public void Dispose_LetsTheServerGoOfTheFigure()
+    public async Task Dispose_LetsTheServerGoOfTheFigure()
     {
         var fig = Plt.Create().Plot([1.0], [2.0]).Build();
         var server = ChartServer.Instance;
@@ -117,6 +117,7 @@ public class InteractiveFigureTests
 
         iv.Dispose();
         iv.Dispose();   // a second dispose does nothing
+        await server.UpdateFigureAsync(iv.ChartId, fig, TestContext.Current.CancellationToken);   // a frame that was under way
 
         Assert.False(server.Holds(iv.ChartId));
     }

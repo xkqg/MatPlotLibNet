@@ -26,6 +26,7 @@ export function useMplLiveChart(chartId: string, hubUrl: string = '/charts-hub')
 
   useEffect(() => {
     const client = new ChartSubscriptionClient();
+    let mounted = true;
 
     client.onSvgUpdated((id, svg) => {
       if (id === chartId) {
@@ -33,19 +34,24 @@ export function useMplLiveChart(chartId: string, hubUrl: string = '/charts-hub')
       }
     });
 
-    client.connect(hubUrl).then(() => {
-      setIsConnected(client.isConnected);
-      setHub(client.hub ?? null);
-      return client.subscribe(chartId);
-    });
+    // The chart is watched at once: the client joins it on the hub as soon as it is connected.
+    client.subscribe(chartId).catch(() => undefined);
+    client.connect(hubUrl)
+      .then(() => {
+        if (!mounted) return;
+        setIsConnected(client.isConnected);
+        setHub(client.hub ?? null);
+      })
+      .catch(() => undefined);
 
+    // Cleaned up however far the connect got: a leave that fails (a connection still starting) still lets the client go.
     return () => {
+      mounted = false;
+      setIsConnected(false);
+      setHub(null);
       client.unsubscribe(chartId)
-        .then(() => client.dispose())
-        .then(() => {
-          setIsConnected(false);
-          setHub(null);
-        });
+        .catch(() => undefined)
+        .finally(() => client.dispose());
     };
   }, [chartId, hubUrl]);
 

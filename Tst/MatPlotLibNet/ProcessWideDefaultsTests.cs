@@ -48,6 +48,35 @@ public class ProcessWideDefaultsTests
     [MemberData(nameof(NullRefusingSlots))]
     public void AServiceSlot_GetSet_AndNullThrows(Action check) => check();
 
+    /// <summary>A draw measures with the metrics installed when it began: metrics installed in the middle of it (the Skia package
+    /// loading on another thread) are what the next draw reads. A draw that read the slot at every measure could lay its layout out
+    /// with one measure and its texts with another.</summary>
+    [Fact]
+    public void ADraw_MeasuresWithTheMetricsInstalledWhenItBegan()
+    {
+        var later = new TestFontMetrics((text, _) => new Size(text.Length * 7, 12));
+        HeldSlot<IFontMetrics>? swapped = null;
+        var first = new TestFontMetrics((text, _) =>
+        {
+            swapped ??= FontMetricsDefault.Holding(later);
+            return new Size(text.Length * 6, 12);
+        });
+        using (FontMetricsDefault.Holding(first))
+        {
+            try
+            {
+                _ = Plt.Create().WithTitle("Revenue").Plot([1.0, 2.0], [3.0, 4.0]).Build().ToSvg();
+            }
+            finally
+            {
+                swapped?.Dispose();
+            }
+        }
+
+        Assert.True(first.Calls > 1, $"the draw measured {first.Calls} texts");
+        Assert.Equal(0, later.Calls);
+    }
+
     [Fact]
     public void TheGlyphPathSlot_AcceptsNullAndNonNull() =>
         AssertHeld(() => GlyphPathProviderDefault.Current, GlyphPathProviderDefault.Holding, null, () => { });

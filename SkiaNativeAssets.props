@@ -2,7 +2,7 @@
 
   <ItemGroup>
     <!-- The native libraries the managed SkiaSharp and HarfBuzzSharp packages need, written once. A host that renders
-         (the MCP tool, the Skia test project, the picture-comparison suite) imports this file. A library leaves the choice
+         (the MCP tool, the Skia test project, the picture-comparison suite, the Avalonia suite, the sample program) imports this file. A library leaves the choice
          of platform to the application that hosts it and does not import it.
 
          libSkiaSharp is shipped via per-OS NativeAssets packages, not the SkiaSharp metapackage. Without these the host

@@ -14,7 +14,8 @@ internal static class SvgRendererDocumentExtensions
         /// writer that draws the document whole only, which is every writer but the library's own
         /// (<see cref="ISvgDocumentRenderer"/>), so a publisher sends such a writer's document whole.</summary>
         /// <param name="figure">The figure to draw.</param>
-        internal SvgFigureDocument? RenderDocument(Figure figure) =>
-            writer is ISvgDocumentRenderer parts ? parts.RenderDocument(figure) : null;
+        /// <param name="chartId">The chart id the picture is published under, which its ids are made of.</param>
+        internal SvgFigureDocument? RenderDocument(Figure figure, string chartId) =>
+            writer is ISvgDocumentRenderer parts ? parts.RenderDocument(figure, chartId) : null;
     }
 }

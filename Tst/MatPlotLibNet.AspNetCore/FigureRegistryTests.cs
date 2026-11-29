@@ -168,16 +168,65 @@ public class FigureRegistryTests
         Assert.Equal(1, callCount);
     }
 
-    /// <summary>Register the same chartId twice — second call disposes the existing session
-    /// (RegisterCore TryRemove true arm).</summary>
-    [Fact]
-    public async Task Register_SameChartIdTwice_DisposesPreviousSession()
+    /// <summary>The registry is the one owner of a chart's identity: the id a figure is registered under is the id its picture
+    /// carries (<c>data-chart-id</c>), the id every gesture comes back with, and the one gate its figure is changed under. A figure
+    /// that names another chart would never be sent a gesture, and one held under two ids would be changed under two gates.</summary>
+    public static TheoryData<string, Action<FigureRegistry>> Refusals { get; } = new()
     {
-        var registry = new FigureRegistry(new SilentChartPublisher());
-        registry.Register("c1", NewFigure());
-        registry.Register("c1", NewFigure());
-        Assert.True(registry.Publish("c1", new ZoomEvent("c1", 0, 0, 1, 0, 1)));
-        await Task.Delay(20, TestContext.Current.CancellationToken);
+        { "an empty chart id", registry => registry.Register("", NewFigure()) },
+        { "a figure that names another chart", registry =>
+            registry.Register("a", Plt.Create().Plot([1.0, 2.0], [3.0, 4.0]).WithServerInteraction("b", i => i.All()).Build()) },
+        { "a figure held under another id", registry =>
+            { var figure = NewFigure(); registry.Register("a", figure); registry.Register("b", figure); } },
+        { "a stream's figure held under another id", registry =>
+            { var stream = new MatPlotLibNet.Models.Streaming.StreamingFigure(NewFigure()); registry.RegisterStreaming("a", stream); registry.Register("b", stream.Figure); } },
+    };
+
+    [Theory]
+    [MemberData(nameof(Refusals))]
+    public void Register_RefusesAnIdTheFigureCannotBeReachedBy(string what, Action<FigureRegistry> register)
+    {
+        var refused = Assert.ThrowsAny<ArgumentException>(() => register(new FigureRegistry(new SilentChartPublisher())));
+        Assert.False(string.IsNullOrEmpty(refused.Message), what);
+    }
+
+    /// <summary>A chart registered again with a new figure while its old session is still sending, still or streaming: the new
+    /// session starts once the old one has ended, and then sends its figure, so the old picture can never land after the new one
+    /// and the viewers do not keep the old one until somebody touches the chart. Each figure takes the id it is held under.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Register_AgainUnderAnId_HandsOver_TheNewFigureIsSentAfterTheOldOnesLastSend(bool streaming)
+    {
+        var publisher = new RecordingChartPublisher();
+        var registry = new FigureRegistry(publisher);
+        var (old, replacement) = (NewFigure(), NewFigure());
+        var slowViewer = new TaskCompletionSource();
+        publisher.Until = slowViewer.Task;
+        var stream = Hold(old);
+        if (stream is null) registry.Publish("c", new ZoomEvent("c", 0, 0, 1, 0, 1));
+        else stream.RequestRender();
+        await publisher.WaitForAtLeastAsync(1);
+
+        Hold(replacement);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        Assert.Single(publisher.Calls);   // the old send is still under way: the new session waits for it
+
+        publisher.Until = null;
+        slowViewer.SetResult();
+        await publisher.WaitForAtLeastAsync(2);
+
+        Assert.Equal([old, replacement], publisher.Calls.Select(call => call.Figure));
+        Assert.All([old, replacement], figure => Assert.Equal("c", figure.ChartId));
+        await registry.UnregisterAsync("c");
+
+        MatPlotLibNet.Models.Streaming.StreamingFigure? Hold(Figure figure)
+        {
+            if (!streaming) { registry.Register("c", figure); return null; }
+            var held = new MatPlotLibNet.Models.Streaming.StreamingFigure(figure);
+            registry.RegisterStreaming("c", held);
+            return held;
+        }
     }
 
     [Fact]

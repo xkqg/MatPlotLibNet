@@ -10,21 +10,89 @@ namespace MatPlotLibNet.Rendering.Svg;
 /// its own.</summary>
 internal static class SvgScriptPreamble
 {
-    /// <summary>The start of the locator: the parent of the script that is running, which is its chart, so two charts on one page
-    /// each wire their own.</summary>
-    private const string Locator = "    var svg = (document.currentScript && document.currentScript.parentNode) || ";
+    /// <summary>The chart of the script: the parent of the script that is running, so two charts on one page each wire their own.
+    /// A host that runs the script itself leaves no current script; the chart is then the one chart on the page that holds a
+    /// script, and with two or more nothing is wired, since any guess would wire one chart twice and leave another unwired. A
+    /// script that found no chart does nothing.</summary>
+    internal const string Root =
+        "    var svg = (document.currentScript && document.currentScript.parentNode) || (function () {\n" +
+        "        var own = null, scripts = document.querySelectorAll('svg > script');\n" +
+        "        for (var i = 0; i < scripts.length; i++) { if (own && scripts[i].parentNode !== own) return null; own = scripts[i].parentNode; }\n" +
+        "        return own;\n" +
+        "    })();\n" +
+        "    if (!svg || svg.tagName !== 'svg') return;";
 
-    /// <summary>The end of the locator: a script that found no chart does nothing.</summary>
-    private const string Guard = ";\n    if (!svg || svg.tagName !== 'svg') return;";
+    /// <summary>The plot an element of the chart belongs to: the part of a subplot it stands in (a scripted chart is written in its
+    /// parts, <see cref="SvgFigureDocument.ToSvg"/>), else the whole chart for what belongs to no subplot (a figure legend). Every
+    /// plot numbers its series and legend entries from nought, so a script looks a number up inside the plot, never in the chart.
+    /// <c>axesIndexOf</c> is that plot's index, or minus one for the whole chart.</summary>
+    internal static readonly string AxesScope =
+        "        function axesOf(el) { var part = el.closest ? el.closest('[" + SvgPartMarker.Attribute + "]') : null; " +
+        "return part && part.getAttribute('" + SvgPartMarker.Attribute + "').indexOf('" + SvgFigureDocument.AxesPartPrefix + "') === 0 ? part : svg; }\n" +
+        "        function axesIndexOf(el) { var part = axesOf(el); " +
+        "return part === svg ? -1 : parseInt(part.getAttribute('" + SvgPartMarker.Attribute + "').slice(" + SvgFigureDocument.AxesPartPrefix.Length.InvariantText() + "), 10); }";
 
-    /// <summary>The chart of the script, or, where a page runs it without a current script, the document's first chart.</summary>
-    internal const string Root = Locator + "document.querySelector('svg')" + Guard;
+    /// <summary>The series an element of the chart belongs to: the group of its series, else the whole chart. A series numbers what
+    /// it draws by its own count (a treemap's nodes from "0", a Sankey diagram's by index), so a script builds its tables once per
+    /// series, never over the chart.</summary>
+    internal const string SeriesScope =
+        "        function seriesOf(el) { return (el.closest && el.closest('[" + SvgAttributes.SeriesIndex + "]')) || svg; }\n" +
+        "        function seriesIn(selector) { var found = []; svg.querySelectorAll(selector).forEach(function (el) { var s = seriesOf(el); if (found.indexOf(s) < 0) found.push(s); }); return found; }";
 
-    /// <summary>The chart of the server-interaction script, or the document's first chart with a chart id.</summary>
-    internal const string ServerRoot = Locator + "document.querySelector('svg[" + SvgAttributes.ChartId + "]')" + Guard;
+    /// <summary>Whether the chart is still on the page, and what it leaves on the page outside itself, owned by it. A host may put a
+    /// redrawn chart in place of the old one and run its scripts again, so a script ties what outlives the chart to the chart:
+    /// <c>gone()</c> says the chart was taken off the page; <c>overlay(kind)</c> is the one element of that kind the chart puts on
+    /// the page (a tooltip), and an overlay whose chart is gone is removed whenever a script with this piece runs;
+    /// <c>route(hub, method, id, handler)</c> hands a message of the page's hub connection for the chart <c>id</c> to every chart of
+    /// that id still on the page, with one handler on the connection per message, so the same chart shown twice hears it twice and
+    /// a chart that is gone hears nothing. A timer stops itself when <c>gone()</c>.</summary>
+    internal const string Lifetime = """
+            function gone() { return !svg.isConnected; }
+            function sweep() {
+                var all = document.querySelectorAll('[data-mpl-overlay]');
+                for (var i = 0; i < all.length; i++) {
+                    var owner = all[i].__mplChart;
+                    if (owner && !owner.isConnected && all[i].parentNode) all[i].parentNode.removeChild(all[i]);
+                }
+            }
+            function overlay(kind) {
+                sweep();
+                var all = document.querySelectorAll('[data-mpl-overlay]');
+                for (var i = 0; i < all.length; i++) if (all[i].__mplChart === svg && all[i].getAttribute('data-mpl-overlay') === kind) return all[i];
+                var el = document.createElement('div');
+                el.setAttribute('data-mpl-overlay', kind);
+                el.__mplChart = svg;
+                document.body.appendChild(el);
+                return el;
+            }
+            function route(hub, method, id, handler) {
+                var tables = hub.__mplRoutes || (hub.__mplRoutes = {});
+                var routes = tables[method];
+                if (!routes) {
+                    routes = tables[method] = {};
+                    hub.on(method, function (to) {
+                        var args = Array.prototype.slice.call(arguments, 1);
+                        var live = (routes[to] || []).filter(function (r) { return !r.gone(); });
+                        routes[to] = live;
+                        live.forEach(function (r) { r.handler.apply(null, args); });
+                    });
+                }
+                (routes[id] = routes[id] || []).push({ gone: gone, handler: handler });
+            }
+            sweep();
+        """;
 
-    /// <summary>The chart of the treemap script, or the chart of the document's first treemap tile.</summary>
-    internal const string TreemapRoot = Locator + "(document.querySelector('[data-treemap-node]') || {}).ownerSVGElement" + Guard;
+    /// <summary>Says a brush ended, from one corner to the other in the chart's own units: <c>mpl:selection</c> on the chart, which
+    /// the row selection of a linked chart reads. The brush of a chart and the brush of a chart whose gestures go to a server both
+    /// say it here, so a linked chart is told whichever brushed.</summary>
+    internal const string Brushed = """
+            function brushed(p0, p1) {
+                svg.dispatchEvent(new CustomEvent('mpl:selection', { detail: {
+                    x1: Math.min(p0.x, p1.x), y1: Math.min(p0.y, p1.y),
+                    x2: Math.max(p0.x, p1.x), y2: Math.max(p0.y, p1.y)
+                }, bubbles: true }));
+            }
+        """;
 
     /// <summary>Holds a pointer to an element for a drag: a pointer the browser does not know (a synthetic event, a mouse event
     /// without a pointer) is left alone, and a refusal never stops the drag.</summary>

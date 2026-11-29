@@ -21,6 +21,8 @@ public class SkiaNativeAssetsContractTests
         "Src/MatPlotLibNet.Mcp/MatPlotLibNet.Mcp.csproj",
         "Tst/MatPlotLibNet.Skia/MatPlotLibNet.Skia.Tests.csproj",
         "Tst/MatPlotLibNet.Fidelity/MatPlotLibNet.Fidelity.Tests.csproj",
+        // It paints with the package's painter, which shapes text: without the natives the first label threw on Linux only.
+        "Tst/MatPlotLibNet.Avalonia/MatPlotLibNet.Avalonia.Tests.csproj",
         "Samples/MatPlotLibNet.Samples.Console/MatPlotLibNet.Samples.Console.csproj");
 
     [Fact]

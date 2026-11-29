@@ -198,6 +198,6 @@ public class RenderContextScopeTests
 
         Assert.Equal(
             "<defs><clipPath id=\"clip-0\"><rect x=\"10\" y=\"20\" width=\"100\" height=\"50\" /></clipPath></defs>\n<g clip-path=\"url(#clip-0)\">\n</g>\n",
-            ctx.GetOutput());
+            ctx.GetOutput().WithIdsNumbered());
     }
 }

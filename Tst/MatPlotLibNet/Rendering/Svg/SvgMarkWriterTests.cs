@@ -104,7 +104,7 @@ public class SvgMarkWriterTests
             default: marks.Shape(new PathGeometry([new MoveToSegment(new Point(0, 0)), new LineToSegment(new Point(10, 0))]), shape, Strokes); break;
         }
 
-        string markup = buffer.Markup.ToString();
+        string markup = buffer.Markup.ToString().WithIdsNumbered();
         Assert.StartsWith("<" + tag + " ", markup);
         Assert.Equal(joined, markup.Contains("stroke-linejoin=\"round\"", StringComparison.Ordinal));
     }
@@ -131,7 +131,7 @@ public class SvgMarkWriterTests
 
         marks.Shape(new RectGeometry(new Rect(0, 0, 10, 10)), shape, Strokes);
 
-        string markup = buffer.Markup.ToString();
+        string markup = buffer.Markup.ToString().WithIdsNumbered();
         Assert.Equal(2, markup.Split("<rect x=").Length - 1);
         Assert.True(markup.IndexOf("url(#grad-0)", StringComparison.Ordinal) < markup.IndexOf("url(#hatch-0)", StringComparison.Ordinal));
     }

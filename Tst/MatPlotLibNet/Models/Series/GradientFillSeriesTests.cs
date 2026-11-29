@@ -126,7 +126,7 @@ public class GradientFillSeriesTests
         var patterns = svg.Elements("pattern");
         Assert.Single(gradient);
         Assert.NotEmpty(patterns);
-        int gradientAt = svg.IndexOf("url(#grad-0)", StringComparison.Ordinal);
+        int gradientAt = svg.IndexOf("url(#" + gradient[0]["id"] + ")", StringComparison.Ordinal);
         int hatchAt = svg.IndexOf("url(#" + patterns[0]["id"] + ")", StringComparison.Ordinal);
         Assert.True(gradientAt >= 0 && hatchAt > gradientAt, "the hatch is drawn after the gradient fill, over it");
     }

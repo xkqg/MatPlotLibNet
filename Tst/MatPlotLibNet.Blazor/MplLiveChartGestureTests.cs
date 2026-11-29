@@ -57,14 +57,13 @@ public class MplLiveChartGestureTests : BunitContext
 
     private BunitJSModuleInterop Module_() => JSInterop.SetupModule(Module);
 
-    private (IRenderedComponent<MplLiveChart> Cut, LiveClient Client, LiveChartBridge Bridge, BunitJSModuleInterop Js, Func<bool> Busy)
+    private (IRenderedComponent<MplLiveChart> Cut, LiveClient Client, LiveChartBridge Bridge, BunitJSModuleInterop Js)
         Mount(string chartId = "chart-1")
     {
         var client = new LiveClient();
-        bool busy = false;
         var js = Module_();
         js.SetupVoid("attach", _ => true).SetVoidResult();
-        js.Setup<bool>("isBusy", _ => true).SetResult(false);
+        js.SetupVoid("mount", _ => true).SetVoidResult();
         js.SetupVoid("deliver", _ => true).SetVoidResult();
 
         var cut = Render<MplLiveChart>(p => p.Add(c => c.ChartId, chartId).Add(c => c.Client, client));
@@ -73,13 +72,13 @@ public class MplLiveChartGestureTests : BunitContext
         cut.WaitForAssertion(() => Assert.Equal(1, client.MessageSubscribers));
         var attach = js.Invocations["attach"].Single();
         var bridge = ((DotNetObjectReference<LiveChartBridge>)attach.Arguments[1]!).Value;
-        return (cut, client, bridge, js, () => busy);
+        return (cut, client, bridge, js);
     }
 
     [Fact]
     public void TheHostElement_IsMarkedAsTheChartsLiveHost_AndTheModuleIsAttachedToIt()
     {
-        var (cut, _, _, js, _) = Mount("chart-7");
+        var (cut, _, _, js) = Mount("chart-7");
 
         Assert.Contains("data-mpl-live=\"chart-7\"", cut.Markup);
         Assert.Single(js.Invocations["attach"]);
@@ -88,7 +87,7 @@ public class MplLiveChartGestureTests : BunitContext
     [Fact]
     public async Task AGestureTheScriptSends_IsForwardedToTheClient()
     {
-        var (_, client, bridge, _, _) = Mount();
+        var (_, client, bridge, _) = Mount();
         using var doc = JsonDocument.Parse("{\"chartId\":\"chart-1\",\"axesIndex\":0,\"xMin\":1,\"xMax\":2,\"yMin\":3,\"yMax\":4}");
 
         await bridge.Send("OnZoom", doc.RootElement.Clone());
@@ -101,7 +100,7 @@ public class MplLiveChartGestureTests : BunitContext
     [Fact]
     public async Task AMessageAboutAnotherViewer_IsPassedOnToThePageWithItsArguments()
     {
-        var (_, client, _, js, _) = Mount();
+        var (_, client, _, js) = Mount();
 
         await client.PushMessageAsync("ReceiveCursor", "[\"chart-1\",\"v2\",\"Viewer 2\",0,1.5,2.5]");
 
@@ -109,51 +108,26 @@ public class MplLiveChartGestureTests : BunitContext
         Assert.Equal("ReceiveCursor", call.Arguments[1]);
     }
 
+    /// <summary>With the page side attached, every picture goes to the page's mount module, the one owner of what a mount does
+    /// (run the picture's scripts, hold a redraw back while the viewer is in the middle of a drag): first the picture shown, so its
+    /// script runs with the connection there, then every redraw.</summary>
     [Fact]
-    public async Task ARedrawnPicture_WaitsForTheViewerToFinishTheirDrag_AndTheLatestWins()
+    public async Task EveryPicture_IsMountedByThePagesMountModule()
     {
-        var (cut, client, bridge, js, _) = Mount();
-        js.Setup<bool>("isBusy", _ => true).SetResult(true);
-
-        await client.PushSvgAsync("chart-1", "<svg data-test=\"first\"/>");
-        await client.PushSvgAsync("chart-1", "<svg data-test=\"second\"/>");
-        cut.Render();
-        Assert.DoesNotContain("data-test=\"first\"", cut.Markup);
-        Assert.DoesNotContain("data-test=\"second\"", cut.Markup);
-
-        await bridge.OnIdle();
-        cut.Render();
-
-        Assert.Contains("data-test=\"second\"", cut.Markup);
-        Assert.DoesNotContain("data-test=\"first\"", cut.Markup);
-    }
-
-    [Fact]
-    public async Task ARedrawnPicture_WhenTheChartIsIdle_IsMountedAtOnce()
-    {
-        var (cut, client, _, _, _) = Mount();
+        var (cut, client, _, js) = Mount();
 
         await client.PushSvgAsync("chart-1", "<svg data-test=\"now\"/>");
-        cut.Render();
 
-        Assert.Contains("data-test=\"now\"", cut.Markup);
-    }
-
-    [Fact]
-    public async Task IdleWithNothingHeldBack_ChangesNothing()
-    {
-        var (cut, _, bridge, _, _) = Mount();
-        var before = cut.Markup;
-
-        await bridge.OnIdle();
-
-        Assert.Equal(before, cut.Markup);
+        var mounts = js.Invocations["mount"];
+        Assert.Equal(2, mounts.Count);
+        Assert.Equal("<svg data-test=\"now\"/>", mounts[^1].Arguments[1]);
+        Assert.DoesNotContain("data-test=\"now\"", cut.Markup);   // Blazor leaves the picture to the page
     }
 
     [Fact]
     public async Task WhenTheComponentGoesAway_ItLeavesNothingBehindOnTheSharedClient()
     {
-        var (cut, client, _, _, _) = Mount();
+        var (cut, client, _, _) = Mount();
         Assert.Equal(1, client.SvgSubscribers);
         Assert.Equal(1, client.MessageSubscribers);
 
@@ -167,7 +141,7 @@ public class MplLiveChartGestureTests : BunitContext
     [Fact]
     public async Task AClosedCircuit_DoesNotMakeTheDisposeThrow()
     {
-        var (cut, _, _, js, _) = Mount();
+        var (cut, _, _, js) = Mount();
         js.Mode = JSRuntimeMode.Loose;
 
         var thrown = await Record.ExceptionAsync(async () => await cut.Instance.DisposeAsync());
@@ -190,8 +164,8 @@ public class MplLiveChartGestureTests : BunitContext
     [MemberData(nameof(GoneWays))]
     public async Task APictureForAPageThatIsGone_IsMountedAnyway(string way)
     {
-        var (cut, client, _, js, _) = Mount();
-        js.Setup<bool>("isBusy", _ => true).SetException(Gone(way));
+        var (cut, client, _, js) = Mount();
+        js.SetupVoid("mount", _ => true).SetException(Gone(way));
 
         await client.PushSvgAsync("chart-1", "<svg data-test=\"late\"/>");
         cut.Render();
@@ -199,11 +173,43 @@ public class MplLiveChartGestureTests : BunitContext
         Assert.Contains("data-test=\"late\"", cut.Markup);
     }
 
+    /// <summary>A mount the page takes its time over (its module is still loading) is waited for: the picture is the page's once it
+    /// completes, and Blazor does not render it in the page's place meanwhile.</summary>
+    [Fact]
+    public async Task AMountThePageTakesItsTimeOver_IsWaitedFor_AndLeftToThePage()
+    {
+        var (cut, client, _, js) = Mount();
+        var slow = js.SetupVoid("mount", _ => true);
+
+        var handing = client.PushSvgAsync("chart-1", "<svg data-test=\"slow\"/>");
+        Assert.False(handing.IsCompleted);
+        slow.SetVoidResult();
+        await handing;
+        cut.Render();
+
+        Assert.DoesNotContain("data-test=\"slow\"", cut.Markup);
+    }
+
+    /// <summary>A mount the page fails at for another reason (its script threw) is no page that is gone: the failure reaches the
+    /// client that handed the picture over, and Blazor does not render the picture in the page's place.</summary>
+    [Fact]
+    public async Task AMountThePageFailsAt_ReachesTheClient_AndIsNotTakenForAPageThatIsGone()
+    {
+        var (cut, client, _, js) = Mount();
+        js.SetupVoid("mount", _ => true).SetException(new JSException("the page's script threw"));
+
+        var thrown = await Record.ExceptionAsync(() => client.PushSvgAsync("chart-1", "<svg data-test=\"failed\"/>"));
+        cut.Render();
+
+        Assert.IsType<JSException>(thrown);
+        Assert.DoesNotContain("data-test=\"failed\"", cut.Markup);
+    }
+
     [Theory]
     [MemberData(nameof(GoneWays))]
     public async Task AMessageForAPageThatIsGone_IsDropped(string way)
     {
-        var (_, client, _, js, _) = Mount();
+        var (_, client, _, js) = Mount();
         js.SetupVoid("deliver", _ => true).SetException(Gone(way));
 
         var thrown = await Record.ExceptionAsync(() => client.PushMessageAsync("ViewerLeft", "[\"chart-1\",\"v2\"]"));

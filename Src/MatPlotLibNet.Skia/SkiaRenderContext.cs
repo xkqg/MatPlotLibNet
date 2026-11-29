@@ -270,7 +270,7 @@ public sealed partial class SkiaRenderContext : IRenderContext, IPixelGridRender
     public void PopClip() => _clips.Pop(this).Outline?.Dispose();
 
     /// <inheritdoc />
-    public Size MeasureText(string text, Font font) => FontMetricsDefault.Current.Measure(text, font);
+    public Size MeasureText(string text, Font font) => _surface.Text.Metrics.Measure(text, font);
 
     /// <inheritdoc />
     bool ITextClipRenderContext.CutsTexts

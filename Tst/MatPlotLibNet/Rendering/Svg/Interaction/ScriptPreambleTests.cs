@@ -51,17 +51,19 @@ public class ScriptPreambleTests
         Assert.NotNull(h.Document.querySelector("rect[aria-label='Data selection area']"));
     }
 
-    [Fact]
-    public void WithoutACurrentScript_AHighlightWiresTheFirstChart_AndLeavesTheSecondAlone()
+    /// <summary>A host that runs a chart's script itself leaves no current script. The script then wires the chart only when it is
+    /// the only chart on the page with a script: with two, either could be its own, and taking the first wired the first chart once
+    /// per script on the page and the others never.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void WithoutACurrentScript_AChartIsWired_OnlyWhenItIsTheOnlyChartWithAScript(int charts)
     {
-        using var h = InteractionScriptHarness.FromBuildersWithoutCurrentScript(
-            b => b.WithHighlight().Plot([1.0, 2.0], [3.0, 4.0], s => s.Label = "a").Plot([1.0, 2.0], [4.0, 3.0], s => s.Label = "b"),
-            b => b.WithHighlight().Plot([1.0, 2.0], [3.0, 4.0], s => s.Label = "c").Plot([1.0, 2.0], [4.0, 3.0], s => s.Label = "d"));
+        using var h = InteractionScriptHarness.FromBuildersWithoutCurrentScript([.. Enumerable.Repeat<Action<FigureBuilder>>(
+            b => b.WithHighlight().Plot([1.0, 2.0], [3.0, 4.0], s => s.Label = "a").Plot([1.0, 2.0], [4.0, 3.0], s => s.Label = "b"), charts)]);
 
         h.Simulate("#mpl-chart-0 [data-series-index='0']", "mouseenter");
 
-        Assert.Equal("0.3", h.Document.querySelector("#mpl-chart-0 [data-series-index='1']")!.style.opacity);
-        Assert.Equal("", h.Document.querySelector("#mpl-chart-1 [data-series-index='0']")!.style.opacity);
-        Assert.Equal("", h.Document.querySelector("#mpl-chart-1 [data-series-index='1']")!.style.opacity);
+        Assert.Equal(charts == 1 ? "0.3" : "", h.Document.querySelector("#mpl-chart-0 [data-series-index='1']")!.style.opacity);
     }
 }

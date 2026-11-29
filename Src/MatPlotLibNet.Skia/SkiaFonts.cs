@@ -131,6 +131,8 @@ public static class SkiaFonts
         // family may sit anywhere inside.
         _resolved = new ConcurrentDictionary<ResolutionKey, ResolvedTypeface>();
         _warnedFamilies.TryRemove(typeface.FamilyName, out _);
+        // So is every plot a figure kept from a draw before: the draws from now on are of a new generation of the fonts.
+        global::MatPlotLibNet.Rendering.TextMeasurement.TextServices.Renew();
 
         if (replacedBundled)
         {
@@ -294,6 +296,7 @@ public static class SkiaFonts
         _registry = Bundled;
         _resolved = new ConcurrentDictionary<ResolutionKey, ResolvedTypeface>();
         _warnedFamilies.Clear();
+        global::MatPlotLibNet.Rendering.TextMeasurement.TextServices.Renew();
     }
 
     private static FontWeight ToFontWeight(SKFontStyle style) => style.Weight switch

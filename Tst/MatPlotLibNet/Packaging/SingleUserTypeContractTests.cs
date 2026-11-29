@@ -77,6 +77,9 @@ public class SingleUserTypeContractTests
         new("MatPlotLibNet.Interaction.AxisRangeEventExtensions",
             "How a range event sets the secondary slots of an axes, shared by the zoom and the pan events, whose common base is the base of every "
             + "interaction event; the axes, the public type the fluent builder is built on, takes no member of an event."),
+        new("MatPlotLibNet.Blazor.LiveChartBridge",
+            "The object the page's script calls back into through a DotNetObjectReference: a [JSInvokable] method must be public, so as "
+            + "a member of MplLiveChart it would be public API of the component."),
         new("MatPlotLibNet.Interaction.ZoomNotch", "How far one notch of a wheel or a pinch zooms, one rule the touch, the wheel and the keyboard paths read."),
         new("MatPlotLibNet.Rendering.Text.BidiClassTable", Generated),
         new("MatPlotLibNet.Serialization.EnumWireNames<T>",

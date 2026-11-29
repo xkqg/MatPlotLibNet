@@ -11,6 +11,9 @@ namespace MatPlotLibNet.Rendering.Frames;
 /// whether a subplot is drawn or handed out as it was kept. A target is made for one draw.</summary>
 internal abstract class FrameTarget
 {
+    /// <summary>What the draw onto this target measures and writes text with, read once when the target is made, for every part.</summary>
+    internal TextMeasurement.TextServices Text { get; } = TextMeasurement.TextServices.Current;
+
     /// <summary>The surface the background, the title and the underlays are drawn on; the frame's text is measured with it.</summary>
     internal abstract IRenderContext Background { get; }
 

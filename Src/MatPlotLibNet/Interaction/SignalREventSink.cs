@@ -15,8 +15,21 @@ public static class SignalREventSink
     /// subtype to the corresponding <paramref name="sendAsync"/> method name.</summary>
     /// <param name="sendAsync">A delegate that sends the event object to a named endpoint
     /// (e.g. <c>(method, payload) => hubConnection.SendAsync(method, payload)</c>).</param>
+    /// <remarks>A gesture of a figure without a chart id is not sent: no server could place it. It is said as a diagnostic
+    /// (<see cref="Diagnostics.ChartDiagnostics"/>, source <c>SignalREventSink</c>) instead, so a control routed to a server before
+    /// its figure was given the id it is registered under shows why nothing happens.</remarks>
     public static Action<FigureInteractionEvent> Create(Func<string, object, Task> sendAsync)
     {
-        return evt => _ = HubMethodNames.For(evt) is { } name ? sendAsync(name, evt) : Task.CompletedTask;
+        return evt =>
+        {
+            if (string.IsNullOrEmpty(evt.ChartId))
+            {
+                Diagnostics.ChartDiagnostics.Emit(new Diagnostics.ChartDiagnostic(nameof(SignalREventSink),
+                    $"A {evt.GetType().Name} was not sent: the figure has no chart id, so no server could place it. Give the figure the id it is registered under.", null));
+                return;
+            }
+
+            _ = HubMethodNames.For(evt) is { } name ? sendAsync(name, evt) : Task.CompletedTask;
+        };
     }
 }

@@ -69,6 +69,25 @@ public class SankeyHoverTests
         Assert.Equal("0.08", gasGridLink.getAttribute("fill-opacity"));
     }
 
+    /// <summary>Every Sankey diagram numbers its nodes from nought, so two diagrams in one figure shared one table of links: a hover
+    /// lights the flow of its own diagram and leaves the other one as it was.</summary>
+    [Fact]
+    public void InAFigureOfTwoDiagrams_AHoverDimsOnlyItsOwnDiagram()
+    {
+        using var h = InteractionScriptHarness.FromBuilder(b =>
+        {
+            b.WithSize(900, 400).WithSankeyHover();
+            for (int i = 1; i <= 2; i++) b.AddSubPlot(1, 2, i, ax => ax.Sankey(Nodes, Links).HideAllAxes());
+        });
+        var coal = h.Document.QuerySelectorAllRaw("[data-sankey-node-id='0']")[0];
+
+        coal.Fire(new DomEvent("mouseenter") { target = coal });
+
+        var gasGrid = h.Document.QuerySelectorAllRaw("[data-sankey-link-source='1']");
+        Assert.Equal("0.08", gasGrid[0].getAttribute("fill-opacity"));
+        Assert.NotEqual("0.08", gasGrid[1].getAttribute("fill-opacity"));
+    }
+
     [Fact]
     public void MouseLeave_RestoresBaseOpacity()
     {

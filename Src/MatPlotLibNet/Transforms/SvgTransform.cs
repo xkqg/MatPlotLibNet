@@ -24,23 +24,27 @@ public sealed partial class SvgTransform : FigureTransform, ISvgRenderer, ISvgDo
 
     /// <summary>Renders the figure to an SVG document in its parts (<see cref="SvgFigureDocument"/>): written plain it is
     /// <see cref="Render"/>'s string; a publisher that sends only the parts that changed reads them one by one.</summary>
-    internal SvgFigureDocument RenderDocument(Figure figure)
+    /// <param name="figure">The figure to draw.</param>
+    /// <param name="chartId">The chart id the picture is published under, which its ids are made of (<see cref="Figure.SvgIdSaltFor"/>);
+    /// <see langword="null"/> for a picture that is not published.</param>
+    internal SvgFigureDocument RenderDocument(Figure figure, string? chartId = null)
     {
         // The renderer the transform was made with draws onto a target that gives each subplot a context of its own and hands an
         // unchanged subplot out as it was drawn (the library's renderer draws every stage onto it in one pass; one of the caller's
         // draws onto its background). The figure keeps what was drawn of each subplot until its next draw.
-        var target = new SvgFrameTarget(figure, figure.DrawnSvgAxes);
+        string salt = figure.SvgIdSaltFor(chartId);
+        var target = new SvgFrameTarget(figure, salt, figure.DrawnSvgAxes);
         FigureRenderer.Draw(figure, target);
         figure.DrawnSvgAxes = target.ToKeep();
 
         // A figure without subplots has nothing to interact with, so it carries no script.
         var scripts = figure.SubPlots.Count == 0 ? [] : ScriptsOf(figure);
-        var (rootTag, headBody) = HeadOf(figure);
+        var (rootTag, headBody) = HeadOf(figure, salt);
         return target.ToDocument(rootTag, headBody, scripts);
     }
 
-    /// <summary>The library's writer draws every figure as a document in its parts (<see cref="RenderDocument(Figure)"/>).</summary>
-    SvgFigureDocument ISvgDocumentRenderer.RenderDocument(Figure figure) => RenderDocument(figure);
+    /// <summary>The library's writer draws every figure as a document in its parts (<see cref="RenderDocument(Figure, string?)"/>).</summary>
+    SvgFigureDocument ISvgDocumentRenderer.RenderDocument(Figure figure, string? chartId) => RenderDocument(figure, chartId);
 
     /// <summary>The scripts a figure with subplots carries, in the order they are written.</summary>
     private static List<string> ScriptsOf(Figure figure)
@@ -120,7 +124,7 @@ public sealed partial class SvgTransform : FigureTransform, ISvgRenderer, ISvgDo
     }
 
     /// <summary>The opening tag of the root element and, after it, the title and the description.</summary>
-    private static SvgHead HeadOf(Figure figure)
+    private static SvgHead HeadOf(Figure figure, string salt)
     {
         var sb = new StringBuilder(512);
 
@@ -133,6 +137,10 @@ public sealed partial class SvgTransform : FigureTransform, ISvgRenderer, ISvgDo
         // presentational, so the link's aria-label and aria-expanded would never be announced (WAI-ARIA
         // children-presentational rule).
         string role = HasHyperlink(figure) ? "group" : "img";
+        // The root is labelled by its title and description through ids, which a page holding several charts must not share.
+        var ids = SvgIdScope.ForFigure(salt);
+        string titleId = ids.Id("title", 0, altText);
+        string? descId = hasDescription ? ids.Id("desc", 0, figure.Description!) : null;
 
         // The size is written in three places and formatted once.
         Span<char> width = stackalloc char[32], height = stackalloc char[32];
@@ -151,9 +159,9 @@ public sealed partial class SvgTransform : FigureTransform, ISvgRenderer, ISvgDo
             // export via <img> still sees the intrinsic pixel size.
             sb.Append("\" style=\"width:100%;height:auto");
         sb.Append("\" role=\"").Append(role).Append('"')
-          .Append(" aria-labelledby=\"chart-title\"");
-        if (hasDescription)
-            sb.Append(" aria-describedby=\"chart-desc\"");
+          .Append(" aria-labelledby=\"").Append(titleId).Append('"');
+        if (descId is not null)
+            sb.Append(" aria-describedby=\"").Append(descId).Append('"');
         // A plot with an aspect must not be stretched by zooming the picture: the zoom script reads this to keep the view isotropic.
         if (figure.SubPlots.Any(axes => axes.AspectUnder(figure.Theme) is { } aspect && aspect.IsPositiveFinite()))
             sb.Append(" data-aspect-lock=\"true\"");
@@ -187,13 +195,13 @@ public sealed partial class SvgTransform : FigureTransform, ISvgRenderer, ISvgDo
 
         // SVG title (always emitted for role="img" accessibility)
         sb.Clear();
-        sb.Append("<title id=\"chart-title\">")
+        sb.Append("<title id=\"").Append(titleId).Append("\">")
           .Append(altText.EscapeForXml())
           .AppendLineLf("</title>");
 
-        if (hasDescription)
+        if (descId is not null)
         {
-            sb.Append("<desc id=\"chart-desc\">")
+            sb.Append("<desc id=\"").Append(descId).Append("\">")
               .Append(figure.Description!.EscapeForXml())
               .AppendLineLf("</desc>");
         }
@@ -223,13 +231,13 @@ public sealed partial class SvgTransform : FigureTransform, ISvgRenderer, ISvgDo
         <script type="text/ecmascript"><![CDATA[
         (function() {
         {{SvgScriptPreamble.Root}}
+        {{SvgScriptPreamble.Lifetime}}
         {{SvgScriptPreamble.Token}}
             var offsetX = {{InteractionToken.TooltipOffsetX.Read}}, offsetY = {{InteractionToken.TooltipOffsetY.Read}};
-            var tip = document.createElement('div');
+            var tip = overlay('tooltip');
             tip.setAttribute('role', 'tooltip');
             tip.setAttribute('aria-live', 'polite');
             tip.style.cssText = 'position:fixed;background:#333;color:#fff;padding:4px 8px;border-radius:4px;font-size:12px;pointer-events:none;display:none;z-index:9999;white-space:pre';
-            document.body.appendChild(tip);
             svg.querySelectorAll('g > title').forEach(function(title) {
                 var parent = title.parentNode;
                 function showTip(x, y) {
@@ -261,8 +269,6 @@ public sealed partial class SvgTransform : FigureTransform, ISvgRenderer, ISvgDo
     // at the locator (SvgScriptPreamble.Root)
     //   Per-chart isolation: find THIS script's owning <svg> via
     //   document.currentScript.parentNode so multi-chart pages don't cross-talk.
-    //   Fallback to document.querySelector('svg') only for inline-runner environments
-    //   where currentScript is unavailable (e.g. some test hosts).
     // at `legendItems.forEach(function(entry) {`
     //   Every entry of this series shows the one state: a series with named parts (the layers of a stacked
     //   area) has an entry for each, all carrying its index.
@@ -282,8 +288,10 @@ public sealed partial class SvgTransform : FigureTransform, ISvgRenderer, ISvgDo
         (function() {
             'use strict';
         {{SvgScriptPreamble.Root}}
+        {{SvgScriptPreamble.AxesScope}}
             var legendItems = svg.querySelectorAll('[{{SvgAttributes.LegendIndex}}]');
             legendItems.forEach(function(item) {
+                var plot = axesOf(item);
                 item.style.cursor = 'pointer';
                 item.setAttribute('tabindex', '0');
                 item.setAttribute('role', 'button');
@@ -291,13 +299,13 @@ public sealed partial class SvgTransform : FigureTransform, ISvgRenderer, ISvgDo
 
                 function toggle() {
                     var idx = item.getAttribute('{{SvgAttributes.LegendIndex}}');
-                    var series = svg.querySelectorAll('[{{SvgAttributes.SeriesIndex}}="' + idx + '"]');
+                    var series = plot.querySelectorAll('[{{SvgAttributes.SeriesIndex}}="' + idx + '"]');
                     var hidden = false;
                     series.forEach(function(s) {
                         hidden = s.style.display === 'none';
                         s.style.display = hidden ? '' : 'none';
                     });
-                    legendItems.forEach(function(entry) {
+                    plot.querySelectorAll('[{{SvgAttributes.LegendIndex}}]').forEach(function(entry) {
                         if (entry.getAttribute('{{SvgAttributes.LegendIndex}}') !== idx) return;
                         entry.style.opacity = hidden ? '1' : '0.3';
                         entry.setAttribute('aria-pressed', hidden ? 'false' : 'true');
@@ -450,6 +458,7 @@ public sealed partial class SvgTransform : FigureTransform, ISvgRenderer, ISvgDo
         {{SvgScriptPreamble.Root}}
         {{SvgScriptPreamble.Capture}}
         {{SvgScriptPreamble.UserPoint}}
+        {{SvgScriptPreamble.Brushed}}
             var rect = null, startPt = null;
             function startSelection(e) {
                 if (!e.shiftKey) return;
@@ -477,11 +486,7 @@ public sealed partial class SvgTransform : FigureTransform, ISvgRenderer, ISvgDo
             }
             function endSelection(e) {
                 if (!rect || !startPt) return;
-                var endPt = userPoint(e.clientX, e.clientY);
-                svg.dispatchEvent(new CustomEvent('mpl:selection', { detail: {
-                    x1: Math.min(startPt.x, endPt.x), y1: Math.min(startPt.y, endPt.y),
-                    x2: Math.max(startPt.x, endPt.x), y2: Math.max(startPt.y, endPt.y)
-                }, bubbles: true }));
+                brushed(startPt, userPoint(e.clientX, e.clientY));
                 svg.removeChild(rect);
                 rect = null; startPt = null;
             }
@@ -509,7 +514,7 @@ public sealed partial class SvgTransform : FigureTransform, ISvgRenderer, ISvgDo
     //   Lights the rows and dims the rest; no rows lights nothing and dims nothing.
     // at `function rowsIn(r) {`
     //   The rows whose marks have their middle inside the rectangle (in the SVG's own units).
-    // at `if (!svg.isConnected) { window.removeEventListener('mpl:rows', onRows); return; `
+    // at `if (gone()) { window.removeEventListener('mpl:rows', onRows); return; }`
     //   A chart that has been replaced is no longer in the document: its listener goes, and the new chart has its own.
     /// <summary>Provides the embedded JavaScript that links the selection of the charts of one group on a page.</summary>
     /// <remarks>
@@ -527,6 +532,7 @@ public sealed partial class SvgTransform : FigureTransform, ISvgRenderer, ISvgDo
         <script type="text/ecmascript"><![CDATA[
         (function() {
         {{SvgScriptPreamble.Root}}
+        {{SvgScriptPreamble.Lifetime}}
             var group = svg.getAttribute('data-selection-group');
             if (!group || typeof window === 'undefined' || !window.addEventListener) return;
 
@@ -566,7 +572,7 @@ public sealed partial class SvgTransform : FigureTransform, ISvgRenderer, ISvgDo
             }
 
             function onRows(e) {
-                if (!svg.isConnected) { window.removeEventListener('mpl:rows', onRows); return; }
+                if (gone()) { window.removeEventListener('mpl:rows', onRows); return; }
                 var d = e && e.detail;
                 if (!d || d.group !== group || !d.rows) return;
                 apply(d.rows);

@@ -58,21 +58,27 @@ public class ChartSubscriptionClientHubTests : IClassFixture<StreamingHostFixtur
 
     /// <summary>Subscribe + Unsubscribe round-trip — both calls take their hub-connected
     /// arms run. After Unsubscribe, subsequent publishes do NOT invoke the callback.</summary>
-    [Fact]
-    public async Task Unsubscribe_StopsCallbackFromFiring()
+    /// <summary>A chart is left when the last of its watchers leaves: two components showing one chart through one client, one
+    /// of which goes, leave the other one watching. The server keeps a connection in a chart, not a count, so the first leave
+    /// silenced both.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Unsubscribe_StopsCallbackFromFiring_OnceTheLastWatcherLeaves(int watchers)
     {
         await using var client = new ChartSubscriptionClient();
         var fired = false;
+        string chart = "chart-x11c-unsub-" + watchers;
         client.OnSvgUpdated((id, svg) => { fired = true; return Task.CompletedTask; });
         await client.ConnectAsync(_fixture.HubUrl, TestContext.Current.CancellationToken);
-        await client.SubscribeAsync("chart-x11c-unsub", TestContext.Current.CancellationToken);
-        await client.UnsubscribeAsync("chart-x11c-unsub", TestContext.Current.CancellationToken);
+        for (int i = 0; i < watchers; i++) await client.SubscribeAsync(chart, TestContext.Current.CancellationToken);
+        await client.UnsubscribeAsync(chart, TestContext.Current.CancellationToken);
 
         var fig = Plt.Create().Plot([1.0], [2.0]).Build();
-        await _fixture.Publisher.PublishSvgAsync("chart-x11c-unsub", fig, TestContext.Current.CancellationToken);
+        await _fixture.Publisher.PublishSvgAsync(chart, fig, TestContext.Current.CancellationToken);
         await Task.Delay(300, TestContext.Current.CancellationToken);
 
-        Assert.False(fired);
+        Assert.Equal(watchers > 1, fired);
     }
 
     /// <summary>DisposeAsync after a real connect takes its connected path, with the
@@ -93,19 +99,31 @@ public class ChartSubscriptionClientHubTests : IClassFixture<StreamingHostFixtur
     /// internal hub-factory seam (drives the real ConnectAsync flow against the real
     /// hub fixture; only the returned HubConnection references are captured for
     /// post-hoc inspection, production logic is untouched).</summary>
-    [Fact]
-    public async Task ConnectAsync_CalledTwice_DisposesPriorConnection()
+    /// <summary>Connected again to the hub it is connected to (a second component sharing the client), the client keeps its one
+    /// connection, and the charts it watches keep their updates; connected to another hub, it lets the first connection go and
+    /// joins its charts again on the new one. Connecting again always built a new connection, which had joined no chart.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConnectAsync_CalledTwice_KeepsOneConnectionPerHub_AndTheChartsItWatches(bool sameHub)
     {
+        var ct = TestContext.Current.CancellationToken;
         var connector = new RecordingHubConnector();
         var builtHubs = connector.Built;
         await using var client = new ChartSubscriptionClient(connector);
+        var received = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        client.OnSvgUpdated((id, svg) => { received.TrySetResult(id); return Task.CompletedTask; });
+        string chart = "chart-connect-twice-" + sameHub;
 
-        await client.ConnectAsync(_fixture.HubUrl, TestContext.Current.CancellationToken);
-        await client.ConnectAsync(_fixture.HubUrl, TestContext.Current.CancellationToken);
+        await client.ConnectAsync(_fixture.HubUrl, ct);
+        await client.SubscribeAsync(chart, ct);
+        await client.ConnectAsync(sameHub ? _fixture.HubUrl : _fixture.HubUrl + "?second", ct);
+        await _fixture.Publisher.PublishSvgAsync(chart, Plt.Create().Plot([1.0], [2.0]).Build(), ct);
 
-        Assert.Equal(2, builtHubs.Count);
-        Assert.Equal(HubConnectionState.Disconnected, builtHubs[0].State);
-        Assert.Equal(HubConnectionState.Connected, builtHubs[1].State);
+        Assert.Equal(chart, await received.Task.WaitAsync(TimeSpan.FromSeconds(5), ct));
+        Assert.Equal(sameHub ? 1 : 2, builtHubs.Count);
+        Assert.Equal(HubConnectionState.Connected, builtHubs[^1].State);
+        if (!sameHub) Assert.Equal(HubConnectionState.Disconnected, builtHubs[0].State);
     }
 
     /// <summary>BUG B1(b) repro — the IDisposable tokens returned by hub.On(...) must be

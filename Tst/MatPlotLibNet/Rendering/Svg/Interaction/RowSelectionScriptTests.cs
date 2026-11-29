@@ -151,11 +151,32 @@ public class RowSelectionScriptTests
         b.WithServerInteraction("c1", server => { });
     };
 
+    /// <summary>A chart whose gestures go to a server brushes through the server's script: its brush is said to its group as well,
+    /// where it reached the server only and the other charts of the group heard nothing.</summary>
     [Fact]
-    public void AChartMountedAgain_LeavesOneListenerOnTheWindow_NotTwo()
+    public void AServedChartsBrush_LightsTheSameRowsOnTheOthersOfItsGroup()
+    {
+        using var h = InteractionScriptHarness.FromBuilders(Served("orders"), Chart("orders"));
+        var (a, b) = (CentreOf(h, 0, "a"), CentreOf(h, 0, "b"));
+        var svg = h.Document.querySelector("#mpl-chart-0")!;
+
+        svg.Fire(new DomEvent("pointerdown") { target = svg, button = 0, shiftKey = true, clientX = Math.Min(a.X, b.X) - 3, clientY = Math.Min(a.Y, b.Y) - 3 });
+        svg.Fire(new DomEvent("pointermove") { target = svg, clientX = Math.Max(a.X, b.X) + 3, clientY = Math.Max(a.Y, b.Y) + 3 });
+        svg.Fire(new DomEvent("pointerup") { target = svg, button = 0, clientX = Math.Max(a.X, b.X) + 3, clientY = Math.Max(a.Y, b.Y) + 3 });
+
+        Assert.Equal(["a", "b"], Selected(h, 1, "true"));
+    }
+
+    /// <summary>Remounted with no connection on the page, and with one: a page that holds a hub connection keeps its window, which
+    /// the charts of a group talk through.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AChartMountedAgain_LeavesOneListenerOnTheWindow_NotTwo(bool aConnectionOnThePage)
     {
         using var h = InteractionScriptHarness.FromBuilders(Served("orders"));
         Assert.Equal(1, h.Window.ListenerCount("mpl:rows"));
+        if (aConnectionOnThePage) h.WireJsSignalRHub();
 
         h.Remount(Served("orders"));
         h.Window.dispatchEvent(new DomEvent("mpl:rows") { detail = new { group = "orders", rows = new[] { "b" } } });

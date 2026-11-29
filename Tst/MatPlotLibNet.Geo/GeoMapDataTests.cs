@@ -123,6 +123,29 @@ public class GeoMapDataTests
         Assert.Equal(NaturalEarth110m.Countries().Count, back.Value.Features.Count);
     }
 
+    /// <summary>A caller that filters the set it was handed in place (a map of one continent) filters a list of its own: the next map
+    /// gets the whole set, and the filtered list is no built-in set, so its features are written out.</summary>
+    [Fact]
+    public void ABuiltInSetFilteredInPlace_LeavesTheNextMapTheWholeSet_AndIsWrittenAsItsFeatures()
+    {
+        var handed = NaturalEarth110m.Countries();
+        GeoFeature[] whole = [.. handed];
+        try
+        {
+            handed.RemoveAll(country => country.Properties["CONTINENT"] != "Europe");
+
+            Assert.Equal(whole.Length, NaturalEarth110m.Countries().Count);
+            var written = new GeoMapData(GeoProjection.PlateCarree, handed, RawProjected: false).Write();
+            Assert.False(written.TryGetProperty("source", out _));
+            Assert.Equal(handed.Count, written.GetProperty("features").GetProperty("features").GetArrayLength());
+        }
+        finally
+        {
+            var shared = NaturalEarth110m.Countries();
+            if (shared.Count != whole.Length) { shared.Clear(); shared.AddRange(whole); }
+        }
+    }
+
     [Fact]
     public void AMapOfItsOwnFeatures_IsWrittenAsAFeatureCollection_AndReadsBackTheSame()
     {

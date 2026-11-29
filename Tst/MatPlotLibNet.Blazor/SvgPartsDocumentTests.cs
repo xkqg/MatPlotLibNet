@@ -61,13 +61,28 @@ public sealed class SvgPartsDocumentTests
         Assert.Equal(before, document.Svg);
     }
 
-    [Fact]
-    public void ThePlainDocument_IsTheWrappedOneWithoutItsPartGroups()
-    {
-        var document = new ChartSubscriptionClient.SvgPartsDocument(Document(Root, "<rect/>", "<g><g>a</g></g>", "<g>b</g>", "<text>o</text>", Script + N));
+    /// <summary>The cases the TypeScript client is held to as well (<c>Tst/Shared/svg-parts-cases.json</c>): both put a part in
+    /// place, and give the plain document, the same way. The plain document is what the figure's <c>ToSvg</c> writes: without its
+    /// part groups, and with them when it carries a script, whose plots are found by the part they stand in.</summary>
+    public static TheoryData<string> SharedCases { get; } = new(Cases().Select(c => c.Name));
 
-        Assert.Equal(Root + N + "<title id=\"chart-title\">t</title>" + N + "<rect/>" + N + "<g><g>a</g></g>" + N + "<g>b</g>" + N
-            + "<text>o</text>" + N + Script + N + "</svg>" + N, document.Plain);
+    private static SharedCase[] Cases() => System.Text.Json.JsonSerializer.Deserialize<SharedCase[]>(
+        MatPlotLibNet.Tests.Packaging.RepositoryTree.FileAt("Tst", "Shared", "svg-parts-cases.json").Text,
+        new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+
+    /// <summary>One shared case: a document, the parts sent, and the document and its plain form they make.</summary>
+    private sealed record SharedCase(string Name, string Wrapped, ChartSubscriptionClient.SvgPartsMessage Parts, string Svg, string Plain);
+
+    [Theory]
+    [MemberData(nameof(SharedCases))]
+    public void ASharedCase_IsPatchedAndMadePlain_AsTheTypeScriptClientDoesIt(string name)
+    {
+        var shared = Cases().Single(c => c.Name == name);
+        var document = new ChartSubscriptionClient.SvgPartsDocument(shared.Wrapped);
+
+        Assert.True(document.Apply(shared.Parts));
+        Assert.Equal(shared.Svg, document.Svg);
+        Assert.Equal(shared.Plain, document.Plain);
     }
 
     [Fact]

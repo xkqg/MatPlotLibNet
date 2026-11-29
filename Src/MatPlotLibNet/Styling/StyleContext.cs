@@ -22,8 +22,7 @@ public sealed class StyleContext : IDisposable
 
         // Build a clone of the current scope, then apply the sheet's overrides
         var scoped = _previous.Clone();
-        foreach (var kv in sheet.Parameters)
-            scoped.Set(kv.Key, kv.Value);
+        scoped.SetAll(sheet.Parameters);
 
         RcParams.ScopeValue = scoped;
     }

@@ -18,6 +18,16 @@ internal class RecordingSubscriptionClient : IChartSubscriptionClient
     /// <summary>The charts the client was subscribed to, in order.</summary>
     public List<string> Subscribed { get; } = [];
 
+    /// <summary>The charts the client was unsubscribed from, in order.</summary>
+    public List<string> Unsubscribed { get; } = [];
+
+    /// <summary>What connecting throws, as a hub that cannot be reached does; <see langword="null"/> for a connect that works.</summary>
+    public Exception? ConnectFails { get; set; }
+
+    /// <summary>What subscribing throws, as a hub that refuses the chart or a connection that dropped does; <see langword="null"/>
+    /// for a subscribe that works.</summary>
+    public Exception? SubscribeFails { get; set; }
+
     /// <summary>Whether the client was disposed.</summary>
     public bool Disposed { get; private set; }
 
@@ -25,17 +35,23 @@ internal class RecordingSubscriptionClient : IChartSubscriptionClient
 
     public Task ConnectAsync(string hubUrl, CancellationToken ct = default)
     {
+        if (ConnectFails is not null) return Task.FromException(ConnectFails);
         HubUrl = hubUrl;
         return Task.CompletedTask;
     }
 
     public Task SubscribeAsync(string chartId, CancellationToken ct = default)
     {
+        if (SubscribeFails is not null) return Task.FromException(SubscribeFails);
         Subscribed.Add(chartId);
         return Task.CompletedTask;
     }
 
-    public Task UnsubscribeAsync(string chartId, CancellationToken ct = default) => Task.CompletedTask;
+    public Task UnsubscribeAsync(string chartId, CancellationToken ct = default)
+    {
+        Unsubscribed.Add(chartId);
+        return Task.CompletedTask;
+    }
     public void OnSvgUpdated(Func<string, string, Task> handler) => _onSvg = handler;
     public void OnChartUpdated(Func<string, string, Task> handler) => _onJson = handler;
 
