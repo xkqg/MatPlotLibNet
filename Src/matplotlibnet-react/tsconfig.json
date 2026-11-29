@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2022",
     "module": "ES2022",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "declaration": true,
     "strict": true,
     "esModuleInterop": true,
@@ -10,7 +10,6 @@
     "outDir": "./dist",
     "rootDir": "./src",
     "lib": ["ES2022", "DOM"],
-    "baseUrl": ".",
     "paths": { "@matplotlibnet/client": ["../matplotlibnet-client/dist/index.d.ts"] }
   },
   "include": ["src/**/*"],

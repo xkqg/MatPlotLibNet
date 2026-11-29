@@ -82,23 +82,23 @@
             return ApplyAsync(SvgRendererDefault.Current.Render(figure));
         });
 
-        if (_client is IChartGestureSender sender)
-            await AttachPageAsync(sender);
-
         // A hub that cannot be reached costs this chart its updates and is said as a diagnostic; it must not end the circuit,
         // which would take every component of the page with it.
         try
         {
             await _client.ConnectAsync(ResolveHubUrl());
+            await WatchAsync();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             ChartDiagnostics.Emit(new ChartDiagnostic(nameof(MplLiveChart),
                 $"The live chart '{ChartId}' could not connect to its hub, so it shows no updates: {ex.Message}", ex));
-            return;
         }
 
-        await WatchAsync();
+        // The chart is made interactive once it is connected and watched, so a gesture the reader makes reaches the server and is
+        // answered: attached before, a gesture in the gap went nowhere.
+        if (_client is IChartGestureSender sender)
+            await AttachPageAsync(sender);
     }
 
     /// <summary>Watches the chart this component shows on its client.</summary>

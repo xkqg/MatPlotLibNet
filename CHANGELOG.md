@@ -98,6 +98,8 @@ removed or renamed.
   page, so a second window took the chart from the first and closing either ended it for the other. The README also says that
   the hub authorizes nothing (a route group with `RequireAuthorization` protects it) and the native controls' page that a figure
   is shown by one control at a time.
+- **A live chart answers the first gesture.** `MplLiveChart` made its chart interactive before it had connected to its hub and joined
+  the chart, so a wheel or a drag in that moment went nowhere; it now connects and joins first.
 - **A gesture that goes nowhere is said.** The hub reports a gesture for a chart that is not registered, and a native control routed
   to a server reports a gesture of a figure without a chart id, through `ChartDiagnostics` (sources `ChartHub` and
   `SignalREventSink`); before, both were dropped without a word.

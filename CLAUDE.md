@@ -43,8 +43,9 @@ release red while every suite was green here (procedure: tools/README.md). The `
 is gitignored, so a fresh clone has none) runs `tools/prepush.ps1` and reports ready / not ready; it never commits or pushes. CI builds with
 the `10.0.x` SDK at `dotnet-quality: preview`.
 
-**A release does not publish itself.** The maintainer pushes the tag, then dispatches `publish.yml` by hand with its `tag` input
-(tools/README.md, "A release").
+**A release made in the GitHub UI publishes itself:** the maintainer creates the tag and its release there, and `publish.yml` starts
+on its own; only a tag pushed alone from the command line needs `publish.yml` dispatched by hand with its `tag` input (tools/README.md,
+"A release").
 
 ## The solution views, and why a green build can still be red
 

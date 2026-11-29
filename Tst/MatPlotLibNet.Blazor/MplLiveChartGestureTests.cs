@@ -84,6 +84,28 @@ public class MplLiveChartGestureTests : BunitContext
         Assert.Single(js.Invocations["attach"]);
     }
 
+    /// <summary>The chart is made interactive only once it is connected and watched: a gesture the reader makes on it reaches the
+    /// server and is answered. The page side was attached first, and a wheel in that gap went nowhere (the release job's browser
+    /// test lost its first wheel on a slow runner).</summary>
+    [Fact]
+    public void ThePageSide_IsAttached_OnlyOnceTheChartIsConnectedAndWatched()
+    {
+        var client = new LiveClient();
+        var js = Module_();
+        bool watchedWhenAttached = false;
+        js.SetupVoid("attach", _ =>
+        {
+            watchedWhenAttached = client.IsConnected && client.Subscribed.Contains("chart-1");
+            return true;
+        }).SetVoidResult();
+        js.SetupVoid("mount", _ => true).SetVoidResult();
+
+        var cut = Render<MplLiveChart>(p => p.Add(c => c.ChartId, "chart-1").Add(c => c.Client, client));
+
+        cut.WaitForAssertion(() => Assert.Single(js.Invocations["attach"]));
+        Assert.True(watchedWhenAttached, "the page side was attached before the chart was connected and watched");
+    }
+
     [Fact]
     public async Task AGestureTheScriptSends_IsForwardedToTheClient()
     {

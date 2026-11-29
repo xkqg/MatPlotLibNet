@@ -51,9 +51,12 @@ that waits on the fact.
 
 ## A release
 
-A release does not publish itself. The maintainer pushes the tag. `release.yml` then makes the GitHub release with the built-in token, and
-GitHub starts no workflow from an event a bot token raised, so `publish.yml` (`release: published`) does not fire: dispatch it by hand with
-its `tag` input. Its three jobs (`publish-core`, `publish-platform`, `publish-uno`) first refuse a tag that is not the version the packages
+The maintainer makes the tag and its release in the GitHub UI ("Draft a new release", a new tag on `main`). That release is
+published by a person, so `publish.yml` (`release: published`) starts by itself; `release.yml`, started by the tag, finds the release
+there and creates none. A tag pushed alone from the command line gets its release from `release.yml`, made with the built-in token,
+and GitHub starts no workflow from an event a bot token raised: then dispatch `publish.yml` by hand with its `tag` input. A publish
+that failed half-way is run again (its failed jobs, or a dispatch for the same tag): every push passes `--skip-duplicate`, so the
+packages already on nuget.org are skipped and only the missing ones go out. Its three jobs (`publish-core`, `publish-platform`, `publish-uno`) first refuse a tag that is not the version the packages
 carry, then push through NuGet trusted publishing (`NuGet/login`, no stored key). `publish-mcp-registry.yml` is manual on purpose: run it once
 nuget.org has indexed the new version, or the registry cannot resolve the package.
 
