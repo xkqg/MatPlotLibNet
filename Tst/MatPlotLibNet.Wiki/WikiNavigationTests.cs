@@ -23,6 +23,39 @@ public sealed partial class WikiNavigationTests
     private static partial Regex PageLink();
 
     [Fact]
+    public void TheHomePageTable_OfWhatAReaderWantsToDo_IsTheListOfStartingTasks_RowForRow()
+    {
+        // The README shows the same table: both are held to the one list in StartingTasks, so neither keeps a copy that can drift.
+        string[] shown = [.. SourceFile.LinesOf(Wiki.BesideTheRepository.Text("Home.md"))
+            .SkipWhile(line => line.Trim() != StartingTasks.Header)
+            .TakeWhile(line => line.StartsWith('|'))
+            .Select(line => line.Trim())];
+
+        Assert.Equal(StartingTasks.Table(), shown);
+    }
+
+    [Fact]
+    public void TheHomePage_SaysUnderItsTable_HowToStartFromATemplate()
+    {
+        // The line is written once, in StartingTasks, and the README is held to the same one.
+        Assert.Contains(StartingTasks.TemplateLine(), Wiki.BesideTheRepository.Text("Home.md"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheGettingStartedPage_AndThePackageMap_NameTheInstallCommandAndEveryTemplate()
+    {
+        string[] templates = [.. StartingTasks.All.Where(task => task.Template is not null).Select(task => task.Template!)];
+
+        foreach (string page in new[] { "Getting-Started.md", "Package-Map.md" })
+        {
+            string text = Wiki.BesideTheRepository.Text(page);
+
+            Assert.Contains($"dotnet new install {StartingTasks.TemplatePackage}", text, StringComparison.Ordinal);
+            Assert.All(templates, template => Assert.Contains($"dotnet new {template}", text, StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
     public void TheSidebar_LinksEveryPageOfTheWiki()
     {
         var linked = LinksOf(Wiki.BesideTheRepository.Text(SidebarName)).Select(link => link.Page).ToHashSet(StringComparer.OrdinalIgnoreCase);

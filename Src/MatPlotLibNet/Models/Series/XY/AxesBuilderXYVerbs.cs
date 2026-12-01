@@ -28,11 +28,11 @@ public static class AxesBuilderXYVerbs
             => axes.SetXDateAxis().Scatter(dates.Select(d => d.ToOADate()).ToArray(), y, configure);
 
         /// <summary>Adds a line series to the axes.</summary>
-        public AxesBuilder Plot(double[] x, double[] y, Action<LineSeries>? configure = null)
+        public AxesBuilder Plot(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<LineSeries>? configure = null)
             => axes.Configured(axes.Axes.Plot(x, y), configure);
 
         /// <summary>Adds a scatter series to the axes.</summary>
-        public AxesBuilder Scatter(double[] x, double[] y, Action<ScatterSeries>? configure = null)
+        public AxesBuilder Scatter(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<ScatterSeries>? configure = null)
             => axes.Configured(axes.Axes.Scatter(x, y), configure);
 
         /// <summary>Adds a scatter whose markers are coloured by how crowded their neighbourhood is.
@@ -51,7 +51,7 @@ public static class AxesBuilderXYVerbs
         /// <param name="configure">Optional configuration, applied after the density is assigned.</param>
         /// <returns>This builder for chaining.</returns>
         /// <exception cref="ArgumentException">The two axes carry different numbers of points.</exception>
-        public AxesBuilder DensityScatter(double[] x, double[] y, Action<ScatterSeries>? configure = null, int bins = 0)
+        public AxesBuilder DensityScatter(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<ScatterSeries>? configure = null, int bins = 0)
         {
             ArgumentNullException.ThrowIfNull(x);
             ArgumentNullException.ThrowIfNull(y);
@@ -90,7 +90,7 @@ public static class AxesBuilderXYVerbs
         /// <param name="sizes">The area of each bubble in points squared, as a scatter's size is: a size of 100 is a bubble 10 points across.</param>
         /// <param name="configure">Sets the <see cref="BubbleSeries"/> (colour, opacity, label).</param>
         /// <returns>This builder, for chaining.</returns>
-        public AxesBuilder Bubble(double[] x, double[] y, double[] sizes, Action<BubbleSeries>? configure = null)
+        public AxesBuilder Bubble(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] sizes, Action<BubbleSeries>? configure = null)
             => axes.Configured(axes.Axes.Bubble(x, y, sizes), configure);
 
         /// <summary>Adds a Relative Rotation Graph series to the axes.</summary>
@@ -102,16 +102,16 @@ public static class AxesBuilderXYVerbs
         public AxesBuilder RelativeRotation(
             double[][] assetCloses,
             double[] benchmarkCloses,
-            string[] assetLabels,
+            [Diagnostics.PairsWith(Partner = nameof(assetCloses))] string[] assetLabels,
             Action<RelativeRotationSeries>? configure = null)
             => axes.Configured(axes.Axes.RelativeRotation(assetCloses, benchmarkCloses, assetLabels), configure);
 
         /// <summary>Adds an error bar series to the axes.</summary>
-        public AxesBuilder ErrorBar(double[] x, double[] y, double[] yErrorLow, double[] yErrorHigh, Action<ErrorBarSeries>? configure = null)
+        public AxesBuilder ErrorBar(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] yErrorLow, [Diagnostics.PairsWith(Partner = nameof(x))] double[] yErrorHigh, Action<ErrorBarSeries>? configure = null)
             => axes.Configured(axes.Axes.ErrorBar(x, y, yErrorLow, yErrorHigh), configure);
 
         /// <summary>Adds a step-function series to the axes.</summary>
-        public AxesBuilder Step(double[] x, double[] y, Action<StepSeries>? configure = null)
+        public AxesBuilder Step(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<StepSeries>? configure = null)
             => axes.Configured(axes.Axes.Step(x, y), configure);
 
         /// <summary>Adds a filled area (fill-between) series to the axes.</summary>
@@ -137,7 +137,7 @@ public static class AxesBuilderXYVerbs
             => axes.Configured(axes.Axes.Signal(y, sampleRate, xStart), configure);
 
         /// <summary>Adds a <see cref="SignalXYSeries"/> with monotonically ascending X values to the axes.</summary>
-        public AxesBuilder SignalXY(double[] x, double[] y, Action<SignalXYSeries>? configure = null)
+        public AxesBuilder SignalXY(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<SignalXYSeries>? configure = null)
             => axes.Configured(axes.Axes.SignalXY(x, y), configure);
     }
 }

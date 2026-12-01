@@ -42,6 +42,26 @@ internal static class ReleaseFiles
     internal static (string Path, XDocument Xml)[] LivePackages() =>
         [.. PackableProjects().Where(p => !Frozen.ContainsKey(p.Path))];
 
+    // ---- packages that are new, and packages that hold no code ---------------------------------------------------
+
+    /// <summary>Packages whose first release is the one being made, with that version and the reason. The pack of every other
+    /// package is compared with the previous release on nuget.org; a package that never had one fails at restore (NU1101: the
+    /// baseline download finds no package of that id), so it skips the baseline, and only the baseline, for its first release.
+    /// A row lives one release: once the version moves past it, the package has a release to compare with and the row goes.</summary>
+    internal static readonly IReadOnlyDictionary<string, NewPackage> FirstRelease = new Dictionary<string, NewPackage>(StringComparer.Ordinal)
+    {
+        ["Src/MatPlotLibNet.Templates/MatPlotLibNet.Templates.csproj"] =
+            new("1.32.0", "the project templates are a package of their own for the first time; nuget.org holds no earlier release of the id"),
+    };
+
+    /// <summary>Packages that carry no assembly, with the reason: what they ship is files (the projects of a template package), so
+    /// there is no lib/ folder, no class for the coverage gate to measure and no API for the API site or a baseline to compare.</summary>
+    internal static readonly IReadOnlyDictionary<string, string> ContentOnly = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Src/MatPlotLibNet.Templates/MatPlotLibNet.Templates.csproj"] =
+            "it ships the projects dotnet new writes out, under content/; a template package carries no assembly of its own",
+    };
+
     // ---- the projects a box without a workload can build ---------------------------------------------------------
 
     /// <summary>Projects of the solution that cannot be built without a workload, with the reason. <c>dotnet build</c> of the whole solution
@@ -76,3 +96,8 @@ internal static class ReleaseFiles
             .SelectMany(folder => RepositoryTree.Files(folder, "*.csproj"))
             .OrderBy(file => file.Path, StringComparer.Ordinal)];
 }
+
+/// <summary>A package released for the first time.</summary>
+/// <param name="Version">The release it first ships in.</param>
+/// <param name="Reason">Why it is new, in a sentence.</param>
+internal readonly record struct NewPackage(string Version, string Reason);

@@ -448,7 +448,7 @@ public class DotPlotTests
         var nullError = Assert.Throws<ArgumentException>(() => Dots([Older, new BarGroup("2025", null!)]));
 
         Assert.Equal("groups", error.ParamName);
-        Assert.Equal(2.RefusalAgainst(7, "groups", "group '2025'"), error.Message);
+        Assert.Equal(LengthRefusals.Unpaired("categories", 7, "group '2025'", 2, "groups"), error.Message);
         Assert.Equal("groups", nullError.ParamName);
         Assert.Equal("Group '2025' carries no values; there are 7 categories. (Parameter 'groups')", nullError.Message);
     }

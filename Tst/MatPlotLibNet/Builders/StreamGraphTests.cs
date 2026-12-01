@@ -440,7 +440,7 @@ public class StreamGraphTests
         var error = Assert.Throws<ArgumentException>(() => Stream([new("a", [1, 2, 3, 4]), new("b", [1, 2])]));
 
         Assert.Equal("layers", error.ParamName);
-        Assert.Equal(2.RefusalAgainst(4, "layers", "group 'b'"), error.Message);
+        Assert.Equal(LengthRefusals.Unpaired("x", 4, "group 'b'", 2, "layers"), error.Message);
         Assert.Equal("layers", Assert.Throws<ArgumentException>(() => Stream([new BarGroup("a", null!)])).ParamName);
         Assert.Equal("layers", Assert.Throws<ArgumentException>(() => Stream([default])).ParamName);
     }

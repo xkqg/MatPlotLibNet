@@ -328,6 +328,7 @@ public sealed class ChartRenderer : IChartRenderer, IFrameChartRenderer
         // Each axes starts at full opacity, whatever the axes drawn before it left on the surface.
         pass.Context.AtFullOpacity();
         axesRenderer.Render();
+        axesRenderer.SayWhatPlacesNoValue();
         axesRenderer.WriteServerView();
         var drawn = new DrawnView(pass.PlotArea, axesRenderer.DrawnTransform)
         {

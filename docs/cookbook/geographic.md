@@ -470,6 +470,8 @@ foreach (var country in countries)
 }
 ```
 
+Each call hands you copies of your own: filter the list or edit a country's properties, and no other caller and no map sees it.
+
 ## Available projections (13 total)
 
 | Projection | API | Use case |

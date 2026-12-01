@@ -258,7 +258,7 @@ public class KaplanMeierTests
         var error = Assert.ThrowsAny<ArgumentException>(() => Chart(groups));
 
         Assert.Equal("groups", error.ParamName);
-        Assert.StartsWith(3.RefusalAgainst(2, of: "group 'South'"), error.Message);
+        Assert.StartsWith(LengthRefusals.Unpaired("durations of group 'South'", 2, "observed of group 'South'", 3, "groups"), error.Message);
     }
 
     // ---- the public type ------------------------------------------------------------------------------------------

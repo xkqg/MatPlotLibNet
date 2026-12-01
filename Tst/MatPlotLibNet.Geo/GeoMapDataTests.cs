@@ -146,6 +146,49 @@ public class GeoMapDataTests
         }
     }
 
+    /// <summary>The set a caller was handed is a copy of the built-in set, and is that set while it holds what the set holds: a copy
+    /// whose properties the caller edited is written as its features, the edit kept, and the set the package holds keeps the value
+    /// it was read with. Measured before the change: the edit reached the one set, the map was written as the id of the set, and the
+    /// edit was lost on the way back.</summary>
+    [Fact]
+    public void ABuiltInSetWhosePropertiesACallerEdited_IsWrittenAsItsFeatures_TheEditKept()
+    {
+        var handed = NaturalEarth110m.Countries();
+        string name = handed[0].Properties["NAME"];
+        try
+        {
+            handed[0].Properties["NAME"] = "Elsewhere";
+
+            var written = new GeoMapData(GeoProjection.PlateCarree, handed, RawProjected: false).Write();
+            Assert.False(written.TryGetProperty("source", out _));
+            Assert.Equal("Elsewhere", GeoMapData.Read(written).Map!.Value.Features[0].Properties["NAME"]);
+            Assert.Equal(name, NaturalEarth110m.Countries()[0].Properties["NAME"]);
+        }
+        finally
+        {
+            handed[0].Properties["NAME"] = name;
+        }
+    }
+
+    /// <summary>Features of the caller's own over the geometries of the built-in set, with properties of another (other ones, a value
+    /// changed, a name changed), are no built-in set: their properties would be lost if the map were written as the id of the set. Nor
+    /// are the set's properties over a look-alike geometry: the set is recognised by the one geometry it read.</summary>
+    [Fact]
+    public void TheGeometriesOfABuiltInSetUnderPropertiesOfAnother_AreWrittenAsTheirFeatures()
+    {
+        List<GeoFeature> relabelled = [.. NaturalEarth110m.Countries().Select(country =>
+            new GeoFeature(country.Geometry, new Dictionary<string, string> { ["NAME"] = "Somewhere" }))];
+
+        var written = new GeoMapData(GeoProjection.PlateCarree, relabelled, RawProjected: false).Write();
+
+        Assert.False(written.TryGetProperty("source", out _));
+        Assert.Null(NaturalEarth110m.SourceOf([.. NaturalEarth110m.Countries().Select(country =>
+            new GeoFeature(country.Geometry, new Dictionary<string, string>(country.Properties) { ["NAME"] = "Somewhere" }))]));
+        Assert.Null(NaturalEarth110m.SourceOf([.. NaturalEarth110m.Countries().Select(country =>
+            new GeoFeature(country.Geometry, country.Properties.ToDictionary(p => p.Key == "NAME" ? "TITLE" : p.Key, p => p.Value)))]));
+        Assert.Null(NaturalEarth110m.SourceOf([.. NaturalEarth110m.Countries().Select(country => country with { Geometry = country.Geometry with { } })]));
+    }
+
     [Fact]
     public void AMapOfItsOwnFeatures_IsWrittenAsAFeatureCollection_AndReadsBackTheSame()
     {

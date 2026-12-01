@@ -322,24 +322,6 @@ public class SaveOptionsExportTests
     }
 
     [Fact]
-    public void AnUnknownExtension_IsAnSvg_AndTakesTheSettings()
-    {
-        string svg = SavedText(Chart(), "a.chart", new SaveOptions { PrettifySvg = true, Title = "T" });
-
-        Assert.StartsWith("<svg", svg);
-        Assert.Contains("\n  <", svg);
-        Assert.Contains("<dc:title>T</dc:title>", svg);
-    }
-
-    [Fact]
-    public void AnUnknownExtension_WithoutOptions_IsTheFiguresOwnSvg()
-    {
-        var figure = Chart();
-
-        Assert.Equal(figure.ToSvg(), SavedText(figure, "a.chart", null));
-    }
-
-    [Fact]
     public void AFileWithoutExtension_WithoutOptions_IsTheFiguresOwnSvg()
     {
         string path = Path.Combine(Path.GetTempPath(), $"s9_{Guid.NewGuid():N}");

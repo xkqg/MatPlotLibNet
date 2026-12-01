@@ -47,6 +47,13 @@ if ($cfg.exemptions) {
     }
 }
 
+# A class is known by its package (the assembly) and its name: one source file compiled into two assemblies (the core's catalogue
+# of reasons, which the analyzer compiles by link) is two classes of one name, each measured on its own, and a key of the name
+# alone would hold one of them to the other's baseline.
+function Get-ClassKey([System.Xml.XmlElement] $class) {
+    "$($class.SelectSingleNode('ancestor::package').GetAttribute('name'))|$($class.GetAttribute('name'))"
+}
+
 # Parse Cobertura XML -- extract per-class line + branch coverage
 [xml]$xml = Get-Content $Cobertura
 $classes = $xml.SelectNodes("//class")
@@ -57,8 +64,7 @@ $baselineMap = @{}
 if (-not $NoBaseline -and (Test-Path $Baseline)) {
     [xml]$baseXml = Get-Content $Baseline
     foreach ($c in $baseXml.SelectNodes("//class")) {
-        $name = $c.GetAttribute("name")
-        $baselineMap[$name] = [PSCustomObject]@{
+        $baselineMap[(Get-ClassKey $c)] = [PSCustomObject]@{
             Line   = [double]$c.GetAttribute("line-rate")   * 100
             Branch = [double]$c.GetAttribute("branch-rate") * 100
         }
@@ -70,6 +76,7 @@ $regressions = @()
 
 foreach ($c in $classes) {
     $name   = $c.GetAttribute("name")
+    $key    = Get-ClassKey $c
     $line   = [math]::Round([double]$c.GetAttribute("line-rate")   * 100, 1)
     $branch = [math]::Round([double]$c.GetAttribute("branch-rate") * 100, 1)
 
@@ -88,7 +95,7 @@ foreach ($c in $classes) {
     # need work without making CI permanently red.
     if ($line -lt $minLine -or $branch -lt $minBranch) {
         $violations += [PSCustomObject]@{
-            Class   = $name
+            Class   = $key
             Line    = $line
             Branch  = $branch
             MinLine = $minLine
@@ -98,13 +105,13 @@ foreach ($c in $classes) {
     }
 
     # Regression: baseline says X but we now have <X (within rounding)
-    if ($baselineMap.ContainsKey($name)) {
-        $b = $baselineMap[$name]
+    if ($baselineMap.ContainsKey($key)) {
+        $b = $baselineMap[$key]
         # Tolerate 0.1pp jitter from instrumentation noise
         if (($line   -lt $b.Line   - 0.1) -or
             ($branch -lt $b.Branch - 0.1)) {
             $regressions += [PSCustomObject]@{
-                Class    = $name
+                Class    = $key
                 LineNow  = $line   ; LineBase  = [math]::Round($b.Line, 1)
                 BrNow    = $branch ; BrBase    = [math]::Round($b.Branch, 1)
             }

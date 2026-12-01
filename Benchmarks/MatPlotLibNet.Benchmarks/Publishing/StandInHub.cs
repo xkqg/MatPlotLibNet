@@ -13,7 +13,12 @@ public sealed class StandInHub : IHubContext<ChartHub, IChartHubClient>
     private readonly StandInClients _clients;
 
     /// <summary>A hub whose clients all report to <paramref name="client"/>.</summary>
-    public StandInHub(CountingClient client) => _clients = new StandInClients(client);
+    public StandInHub(CountingClient client) => _clients = new StandInClients(client, new Dictionary<string, IChartHubClient>());
+
+    /// <summary>A hub whose clients report to <paramref name="client"/>, except a connection named in <paramref name="connections"/>,
+    /// which is sent to through its own client (a viewer whose sends take time, say).</summary>
+    public StandInHub(CountingClient client, IReadOnlyDictionary<string, IChartHubClient> connections) =>
+        _clients = new StandInClients(client, connections);
 
     /// <inheritdoc />
     public IHubClients<IChartHubClient> Clients => _clients;
@@ -21,11 +26,12 @@ public sealed class StandInHub : IHubContext<ChartHub, IChartHubClient>
     /// <inheritdoc />
     public IGroupManager Groups => throw new NotSupportedException("The publisher never manages groups.");
 
-    private sealed class StandInClients(IChartHubClient client) : IHubClients<IChartHubClient>
+    private sealed class StandInClients(IChartHubClient client, IReadOnlyDictionary<string, IChartHubClient> connections)
+        : IHubClients<IChartHubClient>
     {
         public IChartHubClient All => client;
         public IChartHubClient AllExcept(IReadOnlyList<string> excludedConnectionIds) => client;
-        public IChartHubClient Client(string connectionId) => client;
+        public IChartHubClient Client(string connectionId) => connections.GetValueOrDefault(connectionId, client);
         public IChartHubClient Clients(IReadOnlyList<string> connectionIds) => client;
         public IChartHubClient Group(string groupName) => client;
         public IChartHubClient GroupExcept(string groupName, IReadOnlyList<string> excludedConnectionIds) => client;
@@ -71,4 +77,31 @@ public sealed class CountingClient : IChartHubClient
         Characters += characters;
         return Task.CompletedTask;
     }
+}
+
+/// <summary>A viewer whose every send takes <paramref name="send"/> to complete, as a connection whose network is slow does once its
+/// buffers are full: a publish that waits for each viewer's send in turn waits that long for this one.</summary>
+/// <param name="send">How long each send takes.</param>
+public sealed class SlowClient(TimeSpan send) : IChartHubClient
+{
+    /// <inheritdoc />
+    public Task UpdateChart(string chartId, string figureJson) => Task.Delay(send);
+
+    /// <inheritdoc />
+    public Task UpdateChartSvg(string chartId, string svg) => Task.Delay(send);
+
+    /// <inheritdoc />
+    public Task UpdateChartParts(string chartId, ChartSvgParts parts) => Task.Delay(send);
+
+    /// <inheritdoc />
+    public Task ReceiveTooltipContent(string chartId, string html) => Task.Delay(send);
+
+    /// <inheritdoc />
+    public Task ReceiveCursor(string chartId, string viewerId, string viewerName, int axesIndex, double x, double y) => Task.Delay(send);
+
+    /// <inheritdoc />
+    public Task ViewChanged(string chartId, string viewerId, string viewerName) => Task.Delay(send);
+
+    /// <inheritdoc />
+    public Task ViewerLeft(string chartId, string viewerId) => Task.Delay(send);
 }

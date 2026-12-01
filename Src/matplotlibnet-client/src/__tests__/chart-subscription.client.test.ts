@@ -41,6 +41,33 @@ describe('ChartSubscriptionClient', () => {
     expect(mockStart).toHaveBeenCalledOnce();
   });
 
+  it('refuses a server that answers but maps no chart hub with the words and the id of MPL0027', async () => {
+    // What @microsoft/signalr throws when the negotiation is answered with 404: its own words name neither the address nor the call.
+    const notFound = Object.assign(
+      new Error("Failed to complete negotiation with the server: Error: Not Found: Status code '404' Either this is not a SignalR endpoint or there is a proxy blocking the connection."),
+      { errorType: 'FailedToNegotiateWithServerError' });
+    mockStart.mockRejectedValueOnce(notFound);
+    const client = new ChartSubscriptionClient();
+
+    const refused = await client.connect('http://localhost:5000/charts-hub').catch((error: Error) => error);
+
+    expect(refused).toBeInstanceOf(Error);
+    expect((refused as Error).name).toBe('MPL0027');
+    expect((refused as Error).message).toBe(
+      'No chart hub is mapped at http://localhost:5000/charts-hub: the server answered, but not as a hub. Map it on the server with app.MapChartHub(), or connect to the path it is mapped at.');
+    expect((refused as Error).cause).toBe(notFound);
+  });
+
+  it.each([
+    ['a server that is not there', Object.assign(new Error("Failed to complete negotiation with the server: TypeError: Failed to fetch"), { errorType: 'FailedToNegotiateWithServerError' })],
+    ['a refused handshake', new Error("Server returned handshake error: Handshake was canceled.")],
+  ])('throws %s as SignalR raises it', async (_case, failure) => {
+    mockStart.mockRejectedValueOnce(failure);
+    const client = new ChartSubscriptionClient();
+
+    await expect(client.connect('/charts-hub')).rejects.toBe(failure);
+  });
+
   it('reports isConnected after connect', async () => {
     const client = new ChartSubscriptionClient();
     expect(client.isConnected).toBe(false);

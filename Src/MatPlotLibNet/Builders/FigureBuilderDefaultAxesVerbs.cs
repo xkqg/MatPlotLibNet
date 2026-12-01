@@ -15,15 +15,15 @@ public static class FigureBuilderDefaultAxesVerbs
     extension(FigureBuilder figure)
     {
         /// <summary>Adds a line series to the default axes.</summary>
-        public FigureBuilder Plot(double[] x, double[] y, Action<LineSeries>? configure = null) =>
+        public FigureBuilder Plot(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<LineSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.Plot(x, y, configure));
 
         /// <summary>Adds a scatter series to the default axes.</summary>
-        public FigureBuilder Scatter(double[] x, double[] y, Action<ScatterSeries>? configure = null) =>
+        public FigureBuilder Scatter(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<ScatterSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.Scatter(x, y, configure));
 
         /// <summary>Adds a <see cref="SignalXYSeries"/> with monotonically ascending X values to the default axes.</summary>
-        public FigureBuilder SignalXY(double[] x, double[] y, Action<SignalXYSeries>? configure = null) =>
+        public FigureBuilder SignalXY(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<SignalXYSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.SignalXY(x, y, configure));
 
         /// <summary>Adds a <see cref="SignalSeries"/> with uniform sample rate to the default axes.</summary>
@@ -39,7 +39,7 @@ public static class FigureBuilderDefaultAxesVerbs
             figure.OnDefaultAxes(ax => ax.Scatter(dates, y, configure));
 
         /// <summary>Adds a bar series to the default axes.</summary>
-        public FigureBuilder Bar(string[] categories, double[] values, Action<BarSeries>? configure = null) =>
+        public FigureBuilder Bar(string[] categories, [Diagnostics.PairsWith(Partner = nameof(categories))] double[] values, Action<BarSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.Bar(categories, values, configure));
 
         /// <summary>Adds a single-value stat tile (a big headline number + label) to the default axes.</summary>
@@ -72,15 +72,15 @@ public static class FigureBuilderDefaultAxesVerbs
         public FigureBuilder Image(double[,] data, Action<ImageSeries>? configure = null) => figure.OnDefaultAxes(ax => ax.Image(data, configure));
 
         /// <summary>Adds a 2D histogram (density) series to the default axes.</summary>
-        public FigureBuilder Histogram2D(double[] x, double[] y, int bins = Histogram2DSeries.RestingBins, Action<Histogram2DSeries>? configure = null) =>
+        public FigureBuilder Histogram2D(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, int bins = Histogram2DSeries.RestingBins, Action<Histogram2DSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.Histogram2D(x, y, bins, configure));
 
         /// <summary>Adds an error bar series to the default axes.</summary>
-        public FigureBuilder ErrorBar(double[] x, double[] y, double[] yErrorLow, double[] yErrorHigh, Action<ErrorBarSeries>? configure = null) =>
+        public FigureBuilder ErrorBar(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] yErrorLow, [Diagnostics.PairsWith(Partner = nameof(x))] double[] yErrorHigh, Action<ErrorBarSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.ErrorBar(x, y, yErrorLow, yErrorHigh, configure));
 
         /// <summary>Adds a step-function series to the default axes.</summary>
-        public FigureBuilder Step(double[] x, double[] y, Action<StepSeries>? configure = null) =>
+        public FigureBuilder Step(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<StepSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.Step(x, y, configure));
 
         /// <summary>Adds a filled area (fill-between) series to the default axes.</summary>
@@ -141,7 +141,7 @@ public static class FigureBuilderDefaultAxesVerbs
         public FigureBuilder RelativeRotation(
             double[][] assetCloses,
             double[] benchmarkCloses,
-            string[] assetLabels,
+            [Diagnostics.PairsWith(Partner = nameof(assetCloses))] string[] assetLabels,
             Action<RelativeRotationSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.RelativeRotation(assetCloses, benchmarkCloses, assetLabels, configure));
 
@@ -150,7 +150,7 @@ public static class FigureBuilderDefaultAxesVerbs
             figure.OnDefaultAxes(ax => ax.Sankey(nodes, links, configure));
 
         /// <summary>Adds a word cloud to the default axes: each word set in a size that follows its weight.</summary>
-        public FigureBuilder WordCloud(string[] words, double[] weights, Action<WordCloudSeries>? configure = null) =>
+        public FigureBuilder WordCloud(string[] words, [Diagnostics.PairsWith(Partner = nameof(words))] double[] weights, Action<WordCloudSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.WordCloud(words, weights, configure));
 
         /// <summary>Adds a chord diagram of the flows between groups to the default axes.</summary>
@@ -158,19 +158,19 @@ public static class FigureBuilderDefaultAxesVerbs
             figure.OnDefaultAxes(ax => ax.Chord(names, flows, configure));
 
         /// <summary>Adds a polar line series to the default axes.</summary>
-        public FigureBuilder PolarPlot(double[] r, double[] theta, Action<PolarLineSeries>? configure = null) =>
+        public FigureBuilder PolarPlot(double[] r, [Diagnostics.PairsWith(Partner = nameof(r))] double[] theta, Action<PolarLineSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.PolarPlot(r, theta, configure));
 
         /// <summary>Adds a polar scatter series to the default axes.</summary>
-        public FigureBuilder PolarScatter(double[] r, double[] theta, Action<PolarScatterSeries>? configure = null) =>
+        public FigureBuilder PolarScatter(double[] r, [Diagnostics.PairsWith(Partner = nameof(r))] double[] theta, Action<PolarScatterSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.PolarScatter(r, theta, configure));
 
         /// <summary>Adds a line through compositions of three parts to the default axes, which becomes a ternary diagram.</summary>
-        public FigureBuilder TernaryPlot(double[] top, double[] left, double[] right, Action<TernaryLineSeries>? configure = null) =>
+        public FigureBuilder TernaryPlot(double[] top, [Diagnostics.PairsWith(Partner = nameof(top))] double[] left, [Diagnostics.PairsWith(Partner = nameof(top))] double[] right, Action<TernaryLineSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.TernaryPlot(top, left, right, configure));
 
         /// <summary>Adds a marker on each composition of three parts to the default axes, which becomes a ternary diagram.</summary>
-        public FigureBuilder TernaryScatter(double[] top, double[] left, double[] right, Action<TernaryScatterSeries>? configure = null) =>
+        public FigureBuilder TernaryScatter(double[] top, [Diagnostics.PairsWith(Partner = nameof(top))] double[] left, [Diagnostics.PairsWith(Partner = nameof(top))] double[] right, Action<TernaryScatterSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.TernaryScatter(top, left, right, configure));
 
         /// <summary>Adds a Piper diagram of the given waters (in mg/L) to the default axes.</summary>
@@ -178,7 +178,7 @@ public static class FigureBuilderDefaultAxesVerbs
             figure.OnDefaultAxes(ax => ax.Piper(samples, configure));
 
         /// <summary>Adds a polar bar series to the default axes.</summary>
-        public FigureBuilder PolarBar(double[] r, double[] theta, Action<PolarBarSeries>? configure = null) =>
+        public FigureBuilder PolarBar(double[] r, [Diagnostics.PairsWith(Partner = nameof(r))] double[] theta, Action<PolarBarSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.PolarBar(r, theta, configure));
 
         /// <summary>Adds a 3D surface series to the default axes.</summary>
@@ -190,15 +190,15 @@ public static class FigureBuilderDefaultAxesVerbs
             figure.OnDefaultAxes(ax => ax.Wireframe(x, y, z, configure));
 
         /// <summary>Adds a 3D scatter series to the default axes.</summary>
-        public FigureBuilder Scatter3D(double[] x, double[] y, double[] z, Action<Scatter3DSeries>? configure = null) =>
+        public FigureBuilder Scatter3D(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z, Action<Scatter3DSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.Scatter3D(x, y, z, configure));
 
         /// <summary>Adds a 3D stem series to the default axes.</summary>
-        public FigureBuilder Stem3D(double[] x, double[] y, double[] z, Action<Stem3DSeries>? configure = null) =>
+        public FigureBuilder Stem3D(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z, Action<Stem3DSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.Stem3D(x, y, z, configure));
 
         /// <summary>Adds a 3D bar series to the default axes.</summary>
-        public FigureBuilder Bar3D(double[] x, double[] y, double[] z, Action<Bar3DSeries>? configure = null) =>
+        public FigureBuilder Bar3D(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z, Action<Bar3DSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.Bar3D(x, y, z, configure));
 
         /// <summary>Sets camera elevation, azimuth, and optional perspective distance on the default axes.</summary>
@@ -268,11 +268,11 @@ public static class FigureBuilderDefaultAxesVerbs
             figure.OnDefaultAxes(ax => ax.Table(cellData, configure));
 
         /// <summary>Adds a contour series on a triangular mesh to the default axes.</summary>
-        public FigureBuilder Tricontour(double[] x, double[] y, double[] z, Action<TricontourSeries>? configure = null) =>
+        public FigureBuilder Tricontour(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z, Action<TricontourSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.Tricontour(x, y, z, configure));
 
         /// <summary>Adds a pseudocolor series on a triangular mesh to the default axes.</summary>
-        public FigureBuilder Tripcolor(double[] x, double[] y, double[] z, Action<TripcolorSeries>? configure = null) =>
+        public FigureBuilder Tripcolor(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z, Action<TripcolorSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.Tripcolor(x, y, z, configure));
 
         /// <summary>Adds a quiver key series to the default axes.</summary>
@@ -280,7 +280,7 @@ public static class FigureBuilderDefaultAxesVerbs
             figure.OnDefaultAxes(ax => ax.QuiverKey(x, y, u, label, configure));
 
         /// <summary>Adds a wind barb series to the default axes.</summary>
-        public FigureBuilder Barbs(double[] x, double[] y, double[] speed, double[] direction, Action<BarbsSeries>? configure = null) =>
+        public FigureBuilder Barbs(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] speed, [Diagnostics.PairsWith(Partner = nameof(x))] double[] direction, Action<BarbsSeries>? configure = null) =>
             figure.OnDefaultAxes(ax => ax.Barbs(x, y, speed, direction, configure));
 
         /// <summary>Adds a text annotation at the specified data coordinates on the default axes.</summary>

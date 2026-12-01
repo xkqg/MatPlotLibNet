@@ -81,6 +81,10 @@ public class InvariantTextExtensionsTests
         Assert.Equal("12.3%", "{0:F1}%".FormatInvariant(12.34)));
 
     [Fact]
+    public void FormatInvariant_OfACompositeFormatOfSeveralHoles_PutsEachValueInItsHole_InEveryCulture() => UnderACommaCulture(() =>
+        Assert.Equal("A top X axis from -0.5 to 1.5", "A {0} axis from {1} to {2}".FormatInvariant("top X", -0.5, 1.5)));
+
+    [Fact]
     public void Invariant_ComposesAnInterpolatedText_WithEveryNumberInItInTheInvariantCulture() => UnderACommaCulture(() =>
     {
         double width = 1234.5;

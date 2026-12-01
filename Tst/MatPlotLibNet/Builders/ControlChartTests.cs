@@ -274,7 +274,7 @@ public class ControlChartTests
         var error = Assert.Throws<ArgumentException>(() => Chart([1, 2, 3, 4], [10, 12, 11]));
 
         Assert.Equal("values", error.ParamName);
-        Assert.Equal(3.RefusalAgainst(4, "values"), error.Message);
+        Assert.Equal(LengthRefusals.Unpaired("x", 4, "values", 3), error.Message);
     }
 
     /// <summary>Without limits, the estimate needs two values that can be drawn (a moving range is the distance between two);

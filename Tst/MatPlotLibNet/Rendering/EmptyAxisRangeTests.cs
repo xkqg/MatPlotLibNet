@@ -280,7 +280,7 @@ public class EmptyAxisRangeTests
     {
         var axes = new Axes { CoordinateSystem = CoordinateSystem.ThreeD };
 
-        var box = axes.ComputeCubeRange(theme.AsTheme());
+        var box = axes.ComputeCubeRange(theme.AsTheme()).Box;
 
         Range(-1.0 / 48, 1 + 1.0 / 48, box.X.Lo, box.X.Hi);
         Range(-1.0 / 48, 1 + 1.0 / 48, box.Y.Lo, box.Y.Hi);
@@ -294,7 +294,7 @@ public class EmptyAxisRangeTests
     {
         var axes = Plt.Create().AddSubPlot(1, 1, 1, ax => ax.Plot3D([3.0], [3.0], [3.0])).Build().SubPlots[0];
 
-        var box = axes.ComputeCubeRange(theme.AsTheme());
+        var box = axes.ComputeCubeRange(theme.AsTheme()).Box;
 
         Range(xLo, xHi, box.X.Lo, box.X.Hi);
         Range(2.84375, 3.15625, box.Z.Lo, box.Z.Hi);

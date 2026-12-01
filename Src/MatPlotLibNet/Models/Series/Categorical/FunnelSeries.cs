@@ -40,6 +40,9 @@ public sealed class FunnelSeries : ChartSeries, ISeriesKind<FunnelSeries>
     }
 
     /// <inheritdoc />
+    private protected override double[]? DrawnValues => Values;
+
+    /// <inheritdoc />
     public override DataRangeContribution ComputeDataRange(IAxesContext context) => default;
 
     static string ISeriesKind<FunnelSeries>.Kind => "funnel";

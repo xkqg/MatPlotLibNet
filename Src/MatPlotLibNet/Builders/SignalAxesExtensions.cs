@@ -156,7 +156,7 @@ public static class SignalAxesExtensions
         ///     .ToSvg();
         /// </code>
         /// </example>
-        public AxesBuilder Csd(double[] x, double[] y, SpectralOptions options = default, Action<LineSeries>? configure = null)
+        public AxesBuilder Csd(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, SpectralOptions options = default, Action<LineSeries>? configure = null)
         {
             ArgumentNullException.ThrowIfNull(axes);
 
@@ -211,7 +211,7 @@ public static class SignalAxesExtensions
         ///     .ToSvg();
         /// </code>
         /// </example>
-        public AxesBuilder Cohere(double[] x, double[] y, SpectralOptions options = default, Action<LineSeries>? configure = null)
+        public AxesBuilder Cohere(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, SpectralOptions options = default, Action<LineSeries>? configure = null)
         {
             ArgumentNullException.ThrowIfNull(axes);
 
@@ -477,7 +477,7 @@ public static class SignalAxesExtensions
         ///     .ToSvg();
         /// </code>
         /// </example>
-        public AxesBuilder Xcorr(double[] x, double[] y, CorrelationOptions options = default, Action<CorrelationParts>? configure = null)
+        public AxesBuilder Xcorr(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, CorrelationOptions options = default, Action<CorrelationParts>? configure = null)
         {
             ArgumentNullException.ThrowIfNull(axes);
 

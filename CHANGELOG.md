@@ -4,6 +4,128 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.32.0]
+
+**1.32.0 makes the library easier to start with.** Nothing public is removed or renamed; one field becomes a read-only property (below).
+
+### Added
+
+- **The README starts from what you want to make.** A table of 17 tasks (a picture as SVG, PNG, PDF or GIF; a chart in a WPF, Avalonia, MAUI or Uno app; a Blazor page; a live chart; a React, Vue or Angular app; a Verso notebook cell; your browser from a console program; indicators over a data frame; a map; a control room; an AI assistant over MCP) names how to install the package and the first line to write for each, and each task links to the page that explains it with an example: the package's own README, or the cookbook page for a task of the core package. The wiki's home page shows the same table; tests hold both to one list and each first line that is not C# to the README of its package. The README's package table is held to the packages that pack.
+- **A diagnostic says which reason it is.** `ChartDiagnostic.Id` carries the id of the reason the library said it for, so a handler
+  of `ChartDiagnostics.Emitted` can tell one reason from another without reading the message. The new cookbook page
+  [Diagnostics](docs/cookbook/diagnostics.md) lists every id with the part that says it and its words; the page is checked against
+  the library's list of reasons, so it cannot fall behind. Every diagnostic the library says carries one (`MPL0001` to
+  `MPL0020`: a link whose transform cannot show the primary's range, a panel left out of a mosaic, a series or a part of a figure
+  of a kind this build does not know, a fit that failed, a font that is not found, a live chart that cannot connect, and the rest),
+  and a refusal to save a `.png`, `.pdf` or `.gif` without its exporter (`MPL0021`, `MPL0022`) holds its id in the `HelpLink` of its
+  exception. Their source and words are the same as before. A diagnostic made with the three-argument constructor has no id, and it still deconstructs into its three parts.
+- **A chart that cannot draw its data says why.** Three cases that used to draw an empty plot or nothing, without a word, now say
+  so through `ChartDiagnostics.Emitted`, by name; what is drawn does not change. An indicator given fewer bars than it needs before
+  every line of it has a value names itself, the bars it was given and the bars it needs (`MPL0023`), once each time it is placed. A
+  colour map, a normaliser, bar labels or a point budget given to an axes whose series added last cannot take it changes nothing, as
+  before, and names the verb, the kind of series it changes and the series added last (`MPL0024`). A series that holds values none
+  of which its axes can place (every one NaN or infinite, or not above 0 on a log axis) names its kind once each time the chart is
+  drawn (`MPL0025`), on any axes (2-D, 3-D, polar, ternary, or drawn without axes, such as a pie); a series that holds no values
+  says nothing.
+- **A finance dashboard you compose.** `Plt.FinanceDashboard(bars)` lays out the candles, the volume beneath them and a panel of its
+  own for each indicator you add with `AddPane(indicator, configure)`; `Overlay(indicator)` draws one over the candles,
+  `WithDates(dates)` names the bars by their dates (`yyyy-MM-dd`, or a format you give), `ConfigureVolume` dresses the volume panel,
+  and `Build()` hands back the `FigureBuilder` to size, theme and save. Every panel shares the price panel's bar axis, so a pan or a
+  zoom of the price moves the volume and every pane with it, and the dashboard read back from its JSON draws the same picture. It is
+  the layout `FigureTemplates.FinancialDashboard` draws, which keeps its signature: the template is the dashboard with one pane
+  named Oscillator. The bars come as one value: `OhlcvBars.Ohlc(open, high, low, close).WithVolume(volume)`, where `WithVolume`
+  refuses volumes that are not one for each bar ([Financial charts](docs/cookbook/financial.md)).
+- **Project templates: `dotnet new install MatPlotLibNet.Templates`.** A new package of the 15, with four templates that each write a
+  small project that restores, builds and draws a chart as it is: `mpl-console` (a console program that saves `chart.svg` and
+  `chart.png`: the project references `MatPlotLibNet.Skia` and the code never names it), `mpl-wpf` (a window with an interactive
+  `MplChartControl`), `mpl-blazor` (a page with an `MplChart`) and `mpl-blazor-live` (a page with a live chart: it registers one chart,
+  maps the hub with `app.MapChartHub()` and appends a point every tenth of a second, so every window that has the page open sees the chart
+  move). A project name with hyphens in it works. The projects name the MatPlotLibNet packages of the release of the templates. The
+  README's table of what you want to make and the wiki's home page name the template beside each task they start, and the cookbook has a
+  page, [Starting a project](docs/cookbook/starting-a-project.md). Each template is made into a project, restored from the packages a build
+  packed and built with every warning an error in the suite `MatPlotLibNet.Templates.Tests`, on Linux and on Windows (the WPF one on
+  Windows only), and the console one is run and its PNG read.
+- **A package that has never been released can be packed, and a package of files is no assembly.** The first release of an id has no
+  earlier release on nuget.org to compare its API with, so the pack of the templates skips that comparison and only that one, for the
+  release it is new in; a package of files (the templates) carries no assembly, so it is left out of the coverage gate and the API site.
+  Both are lists the release tests read, with the reason beside each row.
+- **A count of packages is held to the packages a release publishes.** Every document, build file and wiki page that says how many
+  packages there are says it in digits (15 NuGet, 4 npm), a number that is not the packages a release publishes fails a test, and a
+  count in words is refused because no test can hold it to a number.
+- **The compiler says when two arrays that pair differ in length, and when a save names a format the program cannot write.** The core
+  package carries an analyzer, so a project that references MatPlotLibNet, directly or through another of its packages, gets its rules
+  without a second package. Its first rule,
+  `MPL0028`, warns at the second array of a call such as `Plot([1.0, 2, 3], [1.0, 2])` or `Bar(["a", "b"], [1.0])` in the words the
+  call is refused in when it runs, and links to the page of [Diagnostics](docs/cookbook/diagnostics.md). It reads every verb,
+  constructor and factory of the library whose arrays pair value by value (an x and its y, categories and their values, the opens and
+  the other prices of bars) and judges only a length the call writes: a collection expression without a spread, an array made with its
+  elements or with a constant size. An array held in a variable or made by a method is never judged, so the warning stands only where
+  the call would be refused. Its second rule warns at the path of a `Save` (of a figure, a builder or a mosaic) whose extension the
+  call writes and the program cannot write, read from the same table of formats as the save: `MPL0021` for `Save("chart.png")` or
+  `.pdf` while the project does not reference `MatPlotLibNet.Skia`, `MPL0022` for `.gif`. The end of the path is read from a constant,
+  the last text of an interpolation (`$"{dir}/chart.png"`), the right side of a `+` or the last argument of `Path.Combine`; an
+  extension no format claims (`.jpg`) is left to the save, which refuses it with `MPL0026` unless a transform registered while the
+  program runs writes it. The analyzer carries the version of the package.
+
+### Changed
+
+- A connect to a server that answers but maps no chart hub is refused with `MPL0027`, which names the address and `app.MapChartHub()`. The Blazor client throws it as the same `HttpRequestException` (404) SignalR raised, with that exception inside it and the id in its `HelpLink`; the npm client rejects `connect` with the same words, the error named `MPL0027`. `MplLiveChart` says one diagnostic for a hub it cannot connect to and no longer attaches to the page after it.
+- `MPL0013` (a gesture for a chart no registry holds) names the call that makes a chart take gestures: `FigureRegistry.Register` or `RegisterStreaming`.
+- `FibonacciRetracement.Levels` is a read-only `IReadOnlyList<double>` property instead of a writable `double[]` field: the five ratios are every caller's, so a write by one was the next caller's wrong number. Reading it (`Levels[0]`, `foreach`) compiles as before; code that writes it or passes it on as a `double[]` does not, and a program built against 1.31 is rebuilt against 1.32.0 before it reads `Levels`.
+- `MatPlotLibNet.Interactive` depends on `MatPlotLibNet.AspNetCore` at exactly its own version, as the other packages that read the core's internals do.
+- `Save("chart.png")` and `Save("chart.pdf")` write the file as soon as the program references `MatPlotLibNet.Skia`: the save loads the package by its name, so no member of it has to be called first and no `RegisterTransform` setup is needed. Without the package the refusal (`MPL0021`) says the program does not reference it.
+- `Save` refuses an extension no format is written in and no transform is registered for (`.jpg`, `.webp`, `.bmp`, ...) with an `InvalidOperationException` (`MPL0026`, the id in `HelpLink`) that names the formats that are written. Before, it wrote an SVG document under that name, which opened as a broken file. `.svg`, `.json`, a path without an extension and a registered extension are unchanged.
+- The time panels of `Plt.OpsDashboard()` and `Plt.SmallMultiples()` that share a `WithWindow` are linked: a pan or a zoom of one moves them all, where it moved the panel under the pointer alone, and the JSON keeps the link (`key` and `shareXKey`). Nothing drawn changes.
+- The MCP server is listed in the MCP registry by the publish itself: `publish.yml` calls `publish-mcp-registry.yml` as its last job, once every package is pushed, and the listing waits until nuget.org lists the version (at most 20 minutes) instead of failing at once. A run by hand lists a version again.
+- Two arrays that pair value by value and differ in length are refused in one sentence that names both and their counts, `x has 3
+  values and y has 2; there must be one value of y for each value of x.`, naming the second array's parameter, with `MPL0028` in the
+  `HelpLink`; they said `Array lengths must match. Got 3 and 2.` (and `ConnectedScatter`, `Horizon`, `Triplot` said `there must be one y
+  per x`). The exception is still an `ArgumentException`. The calls: `Plot`, `Scatter`, `PlotXSecondary`, `ScatterXSecondary`, `Step`,
+  `SignalXY`, `Bubble`, `ErrorBar`, `StackPlot`, `DensityScatter`, `ConnectedScatter`, `Horizon`, `Triplot`, `ControlChart`, `Stem`,
+  `Quiver`, `Barbs`, `Hexbin`, `Histogram2D`, `Tricontour`, `Tripcolor`, `Scatter3D`, `Plot3D`, `Trisurf`, `Stem3D`, `Bar3D`,
+  `PlanarBar3D`, `Quiver3D`, `PolarPlot`, `PolarScatter`, `PolarBar`, `TernaryPlot`, `TernaryScatter`, `Bar`, `Barh`, `Waterfall`,
+  `Funnel`, `Gantt`, `Waffle`, `Radar`, `Lollipop`, `Pareto`, `CalendarEvents`, `CalendarHeatmap`, `Candlestick`, `OhlcBar`,
+  `RelativeRotation`, `Xcorr`, `Csd`, `Cohere`, `WordCloud`, `AddTrend` and `QuickPlot.Line`, `.Scatter`, `.SignalXY` (on an axes, its
+  builder, a figure's default axes or a Y axis of its own); the groups of `GroupedBar`, `DotPlot`, `Dumbbell`, `SlopeGraph`,
+  `BumpChart`, `StreamGraph`, `ParallelCoordinates`, `Marimekko` and `KaplanMeier` (`categories has 3 values and group 'south' has 2;
+  ...`); `OhlcvBars.Hlc`, `Hl`, `Hlv`, `Cv`, `Ohlc`, `Hlcv` and `WithVolume`, `Plt.FinanceDashboard` and its `WithDates`, the `Vwap`
+  and `TransferEntropy` indicators; the constructors of `BarSeries`, `HexbinSeries`, `RelativeRotationSeries` and `CategoryFormatter`;
+  `StreamingSeries.AppendPoints`; the geographic `Points`, `Bubbles`, `HexBins` and `H3Bins`; a series and a linear colour map read
+  from JSON, and the MCP server's reader. An array held to a count (one callback per subplot, one edge more than the values, a setting
+  given per point, a row as long as the first) keeps `Array lengths must match. Got 2 and 3.`
+
+### Fixed
+
+- **The volume bars of the financial dashboard stand under their candles.** `FigureTemplates.FinancialDashboard` scaled its volume
+  panel to the edges of its bars and its price panel to the slots of its candles, so the volume bars spread wider than the candles
+  above them: at 800 pixels wide the first bar stood 1.4 pixels left of its candle and the last 1.4 pixels right of it, 2.2 pixels
+  each way at 1200. The volume and the oscillator panels now share the price panel's X axis: every bar stands under its candle, and
+  a pan or a zoom of any of the three panels moves the other two with it, where it used to move that panel alone. The picture of
+  the dashboard changes in its volume panel only.
+- **A live viewer whose network stops no longer holds up the others.** Every publish of a chart waited until each viewer had been
+  sent its picture, so one viewer that read nothing more (a network that stopped) held every publish of the chart, and each one
+  waiting kept the whole picture it had drawn. Measured on a real server with two viewers and a frame every 20 ms: the viewer that
+  still read received 7 of 200 frames while they were published and its median frame arrived 7.6 s late, 193 publishes waited with
+  14.4 MiB between them, and its own gestures waited behind its pointer, until SignalR dropped the other viewer after 10 s and the
+  reading one was sent every frame it had missed.
+  Now each viewer is sent in its own turn and a publish returns once its picture is handed to every viewer: the reading viewer
+  receives 200 of 200 frames, half of them within 0.5 ms, no publish waits, less than 1 MiB is held, and the server still draws once
+  per frame. A viewer behind is sent the newest picture when it reads again, not every one it missed; who moved the view only after the
+  picture of the move; its latest tooltip and the newest position of each other pointer; and every viewer who left. A publish to a
+  viewer whose sends take 5 ms each now lasts 61 us instead of 15 448 us. A viewer that does not patch is now sent on its own too,
+  which costs the server 43 us and 76 KB per such viewer and frame for the trend chart of the benchmarks, where the chart's group
+  was written once for all of them. A tooltip is sent only to a viewer of the chart, as a pointer already was.
+- **An edit of a built-in country, coastline or border reaches no other caller and no other map.** `NaturalEarth110m.Countries()`,
+  `Coastlines()` and `BoundaryLines()` handed each caller a list of its own over the one set of features, so a caller who changed
+  a property (`country.Properties["ADM0_A3"] = ...`) changed it for every later caller and every map of the process: a choropleth
+  then lost the country, and an edited map was written to JSON as the id of the set, the edit lost on the way back. The `Features`
+  of a map made by `Land`, `Coastlines`, `Borders` or `Choropleth` held the same features. Now each call hands out copies, a list
+  and features of the caller's own over the one geometry that was read; a map's `Features` hands out copies on the first ask and
+  then draws them, so an edit is that map's alone and is written with it. A map still draws the set as it is held: drawing a
+  world map of land, coastlines, borders and a choropleth takes 6.7 ms, as before; a call to `Countries()` now takes 0.17 ms to
+  copy 177 countries of 168 properties each; writing the JSON of a map whose features a caller asked for takes 1.9 ms instead of
+  0.29 ms, as each copy is checked for an edit.
+
 ## [1.31.1]
 
 **1.31.1 lets several charts share one page, and one chart its viewers, components and threads.** Every SVG numbered its ids from

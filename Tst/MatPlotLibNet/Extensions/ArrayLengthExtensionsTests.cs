@@ -1,32 +1,61 @@
 // Copyright (c) 2026 H.P. Gansevoort. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using MatPlotLibNet.Diagnostics;
+
 namespace MatPlotLibNet.Tests.Extensions;
 
-/// <summary>The one check a verb makes when it takes an x and a y array that must pair up, worded the same way everywhere:
-/// <c>x has 3 values and y has 2; there must be one y per x.</c>, naming the parameter <c>y</c>. Three verbs
-/// (<c>ConnectedScatter</c>, <c>Horizon</c>, <c>Triplot</c>) each wrote that sentence by hand before the check had an owner.</summary>
+/// <summary>The checks of arrays whose lengths must agree, each worded one way everywhere. Two arrays that pair value by value are
+/// refused by their names and counts (<c>x has 3 values and y has 2; there must be one value of y for each value of x.</c>, the
+/// reason <c>MPL0028</c> in the help link, the second array's parameter named); an array held to a count, or rows held to the first,
+/// in the sentence of two lengths. Three verbs (<c>ConnectedScatter</c>, <c>Horizon</c>, <c>Triplot</c>) each wrote the pair
+/// sentence by hand before the check had an owner, and the other verbs of two arrays refused in the sentence of two lengths.</summary>
 public sealed class ArrayLengthExtensionsTests
 {
-    private const string Refusal = "x has 3 values and y has 2; there must be one y per x. (Parameter 'y')";
-
     [Fact]
-    public void OneYPerX_Passes()
+    public void ArraysThatPair_Pass()
     {
-        var error = Record.Exception(() => new double[3].ThrowIfNotOneYPerX(new double[3]));
+        double[] x = new double[3];
+        string[] y = new string[3];
 
-        Assert.Null(error);
+        Assert.Null(Record.Exception(() => y.ThrowIfNotPairedWith(x)));
+        Assert.Null(Record.Exception(() => 3.ThrowIfNotPairedWith(3, "categories", "group 'b'", "groups")));
     }
 
     [Theory]
     [InlineData(3, 2)]
     [InlineData(2, 3)]
-    public void AnyOtherCount_IsRefusedByBothCountsAndTheParameterY(int xs, int ys)
+    public void ArraysThatDoNotPair_AreRefusedByTheirNamesAndCounts_NamingTheSecond(int xs, int ys)
     {
-        var error = Assert.Throws<ArgumentException>(() => new double[xs].ThrowIfNotOneYPerX(new double[ys]));
+        double[] x = new double[xs], y = new double[ys];
 
-        Assert.Equal($"x has {xs} values and y has {ys}; there must be one y per x. (Parameter 'y')", error.Message);
+        var error = Assert.Throws<ArgumentException>(() => y.ThrowIfNotPairedWith(x));
+
+        Assert.Equal(LengthRefusals.Unpaired("x", xs, "y", ys), error.Message);
         Assert.Equal("y", error.ParamName);
+        Assert.Equal(ChartReasons.ArraysDoNotPair.Id, error.HelpLink);
+    }
+
+    [Fact]
+    public void ALengthThatDoesNotPair_IsRefusedByTheNamesGiven_NamingTheParameterGiven()
+    {
+        var error = Assert.Throws<ArgumentException>(() => 2.ThrowIfNotPairedWith(3, "categories", "group 'b'", "groups"));
+
+        Assert.Equal(LengthRefusals.Unpaired("categories", 3, "group 'b'", 2, "groups"), error.Message);
+        Assert.Equal("groups", error.ParamName);
+        Assert.Equal(ChartReasons.ArraysDoNotPair.Id, error.HelpLink);
+    }
+
+    [Fact]
+    public void ArraysOfAnyKind_AreNamedAsTheCallerWroteThem()
+    {
+        string[] labels = ["a", "b"];
+
+        var error = Assert.Throws<ArgumentException>(() => ThrowIfNotPaired(labels, [1.0]));
+
+        Assert.Equal(LengthRefusals.Unpaired("labels", 2, "positions", 1), error.Message);
+
+        static void ThrowIfNotPaired(string[] labels, ReadOnlySpan<double> positions) => positions.ThrowIfNotPairedWith(labels);
     }
 
     // ── every row as long as the first ─────────────────────────────────────────────────────────────────────────
@@ -56,26 +85,14 @@ public sealed class ArrayLengthExtensionsTests
         Assert.Equal("Array lengths must match. Got 3 and 2 in asset 0. (Parameter 'assetCloses')", error.Message);
     }
 
-    [Fact]
-    public void AQualifier_IsNamedAfterTheTwoLengths()
-    {
-        var error = Assert.Throws<ArgumentException>(() => 2.ThrowIfMisaligned(3, "groups", "group 'south'"));
-
-        Assert.Equal("Array lengths must match. Got 2 and 3 in group 'south'. (Parameter 'groups')", error.Message);
-    }
-
     /// <summary>The sites that refused arrays of another length in words of their own before the owner took them over (R49), reached
     /// through the public surface: each now refuses in the owner's sentence.</summary>
     public static TheoryData<string, Action> FormerSites => new()
     {
-        { "BarSeries(x, values)", () => _ = new MatPlotLibNet.Models.Series.BarSeries([1.0, 2.0], [1.0]) },
-        { "StreamingSeries.AppendPoints", () => new MatPlotLibNet.Models.Series.Streaming.StreamingLineSeries().AppendPoints([1.0, 2.0], [1.0]) },
         { "ChartDataTable", () => _ = new MatPlotLibNet.Models.ChartDataTable(null, [new("a")], [[]]) },
         { "PairGridSeries", () => _ = new MatPlotLibNet.Models.Series.PairGridSeries([[1.0, 2.0], [1.0]]) },
-        { "RelativeRotationSeries labels", () => _ = new MatPlotLibNet.Models.Series.RelativeRotationSeries([[1.0]], [1.0], ["a", "b"]) },
         { "RelativeRotationSeries assets", () => _ = new MatPlotLibNet.Models.Series.RelativeRotationSeries([[1.0, 2.0]], [1.0], ["a"]) },
         { "Plt.Mosaic", () => Plt.Mosaic("AB\nCDE").Build() },
-        { "CategoryFormatter", () => _ = new MatPlotLibNet.Rendering.TickFormatters.CategoryFormatter(["a", "b"], [1.0]) },
     };
 
     [Theory]
@@ -85,6 +102,26 @@ public sealed class ArrayLengthExtensionsTests
         var error = Assert.Throws<ArgumentException>(make);
 
         Assert.True(error.Message.StartsWith("Array lengths must match. Got ", StringComparison.Ordinal), $"{site}: {error.Message}");
+    }
+
+    /// <summary>The former sites of two arrays that pair, which refused in the sentence of two lengths, reached through the public
+    /// surface: each now names its two arrays.</summary>
+    public static TheoryData<Action, string> FormerPairSites => new()
+    {
+        { () => _ = new MatPlotLibNet.Models.Series.BarSeries([1.0, 2.0], [1.0]), LengthRefusals.Unpaired("x", 2, "values", 1) },
+        { () => new MatPlotLibNet.Models.Series.Streaming.StreamingLineSeries().AppendPoints([1.0, 2.0], [1.0]), LengthRefusals.Unpaired("x", 2, "y", 1) },
+        { () => _ = new MatPlotLibNet.Models.Series.RelativeRotationSeries([[1.0]], [1.0], ["a", "b"]), LengthRefusals.Unpaired("assetCloses", 1, "assetLabels", 2) },
+        { () => _ = new MatPlotLibNet.Rendering.TickFormatters.CategoryFormatter(["a", "b"], [1.0]), LengthRefusals.Unpaired("labels", 2, "positions", 1) },
+    };
+
+    [Theory]
+    [MemberData(nameof(FormerPairSites))]
+    public void AFormerSiteOfTwoArraysThatPair_NamesThem(Action make, string refusal)
+    {
+        var error = Assert.Throws<ArgumentException>(make);
+
+        Assert.Equal(refusal, error.Message);
+        Assert.Equal(ChartReasons.ArraysDoNotPair.Id, error.HelpLink);
     }
 
     // ── a function's result, one value per sample ──────────────────────────────────────────────────────────────
@@ -123,12 +160,21 @@ public sealed class ArrayLengthExtensionsTests
         Assert.Equal(message, error.Message);
     }
 
-    // ── the three verbs refuse in exactly those words (they held the sentence by hand before) ─────────────────
+    // ── the verbs of an x and a y refuse in exactly those words, by every route (three held the sentence by hand before) ──
 
     [Theory]
+    [InlineData("Plot")]
+    [InlineData("Scatter")]
+    [InlineData("PlotXSecondary")]
+    [InlineData("ScatterXSecondary")]
     [InlineData("ConnectedScatter")]
     [InlineData("Horizon")]
     [InlineData("Triplot")]
+    [InlineData("Step")]
+    [InlineData("Stem")]
+    [InlineData("SignalXY")]
+    [InlineData("Hexbin")]
+    [InlineData("Histogram2D")]
     public void AVerb_RefusesAMismatchInTheOneWording(string verb)
     {
         double[] x = [1.0, 2.0, 3.0], y = [1.0, 2.0];
@@ -136,12 +182,22 @@ public sealed class ArrayLengthExtensionsTests
         var error = Assert.Throws<ArgumentException>(() =>
             Plt.Create().AddSubPlot(1, 1, 1, ax => _ = verb switch
             {
+                "Plot" => ax.Plot(x, y),
+                "Scatter" => ax.Scatter(x, y),
+                "PlotXSecondary" => ax.WithSecondaryXAxis(top => top.PlotXSecondary(x, y)),
+                "ScatterXSecondary" => ax.WithSecondaryXAxis(top => top.ScatterXSecondary(x, y)),
                 "ConnectedScatter" => ax.ConnectedScatter(x, y),
                 "Horizon" => ax.Horizon(x, y),
-                _ => ax.Triplot(x, y),
+                "Triplot" => ax.Triplot(x, y),
+                "Step" => ax.Step(x, y),
+                "Stem" => ax.Stem(x, y),
+                "SignalXY" => ax.SignalXY(x, y),
+                "Hexbin" => ax.Hexbin(x, y),
+                _ => ax.Histogram2D(x, y),
             }).Build());
 
-        Assert.Equal(Refusal, error.Message);
+        Assert.Equal(LengthRefusals.Unpaired("x", 3, "y", 2), error.Message);
+        Assert.Equal(ChartReasons.ArraysDoNotPair.Id, error.HelpLink);
     }
 
     private const string Sentence = "No groups were given; a chart draws one thing for each group.";

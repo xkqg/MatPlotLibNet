@@ -21,11 +21,11 @@ namespace MatPlotLibNet;
 public static class QuickPlot
 {
     /// <summary>Plots <paramref name="x"/> and <paramref name="y"/> as a line series.</summary>
-    public static FigureBuilder Line(double[] x, double[] y, string? title = null) =>
+    public static FigureBuilder Line(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, string? title = null) =>
         ApplyTitle(Plt.Create().Plot(x, y), title);
 
     /// <summary>Plots <paramref name="x"/> and <paramref name="y"/> as a scatter series.</summary>
-    public static FigureBuilder Scatter(double[] x, double[] y, string? title = null) =>
+    public static FigureBuilder Scatter(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, string? title = null) =>
         ApplyTitle(Plt.Create().Scatter(x, y), title);
 
     /// <summary>Plots the distribution of <paramref name="data"/> as a histogram.</summary>
@@ -44,7 +44,7 @@ public static class QuickPlot
     /// Plots monotonically ascending <paramref name="x"/> + <paramref name="y"/> as a signal series.
     /// Uses binary search for viewport slicing — efficient at 1 M + points with non-uniform spacing.
     /// </summary>
-    public static FigureBuilder SignalXY(double[] x, double[] y, string? title = null) =>
+    public static FigureBuilder SignalXY(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, string? title = null) =>
         ApplyTitle(Plt.Create().SignalXY(x, y), title);
 
     /// <summary>

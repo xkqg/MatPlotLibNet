@@ -391,6 +391,9 @@ outward to the nearest round number, so it stands still while the data grows int
 Pinned bounds slide continuously, and the round ticks move out of frame together with the data they belong
 to.
 
+The window also links the panels it is pinned on. A pan or a zoom of the trend or of any timeline moves all of them, so
+the rows go on showing the same minutes while the reader looks back through the history.
+
 ### Bullet graphs instead of dials
 
 `BulletGraphSeries` is Stephen Few's replacement for the radial gauge. The high-performance-HMI literature
@@ -447,7 +450,7 @@ var grid = Plt.SmallMultiples()
     .WithMaxCols(4)                                  // wraps balanced: 5 panels read as 3+2, never 4+1
     .WithPanelSize(300, 110)
     .WithSharedYLimits(0, 100)                       // the SAME y on every panel — that is what compares
-    .WithWindow(now, TimeSpan.FromMinutes(3))        // the same pinned x, time-aware ticks
+    .WithWindow(now, TimeSpan.FromMinutes(3))        // the same pinned x, time-aware ticks; a pan of one panel moves all
     .ConfigurePanel(ax => ax.AxHLine(100, r => { r.Label = "100 % of one core"; r.Color = theme.Alarm.Warning; }));
 foreach (var process in processes)
 {

@@ -66,7 +66,7 @@ public sealed class ResidualSeries : ChartSeries, IHasColor, IDotSeries, IThemed
     }
 
     /// <inheritdoc />
-    internal override bool HoldsNoData => XData.Length == 0;
+    private protected override bool? HoldsData => XData.Length > 0;
 
     /// <inheritdoc />
     /// <remarks>The range under the library's themes.</remarks>
@@ -102,10 +102,7 @@ public sealed class ResidualSeries : ChartSeries, IHasColor, IDotSeries, IThemed
             // lengths) — a series whose range can't be computed contributes nothing, mirroring the
             // empty-series default above, rather than crashing axes-range aggregation for the whole
             // figure.
-            ChartDiagnostics.Emit(new ChartDiagnostic(
-                nameof(ResidualSeries),
-                $"Residual range computation failed and was skipped: {ex.Message}",
-                ex));
+            ChartDiagnostics.Emit(ChartReasons.ComputationSkipped.DiagnosticBy(nameof(ResidualSeries), "Residual range computation", ex.Message) with { Exception = ex });
             return new(0, 1, -1, 1);
         }
     }

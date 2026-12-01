@@ -151,10 +151,6 @@ public sealed class FigureRegistry
         await _publisher.ForgetAsync(chartId).ConfigureAwait(false);
     }
 
-    /// <summary>Tells the publisher that nobody views <paramref name="chartId"/> any more, so it lets go of the picture it kept
-    /// to send each viewer only what changed. The chart stays registered; its next publish starts afresh.</summary>
-    internal Task ViewersLeftAsync(string chartId) => _publisher.ForgetAsync(chartId);
-
     /// <summary>Publishes an interaction event to the session for <paramref name="chartId"/>.
     /// Returns <see langword="true"/> if the write was accepted, <see langword="false"/> if the
     /// chart is not registered or the session is shutting down. Fire-and-forget — the caller

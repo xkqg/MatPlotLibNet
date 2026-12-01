@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "H.P. Gansevoort",
+  "classifications": [ "Console", "Charting" ],
+  "identity": "MatPlotLibNet.Templates.Console",
+  "name": "MatPlotLibNet console chart",
+  "description": "A console program that draws a chart and saves it as SVG and PNG.",
+  "shortName": "mpl-console",
+  "sourceName": "MplConsole",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" }
+}

@@ -109,7 +109,7 @@ public sealed class YAxisSlotBuilder
     /// <exception cref="ArgumentException"><paramref name="x"/> and <paramref name="y"/> differ in length, or this axis is
     /// linked (<see cref="Link"/>), which holds no series of its own.</exception>
     /// <example><code>rate.Plot(days, rates, line => line.Label = "Rate");</code></example>
-    public YAxisSlotBuilder Plot(double[] x, double[] y, Action<LineSeries>? configure = null)
+    public YAxisSlotBuilder Plot(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<LineSeries>? configure = null)
     {
         _verbs.Seat(nameof(y), () => _verbs.Slot!.Plot(x, y), configure);
         return this;
@@ -123,7 +123,7 @@ public sealed class YAxisSlotBuilder
     /// <exception cref="ArgumentException"><paramref name="x"/> and <paramref name="y"/> differ in length, or this axis is
     /// linked (<see cref="Link"/>), which holds no series of its own.</exception>
     /// <example><code>rate.Scatter(days, rates, points => points.Label = "Samples");</code></example>
-    public YAxisSlotBuilder Scatter(double[] x, double[] y, Action<ScatterSeries>? configure = null)
+    public YAxisSlotBuilder Scatter(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<ScatterSeries>? configure = null)
     {
         _verbs.Seat(nameof(y), () => _verbs.Slot!.Scatter(x, y), configure);
         return this;

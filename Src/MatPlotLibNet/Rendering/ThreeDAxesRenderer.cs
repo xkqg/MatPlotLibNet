@@ -28,9 +28,16 @@ public sealed partial class ThreeDAxesRenderer : AxesRenderer
     /// built, which <see cref="Render"/> draws through and <see cref="LegendObstacles"/> hands to a legend.</summary>
     private Scene ComputeScene()
     {
-        var box = Axes.ComputeCubeRange(Theme);
+        var box = Cube.Box;
         return new Scene(Axes.Camera.DrawnView.ProjectionOver(PlotArea, box), box);
     }
+
+    /// <summary>The cube of the axes: the one the draw keeps (<see cref="FigureRanges.CubeOf"/>), worked out here outside a draw.</summary>
+    private CubeRange Cube => Ranges is { } ranges ? ranges.CubeOf(Axes) : Axes.ComputeCubeRange(Theme);
+
+    /// <inheritdoc />
+    /// <remarks>From the cube (<see cref="CubeRange.PlacingNoValue"/>), worked out from the extents it folds.</remarks>
+    internal override ChartSeries[] PlacingNoValue => Cube.PlacingNoValue;
 
     /// <inheritdoc />
     /// <remarks>Every 3-D series, hidden ones too, through the projection <see cref="Render"/> draws them through; nothing is

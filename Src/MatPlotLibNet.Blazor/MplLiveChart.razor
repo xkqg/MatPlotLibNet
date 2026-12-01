@@ -5,6 +5,7 @@
 
 @using System.Text.Json
 @using MatPlotLibNet.Diagnostics
+@using MatPlotLibNet.Interaction
 @using Microsoft.JSInterop
 @implements IAsyncDisposable
 @inject NavigationManager Navigation
@@ -20,7 +21,7 @@
     private const string ModulePath = "./_content/MatPlotLibNet.Blazor/mplLiveChart.js";
 
     [Parameter, EditorRequired] public string ChartId { get; set; } = default!;
-    [Parameter] public string HubUrl { get; set; } = "/charts-hub";
+    [Parameter] public string HubUrl { get; set; } = ChartHubRoute.Default;
     [Parameter] public string? CssClass { get; set; }
     [Parameter] public Figure? InitialFigure { get; set; }
     /// <summary>Optional subscription client — exposed so tests can inject a mock
@@ -83,17 +84,19 @@
         });
 
         // A hub that cannot be reached costs this chart its updates and is said as a diagnostic; it must not end the circuit,
-        // which would take every component of the page with it.
+        // which would take every component of the page with it. Nor is the page side attached: there is no connection to send a
+        // gesture through, and the mount module is served by the hub that did not answer, so attaching would only say it again.
         try
         {
             await _client.ConnectAsync(ResolveHubUrl());
-            await WatchAsync();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            ChartDiagnostics.Emit(new ChartDiagnostic(nameof(MplLiveChart),
-                $"The live chart '{ChartId}' could not connect to its hub, so it shows no updates: {ex.Message}", ex));
+            ChartDiagnostics.Emit(ChartReasons.LiveChartCannotConnect.Diagnostic(ChartId, ex.Message) with { Exception = ex });
+            return;
         }
+
+        await WatchAsync();
 
         // The chart is made interactive once it is connected and watched, so a gesture the reader makes reaches the server and is
         // answered: attached before, a gesture in the gap went nowhere.
@@ -125,7 +128,7 @@
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            ChartDiagnostics.Emit(new ChartDiagnostic(nameof(MplLiveChart), $"The live chart could not {what} '{ChartId}': {ex.Message}", ex));
+            ChartDiagnostics.Emit(ChartReasons.LiveChartCannotSubscribe.Diagnostic(what, ChartId, ex.Message) with { Exception = ex });
         }
     }
 
@@ -147,8 +150,7 @@
             // to. The chart still shows what the server sends; it does not send gestures back, and the diagnostics
             // channel says why.
             _module = null;
-            ChartDiagnostics.Emit(new ChartDiagnostic(nameof(MplLiveChart),
-                $"The live chart could not attach to the page, so it will not send gestures: {ex.Message}", ex));
+            ChartDiagnostics.Emit(ChartReasons.LiveChartCannotAttach.Diagnostic(ex.Message) with { Exception = ex });
             return;
         }
 

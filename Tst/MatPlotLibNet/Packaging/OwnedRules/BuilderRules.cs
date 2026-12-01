@@ -62,6 +62,19 @@ internal static class BuilderRules
         "        public string ToSvg() => SvgRendererDefault.Current.Render(figure);",
         "    public Figure Build()"] };
 
+    /// <summary>The time window of a dashboard is one value, <c>SharedTimeWindow</c>, which pins the window on a panel that has a clock
+    /// and links the panel into the window. A builder that pinned the window on a panel itself left the panel out of the link (it moved
+    /// alone under a pan), and one that kept the end and the span as two fields of its own was a second copy of the window.</summary>
+    private static readonly OwnedRule DashboardTimeWindow = new(
+        "the time window of a dashboard is one value, SharedTimeWindow, which pins it on a panel and links the panel: no builder pins a window itself or keeps its end and span in fields of its own",
+        @"\.PinTimeWindow\(|\b(?:DateTime|TimeSpan)\??\s+_window\w*\s*[;=]",
+        "Src/MatPlotLibNet/Builders/SharedTimeWindow.cs") { Under = "Src/MatPlotLibNet/", Finds = [
+        "            ax.PinTimeWindow(end, _windowSpan);",
+        "    private DateTime? _windowEnd;",
+        "    private TimeSpan _windowSpan;"], Ignores = [
+        "        internal AxesBuilder PinTimeWindow(DateTime end, TimeSpan span)",
+        "    private SharedTimeWindow? _window;"] };
+
     /// <summary>The rules of the area, in the order the scan reads them.</summary>
-    internal static OwnedRule[] All { get; } = [PrimaryAxes, IndicatorTail, DefaultAxesForward, LayoutSpacing, BuildThenExport];
+    internal static OwnedRule[] All { get; } = [PrimaryAxes, IndicatorTail, DefaultAxesForward, LayoutSpacing, BuildThenExport, DashboardTimeWindow];
 }

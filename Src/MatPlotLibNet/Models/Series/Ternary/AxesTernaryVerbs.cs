@@ -22,7 +22,7 @@ public static class AxesTernaryVerbs
         /// <returns>The newly created <see cref="TernaryLineSeries"/> for further configuration.</returns>
         /// <exception cref="ArgumentException">The arrays differ in length, or a sample has a negative, infinite or missing part, or
         /// three zeros; the message names the row and the part.</exception>
-        public TernaryLineSeries TernaryPlot(double[] top, double[] left, double[] right)
+        public TernaryLineSeries TernaryPlot(double[] top, [Diagnostics.PairsWith(Partner = nameof(top))] double[] left, [Diagnostics.PairsWith(Partner = nameof(top))] double[] right)
         {
             TernarySeries.RefuseUnplaceable(top, left, right);
             return axes.AddSeries(new TernaryLineSeries(top, left, right));
@@ -47,7 +47,7 @@ public static class AxesTernaryVerbs
         /// <returns>The newly created <see cref="TernaryScatterSeries"/> for further configuration.</returns>
         /// <exception cref="ArgumentException">The arrays differ in length, or a sample has a negative, infinite or missing part, or
         /// three zeros; the message names the row and the part.</exception>
-        public TernaryScatterSeries TernaryScatter(double[] top, double[] left, double[] right)
+        public TernaryScatterSeries TernaryScatter(double[] top, [Diagnostics.PairsWith(Partner = nameof(top))] double[] left, [Diagnostics.PairsWith(Partner = nameof(top))] double[] right)
         {
             TernarySeries.RefuseUnplaceable(top, left, right);
             return axes.AddSeries(new TernaryScatterSeries(top, left, right));

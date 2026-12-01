@@ -127,6 +127,13 @@ public sealed class WaterfallSeries : ChartSeries, ICategoryLabeled, IEdgedPatch
     internal CategorySlot SlotOf(int index) => CategorySlot.Of(index).Bar(BarWidth, 0, BarAlignment.Center);
 
     /// <inheritdoc />
+    private protected override double[]? DrawnValues => Values;
+
+    /// <inheritdoc />
+    /// <remarks>False: an empty waterfall still ranges its slots and 0, under every theme.</remarks>
+    internal override bool HoldsNoData => false;
+
+    /// <inheritdoc />
     /// <remarks>Along X the slots of the steps, sticky at both ends, unless the axes carry limits, which win. Along Y the
     /// zero the first step and the totals stand on and every level a step reaches (each step's foot is the level before
     /// it), over what the Y axis can place: on a log axis, which has no place for zero, from the lowest level.</remarks>

@@ -44,7 +44,7 @@ internal static class Welch
     /// <exception cref="ArgumentNullException"><paramref name="x"/> or <paramref name="y"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">A signal is empty, the two differ in length, or the options do not fit them (see
     /// <see cref="Psd"/>).</exception>
-    internal static CrossSpectralDensity Csd(double[] x, double[] y, SpectralOptions options)
+    internal static CrossSpectralDensity Csd(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, SpectralOptions options)
     {
         Averages averages = Average(x, y, options);
         return new(averages.Frequencies, averages.Cross);
@@ -54,7 +54,7 @@ internal static class Welch
     /// between 0 and 1; all three are averaged over the same segments.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="x"/> or <paramref name="y"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">As for <see cref="Csd"/>.</exception>
-    internal static SpectralDensity Coherence(double[] x, double[] y, SpectralOptions options)
+    internal static SpectralDensity Coherence(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, SpectralOptions options)
     {
         Averages averages = Average(x, y, options);
         var coherence = new double[averages.Cross.Length];
@@ -66,7 +66,7 @@ internal static class Welch
 
     /// <summary>conj(X)·Y, |X|² and |Y|² averaged over the segments both signals hold whole, scaled, and placed one-sided or
     /// two-sided as the options say.</summary>
-    private static Averages Average(double[] x, double[] y, SpectralOptions options)
+    private static Averages Average(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, SpectralOptions options)
     {
         Refuse(x, y, options);
 
@@ -135,12 +135,12 @@ internal static class Welch
     }
 
     /// <summary>Refuses, by the parameter's name, signals and options no spectrum can be computed from.</summary>
-    private static void Refuse(double[] x, double[] y, SpectralOptions options)
+    private static void Refuse(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, SpectralOptions options)
     {
         ArgumentNullException.ThrowIfNull(x);
         ArgumentNullException.ThrowIfNull(y);
         x.ThrowIfEmpty("The signal holds no samples.");
-        y.Length.ThrowIfMisaligned(x.Length, nameof(y));
+        y.ThrowIfNotPairedWith(x);
 
         x.Length.ThrowIfFewerThan(options.SegmentLength, nameof(options), new("The signal", "sample", "a segment of SegmentLength", "set a shorter SegmentLength"));
         options.SegmentLength.ThrowIfFewerThan(options.Overlap + 1L, nameof(options), new("The segment", "sample", "an overlap of Overlap samples", "set a smaller Overlap"));

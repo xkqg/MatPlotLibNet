@@ -34,7 +34,8 @@ public static partial class GeoAxesExtensions
     }
 
     /// <summary>The features that have an area on <paramref name="projection"/>, each resized by a value so that together they
-    /// still meet at their borders (<see cref="GeoAxesExtensions.FlowCartogram"/>), their properties copied.</summary>
+    /// still meet at their borders (<see cref="GeoAxesExtensions.FlowCartogram"/>), each with the properties of the feature it was
+    /// made from (a map of them hands a caller copies, <see cref="GeoFeatureListExtensions"/>).</summary>
     /// <param name="projection">The map projection.</param>
     /// <param name="valueOf">The value of a feature; see <see cref="GeoAxesExtensions.FlowCartogram"/> for a value of zero or of none.</param>
     /// <returns>The features, their coordinates already projected (a series that draws them is raw-projected).</returns>
@@ -52,7 +53,7 @@ public static partial class GeoAxesExtensions
         }
 
         var resized = new FlowCartogram(regions, [.. kept.Select(valueOf)]).Equalized();
-        return [.. resized.Select((geometry, i) => new GeoFeature(geometry, new Dictionary<string, string>(kept[i].Properties)))];
+        return [.. resized.Select((geometry, i) => new GeoFeature(geometry, kept[i].Properties))];
     }
 
     /// <summary>The area and the centre of the region.</summary>

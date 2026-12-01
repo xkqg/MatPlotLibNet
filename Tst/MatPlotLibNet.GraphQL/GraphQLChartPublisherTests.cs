@@ -77,6 +77,32 @@ public class GraphQLChartPublisherTests
         await inner.Received(1).PublishSvgAsync("chart-svg-1", fig, Arg.Any<CancellationToken>());
     }
 
+    /// <summary>A subscriber that took one picture and then reads nothing more does not hold a publish up: the topic takes each
+    /// message without waiting for the subscriber, so every publish of a long run returns while the subscriber has read none of
+    /// them. A publish that waited on the subscriber would stop at the first message its buffer cannot take.</summary>
+    [Fact]
+    public async Task ASubscriberThatStopsReading_DoesNotHoldThePublish()
+    {
+        const int Publishes = 1000;
+        var (publisher, _, receiver) = BuildHarness();
+        var ct = TestContext.Current.CancellationToken;
+        var figure = Plt.Create().Plot([0.0, 1], [1.0, 2]).Build();
+        await using var stream = await receiver.SubscribeAsync<ChartEventMessage>("ChartSvg:unread", ct);
+        await using var reader = stream.ReadEventsAsync().GetAsyncEnumerator(ct);
+        var first = reader.MoveNextAsync().AsTask();
+        await publisher.PublishSvgAsync("unread", figure, ct);
+        Assert.True(await first.WaitAsync(TimeSpan.FromSeconds(5), ct), "the subscriber never took its first picture");
+
+        int returned = 0;
+        for (int i = 0; i < Publishes; i++)
+        {
+            await publisher.PublishSvgAsync("unread", figure, ct).WaitAsync(TimeSpan.FromSeconds(5), ct);
+            returned++;
+        }
+
+        Assert.Equal(Publishes, returned);
+    }
+
     /// <summary>Over the library's own publisher the decorator draws nothing: it sends its subscribers the SVG the hub was sent,
     /// so a figure is drawn once per publish, not once for the hub and again for GraphQL.</summary>
     [Fact]
@@ -146,12 +172,14 @@ public class GraphQLChartPublisherTests
     }
 
     /// <summary>A chart that ends is forgotten by the publisher the decorator wraps, so what that publisher keeps of the chart
-    /// is let go of when the registry unregisters it through the decorator.</summary>
+    /// is let go of when the registry unregisters it through the decorator: the same figure published again is sent whole, where
+    /// a viewer that still held it would be sent nothing.</summary>
     [Fact]
     public async Task AChartUnregisteredThroughTheDecorator_IsForgottenByTheInnerPublisher()
     {
         var hub = Substitute.For<Microsoft.AspNetCore.SignalR.IHubContext<ChartHub, IChartHubClient>>();
-        hub.Clients.Group("c").UpdateChartSvg("c", Arg.Any<string>()).Returns(Task.CompletedTask);
+        var viewer = Substitute.For<IChartHubClient>();
+        hub.Clients.Client("viewer").Returns(viewer);
         var subscriptions = new ChartSubscriptions();
         subscriptions.Subscribe("c", "viewer");
         var inner = new ChartPublisher(hub, new ChartSerializer(), new SvgTransform(new ChartRenderer()), subscriptions);
@@ -160,10 +188,10 @@ public class GraphQLChartPublisherTests
         var figure = Plt.Create().Plot([0.0, 1], [1.0, 2]).Build();
         registry.Register("c", figure);
         await publisher.PublishSvgAsync("c", figure, TestContext.Current.CancellationToken);
-        Assert.True(inner.Holds("c"));
 
         await registry.UnregisterAsync("c");
+        await publisher.PublishSvgAsync("c", figure, TestContext.Current.CancellationToken);
 
-        Assert.False(inner.Holds("c"));
+        await viewer.Received(2).UpdateChartSvg("c", Arg.Any<string>());
     }
 }

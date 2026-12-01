@@ -73,7 +73,7 @@ public sealed class SecondaryXAxisBuilder
     /// <returns>This builder, for chaining.</returns>
     /// <exception cref="ArgumentException">The top axis is linked (<see cref="Link"/>), which holds no series of its own, or
     /// <paramref name="x"/> and <paramref name="y"/> differ in length.</exception>
-    public SecondaryXAxisBuilder PlotXSecondary(double[] x, double[] y, Action<LineSeries>? configure = null)
+    public SecondaryXAxisBuilder PlotXSecondary(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<LineSeries>? configure = null)
     {
         _top.Seat(nameof(x), () => _axes.PlotXSecondary(x, y), configure);
         return this;
@@ -86,7 +86,7 @@ public sealed class SecondaryXAxisBuilder
     /// <returns>This builder, for chaining.</returns>
     /// <exception cref="ArgumentException">The top axis is linked (<see cref="Link"/>), which holds no series of its own, or
     /// <paramref name="x"/> and <paramref name="y"/> differ in length.</exception>
-    public SecondaryXAxisBuilder ScatterXSecondary(double[] x, double[] y, Action<ScatterSeries>? configure = null)
+    public SecondaryXAxisBuilder ScatterXSecondary(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<ScatterSeries>? configure = null)
     {
         _top.Seat(nameof(x), () => _axes.ScatterXSecondary(x, y), configure);
         return this;

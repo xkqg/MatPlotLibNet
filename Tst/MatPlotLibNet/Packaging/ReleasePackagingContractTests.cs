@@ -114,10 +114,55 @@ public class ReleasePackagingContractTests
                               .Replace("\\.", ".", StringComparison.Ordinal))
             .Where(name => name.Length > 0)];
 
+    /// <summary>The suites a coverage runner names, as repository paths with forward slashes (run.sh writes them so, run.ps1 with
+    /// backslashes).</summary>
+    private static string[] SuitesNamedBy(string runner) =>
+        [.. Regex.Matches(Read("tools", "coverage", runner), @"""(Tst[/\\][^""\s]+\.csproj)""")
+            .Select(m => m.Groups[1].Value.Replace('\\', '/'))];
+
     /// <summary>The suites the coverage runner actually executes.</summary>
-    private static string[] SuitesTheCoverageRunnerExecutes() =>
-        [.. Regex.Matches(Read("tools", "coverage", "run.sh"), @"""(Tst/\S+\.csproj)""")
-            .Select(m => m.Groups[1].Value)];
+    private static string[] SuitesTheCoverageRunnerExecutes() => SuitesNamedBy("run.sh");
+
+    /// <summary>The suite of a package, by the one name every package's suite has.</summary>
+    private static string SuiteOf(string package) => $"Tst/{package}/{package}.Tests.csproj";
+
+    /// <summary>The items of a project that pack an assembly into its package as a file of its own (<c>None</c> with <c>Pack</c>): an
+    /// assembly the package carries beside the one the build puts under lib/.</summary>
+    private static XElement[] PackedAssemblyItems(XDocument csproj) =>
+        [.. csproj.Descendants("None").Where(item => (string?)item.Attribute("Pack") == "true"
+            && ((string?)item.Attribute("Include") ?? string.Empty).EndsWith(".dll", StringComparison.OrdinalIgnoreCase))];
+
+    /// <summary>Every assembly a package carries: its own under lib/, and each assembly it packs as a file of its own (the analyzer the
+    /// core carries under analyzers/dotnet/cs). A runtime or a compiler loads each of them, so the gate has to see each of them. A
+    /// content-only package carries none.</summary>
+    private static CarriedAssembly[] AssembliesCarriedBy((string Path, XDocument Xml) package)
+    {
+        if (ContentOnly.ContainsKey(package.Path))
+        {
+            return [];
+        }
+
+        var csproj = package.Xml;
+        string id = csproj.Descendants("PackageId").First().Value.Trim();
+        return
+        [
+            new(id, id),
+            .. PackedAssemblyItems(csproj).Select(item => new CarriedAssembly(id,
+                Path.GetFileNameWithoutExtension(((string?)item.Attribute("Include") ?? string.Empty).Replace('\\', '/')))),
+        ];
+    }
+
+    [Fact]
+    public void TheTwoCoverageRunners_RunTheSameSuites()
+    {
+        // CI collects with run.sh and a Windows box with run.ps1, and the contracts of this file read run.sh alone: a suite added to one
+        // runner only is measured on one platform, and a class only that suite exercises passes the gate there and fails it on the other.
+        string[] sh = [.. SuitesNamedBy("run.sh").Order(StringComparer.Ordinal)];
+        string[] ps1 = [.. SuitesNamedBy("run.ps1").Order(StringComparer.Ordinal)];
+
+        Assert.NotEmpty(sh);
+        Assert.Equal(sh, ps1);
+    }
 
     [Fact]
     public void EveryPackageCiBuilds_IsBothMeasuredAndExercised()
@@ -127,25 +172,27 @@ public class ReleasePackagingContractTests
         // it, and some suite the coverage runner executes has to load it. Either one alone is a green that means
         // nothing — an allowlisted assembly no test process loads produces no rows, and a suite for an assembly
         // outside the allowlist produces none either. This file's own summary has claimed since it was written
-        // that it pins the two coverage runners; until now no test in the solution read either of them.
+        // that it pins the two coverage runners; until now no test in the solution read either of them. Every
+        // assembly a package carries is held, not only the one under lib/: an analyzer packed beside it is code the
+        // package ships as well.
         var recorded = AssembliesTheCollectorRecords();
         var exercised = SuitesTheCoverageRunnerExecutes();
         var built = CiFilterProjects();
 
         var unseen = LivePackages()
-            .Select(p => p.Xml.Descendants("PackageId").First().Value.Trim())
-            .Where(id => built.Contains($"Src/{id}/{id}.csproj", StringComparer.Ordinal))
-            .Select(id => (Id: id, Missing: string.Join(" and ", new[]
+            .Where(p => built.Contains(p.Path, StringComparer.Ordinal))
+            .SelectMany(AssembliesCarriedBy)
+            .Select(carried => (carried.Assembly, Missing: string.Join(" and ", new[]
             {
-                recorded.Contains(id, StringComparer.Ordinal) ? null : "no <ModulePath> in coverage.runsettings",
-                exercised.Contains($"Tst/{id}/{id}.Tests.csproj", StringComparer.Ordinal) ? null : "no suite in run.sh",
+                recorded.Contains(carried.Assembly, StringComparer.Ordinal) ? null : "no <ModulePath> in coverage.runsettings",
+                exercised.Contains(SuiteOf(carried.Package), StringComparer.Ordinal) ? null : "no suite in run.sh",
             }.Where(reason => reason is not null))))
             .Where(p => p.Missing.Length > 0)
             .ToArray();
 
         Assert.True(unseen.Length == 0,
-            "CI builds these packages and the coverage gate never sees a class of them: "
-            + string.Join(", ", unseen.Select(p => $"{p.Id} ({p.Missing})")));
+            "CI builds the packages that carry these assemblies and the coverage gate never sees a class of them: "
+            + string.Join(", ", unseen.Select(p => $"{p.Assembly} ({p.Missing})")));
     }
 
     [Fact]
@@ -157,19 +204,21 @@ public class ReleasePackagingContractTests
         // the allowlist, ran its suite and was invisible to the gate. A suite must either reference the package
         // project (the package assembly is then the module) or, where the package cannot be referenced from a plain
         // net10.0 suite (MAUI, whose target frameworks are platform ones), the linked suite's own assembly has to be
-        // on the allowlist.
+        // on the allowlist. An assembly a package carries beside its own (the core's analyzer) is loaded by the
+        // package's suite in the same way.
         var recorded = AssembliesTheCollectorRecords();
 
         var unseen = new List<string>();
-        foreach (var id in LivePackages().Select(p => p.Xml.Descendants("PackageId").First().Value.Trim())
-                     .Where(id => recorded.Contains(id, StringComparer.Ordinal)))
+        foreach (var carried in LivePackages().SelectMany(AssembliesCarriedBy)
+                     .Where(carried => recorded.Contains(carried.Assembly, StringComparer.Ordinal)))
         {
-            string suitePath = Path.Combine(Root, "Tst", id, $"{id}.Tests.csproj");
+            string suitePath = Path.Combine(Root, SuiteOf(carried.Package));
             if (!File.Exists(suitePath))
             {
                 continue;
             }
 
+            string id = carried.Assembly;
             var suite = XDocument.Load(suitePath);
             var referenced = suite.Descendants("ProjectReference")
                 .Select(r => (r.Attribute("Include")?.Value ?? string.Empty).Replace('\\', '/'))
@@ -178,17 +227,98 @@ public class ReleasePackagingContractTests
                 .Select(c => (c.Attribute("Include")?.Value ?? string.Empty).Replace('\\', '/'))
                 .Any(c => c.Contains($"Src/{id}/", StringComparison.Ordinal));
 
-            if (!referenced && !(linked && recorded.Contains($"{id}.Tests", StringComparer.Ordinal)))
+            if (!referenced && !(linked && recorded.Contains($"{carried.Package}.Tests", StringComparer.Ordinal)))
             {
                 unseen.Add(linked
-                    ? $"{id} (its suite links the sources into {id}.Tests.dll, which the runsettings does not record)"
-                    : $"{id} (its suite neither references nor links the package)");
+                    ? $"{id} (its suite links the sources into {carried.Package}.Tests.dll, which the runsettings does not record)"
+                    : $"{id} (the suite of {carried.Package} neither references nor links it)");
             }
         }
 
         Assert.True(unseen.Count == 0,
-            "These packages are on the coverage allowlist and their suites never load them, so no class of them is measured: "
+            "These assemblies are on the coverage allowlist and their suites never load them, so no class of them is measured: "
             + string.Join(", ", unseen));
+    }
+
+    /// <summary>A package left out of the coverage gate and the API site because it carries no assembly has to carry none: its project
+    /// packs no build output and no assembly as a file, and a package that packs no build output is a row of the list, so neither side can
+    /// drift without the other.</summary>
+    [Fact]
+    public void AContentOnlyPackage_CarriesNoAssembly_AndEveryPackageThatCarriesNoneIsContentOnly()
+    {
+        var packable = PackableProjects();
+        static bool PacksNoBuildOutput(XDocument csproj) => csproj.Descendants("IncludeBuildOutput").Any(n => n.Value.Trim() == "false");
+
+        string[] unknown = [.. ContentOnly.Keys.Except(packable.Select(p => p.Path), StringComparer.Ordinal)];
+        string[] carrying = [.. packable.Where(p => ContentOnly.ContainsKey(p.Path) && (!PacksNoBuildOutput(p.Xml) || PackedAssemblyItems(p.Xml).Length > 0))
+            .Select(p => p.Path)];
+        string[] unlisted = [.. packable.Where(p => PacksNoBuildOutput(p.Xml) && !ContentOnly.ContainsKey(p.Path)).Select(p => p.Path)];
+
+        Assert.True(unknown.Length == 0, "ReleaseFiles.ContentOnly names projects that pack no package: " + string.Join(", ", unknown));
+        Assert.True(carrying.Length == 0, "These packages are listed as content only and carry an assembly: " + string.Join(", ", carrying));
+        Assert.True(unlisted.Length == 0, "These packages pack no build output and are not in ReleaseFiles.ContentOnly: " + string.Join(", ", unlisted));
+    }
+
+    // ---- the analyzer travels inside the core package ------------------------------------------------------------
+
+    private const string AnalyzerProject = "Src/MatPlotLibNet.Analyzers/MatPlotLibNet.Analyzers.csproj";
+
+    /// <summary>A compiler loads the analyzers a package carries under <c>analyzers/dotnet/cs</c>, so a project that references
+    /// MatPlotLibNet gets the analyzer's rules without a second package. The core takes the analyzer's project for the order of the build
+    /// only: the analyzer is no reference of the core's code, no dependency of its package and nothing a project that references the
+    /// core receives; and the file it packs is the build for the framework the analyzer targets, the one every compiler host loads.</summary>
+    [Fact]
+    public void TheCorePackage_CarriesTheAnalyzerUnderAnalyzersDotnetCs_AndDependsOnNothingOfIt()
+    {
+        var core = Read("Src", "MatPlotLibNet", "MatPlotLibNet.csproj").Xml();
+        var analyzer = Read(AnalyzerProject.Split('/')).Xml();
+        string framework = analyzer.Descendants("TargetFramework").Single().Value.Trim();
+
+        var packed = Assert.Single(PackedAssemblyItems(core));
+        string include = ((string?)packed.Attribute("Include") ?? string.Empty).Replace('\\', '/');
+        Assert.Equal("MatPlotLibNet.Analyzers.dll", Path.GetFileName(include));
+        Assert.Equal("analyzers/dotnet/cs", (string?)packed.Attribute("PackagePath"));
+        Assert.Equal("netstandard2.0", framework);
+        Assert.Contains($"/{framework}/", include, StringComparison.Ordinal);
+
+        var reference = Assert.Single(core.Descendants("ProjectReference"), r => ((string?)r.Attribute("Include") ?? string.Empty)
+            .Replace('\\', '/').EndsWith(AnalyzerProject["Src/".Length..], StringComparison.Ordinal));
+        Assert.Equal("false", (string?)reference.Attribute("ReferenceOutputAssembly"));
+        Assert.Equal("all", (string?)reference.Attribute("PrivateAssets"), ignoreCase: true);
+
+        Assert.Equal("false", analyzer.Descendants("IsPackable").Single().Value.Trim());
+        Assert.Empty(analyzer.Descendants("PackageId"));
+    }
+
+    /// <summary>A compiler host keeps an analyzer it loaded by its assembly identity, so an analyzer that carried one version from release
+    /// to release could be served from that cache after an update: the analyzer carries the version of the package that carries it, read
+    /// from the one place the core's version is written, and moves with it.</summary>
+    [Fact]
+    public void TheAnalyzer_CarriesTheVersionOfTheCorePackage()
+    {
+        var core = typeof(Plt).Assembly;
+        var analyzer = System.Reflection.Assembly.Load("MatPlotLibNet.Analyzers");
+
+        Assert.Equal(core.GetName().Version, analyzer.GetName().Version);
+        Assert.Equal(FileVersionOf(core), FileVersionOf(analyzer));
+        Assert.DoesNotMatch(@"<(?:Version|AssemblyVersion|FileVersion)>\s*\d", Read(AnalyzerProject.Split('/')));
+
+        static string? FileVersionOf(System.Reflection.Assembly assembly) =>
+            assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyFileVersionAttribute), false)
+                .OfType<System.Reflection.AssemblyFileVersionAttribute>().SingleOrDefault()?.Version;
+    }
+
+    /// <summary>The analyzer says what the library says, in the same words and under the same ids, so it compiles the core's one
+    /// catalogue of reasons by link; a copy in its own folder would be a second owner of every text.</summary>
+    [Fact]
+    public void TheAnalyzer_CompilesTheCoresCatalogueOfReasons_ByLink()
+    {
+        string[] compiled = [.. Read(AnalyzerProject.Split('/')).Xml().Descendants("Compile")
+            .Select(item => ((string?)item.Attribute("Include") ?? string.Empty).Replace('\\', '/'))];
+
+        Assert.Contains("../MatPlotLibNet/Diagnostics/ChartReasons.cs", compiled);
+        Assert.True(File.Exists(Path.Combine(Root, "Src", "MatPlotLibNet", "Diagnostics", "ChartReasons.cs")));
+        Assert.Empty(RepositoryTree.Files("Src/MatPlotLibNet.Analyzers", "ChartReasons.cs"));
     }
 
     [Fact]
@@ -231,7 +361,7 @@ public class ReleasePackagingContractTests
     public void EveryPackableProject_ShipsAnIcon()
     {
         // Without one, every NuGet search row and every row of the Visual Studio package manager shows a
-        // placeholder — the first thing a developer sees about all fourteen packages. One image in the shared
+        // placeholder — the first thing a developer sees about every package. One image in the shared
         // build file covers them at once; this pins that it is declared and that no project blanks it out.
         var shared = XDocument.Load(Path.Combine(Root, "Directory.Build.props"));
         string icon = shared.Descendants("PackageIcon").Single().Value.Trim();
@@ -325,7 +455,7 @@ public class ReleasePackagingContractTests
     public void EveryPackableProject_ShipsReleaseNotes()
     {
         // A package page with an empty Release Notes box tells a reader nothing about what they are upgrading
-        // into. Fourteen hand-kept copies of the same sentence would drift the moment one of them is forgotten,
+        // into. A hand-kept copy of the same sentence in every package would drift the moment one of them is forgotten,
         // so the text lives in one shared build file and every project inherits it; this pins that it is there
         // and that no project quietly blanks it out.
         Assert.False(string.IsNullOrWhiteSpace(ReleaseNotesTemplate()));
@@ -485,6 +615,31 @@ public class ReleasePackagingContractTests
         }
     }
 
+    /// <summary>The MCP registry is told of a release by the publish that made it: a run by hand was a step to forget, and the
+    /// registry resolves the package on nuget.org, so the call waits for every push and then waits, with a deadline, until nuget.org
+    /// lists the version.</summary>
+    [Fact]
+    public void ThePublish_ListsTheMcpServer_AfterEveryPush_AndTheListingWaitsForNuGetWithADeadline()
+    {
+        const string registry = "publish-mcp-registry.yml";
+        var pushing = JobsOf("publish.yml").Where(job => job.Text.Contains("dotnet nuget push", StringComparison.Ordinal))
+            .Select(job => job.Name["publish.yml:".Length..]).ToArray();
+        var caller = JobsOf("publish.yml").SingleOrDefault(job => job.Text.Contains("uses: ./.github/workflows/" + registry, StringComparison.Ordinal));
+
+        Assert.True(caller != default, $"publish.yml has no job that calls {registry}.");
+        var needs = Regex.Match(caller.Text, @"needs:\s*\[([^\]]*)\]").Groups[1].Value.Split(',').Select(need => need.Trim()).ToArray();
+        Assert.Equal(pushing.Order(StringComparer.Ordinal), needs.Order(StringComparer.Ordinal));
+        Assert.Contains("version: ${{ needs.", caller.Text, StringComparison.Ordinal);
+
+        var listing = Read(".github", "workflows", registry);
+        Assert.Contains("workflow_call:", listing, StringComparison.Ordinal);
+        Assert.Contains("workflow_dispatch:", listing, StringComparison.Ordinal);
+        Assert.Matches(new Regex(@"timeout-minutes:\s*\d+"), listing);
+        Assert.Matches(new Regex(@"for attempt in \$\(seq 1 \d+\)"), listing);
+        Assert.DoesNotContain("manual on purpose", listing, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("manual on purpose", Read("tools", "README.md"), StringComparison.OrdinalIgnoreCase);
+    }
+
     [Theory]
     [InlineData("ci.yml")]
     [InlineData("publish.yml")]
@@ -527,6 +682,9 @@ public class ReleasePackagingContractTests
     private const string WpfSuite = "Tst/MatPlotLibNet.Wpf/MatPlotLibNet.Wpf.Tests.csproj";
 
     private const string UnoSuite = "Tst/MatPlotLibNet.Uno/MatPlotLibNet.Uno.Tests.csproj";
+
+    /// <summary>The suite that makes a project of each template: on Linux it sets the WPF template aside, so the Windows job runs it again with all four.</summary>
+    private const string TemplatesSuite = "Tst/MatPlotLibNet.Templates/MatPlotLibNet.Templates.Tests.csproj";
 
     /// <summary>Every TypeScript binding in <c>Src/matplotlibnet-*</c> is a workspace of <c>Src/package.json</c>, and one job of
     /// <c>ci.yml</c> installs that workspace from its lock file, builds it and runs its tests. Measured: the bindings named the client
@@ -574,7 +732,7 @@ public class ReleasePackagingContractTests
             Assert.True(built > workloads, $"{job.Name} builds {project} before it installs the workloads.");
         }
 
-        foreach (string suite in new[] { MauiSuite, WpfSuite, UnoSuite })
+        foreach (string suite in new[] { MauiSuite, WpfSuite, UnoSuite, TemplatesSuite })
         {
             Assert.True(
                 job.Text.Contains("dotnet run --project " + suite, StringComparison.Ordinal),
@@ -685,6 +843,11 @@ public class ReleasePackagingContractTests
 /// <param name="Workflow">The workflow's file name.</param>
 /// <param name="Suite">The suite's project path.</param>
 internal readonly record struct WorkflowSuite(string Workflow, string Suite);
+
+/// <summary>One assembly a package carries.</summary>
+/// <param name="Package">The id of the package that carries it.</param>
+/// <param name="Assembly">The assembly's name.</param>
+internal readonly record struct CarriedAssembly(string Package, string Assembly);
 
 /// <summary>One job of a workflow.</summary>
 /// <param name="Name">The workflow's file name and the job's name, as <c>ci.yml:build-and-test</c>.</param>

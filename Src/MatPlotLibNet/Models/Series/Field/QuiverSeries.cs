@@ -126,6 +126,9 @@ public sealed class QuiverSeries : ChartSeries, IHasColor, IThemedRange, ISeries
     }
 
     /// <inheritdoc />
+    private protected override bool? HoldsData => XData.Length > 0;
+
+    /// <inheritdoc />
     /// <remarks>Tails and heads, as an arrow <see cref="Scale"/> data units long reaches. An axes that draws the arrows autoscaled
     /// ranges over the tails alone.</remarks>
     public override DataRangeContribution ComputeDataRange(IAxesContext context)

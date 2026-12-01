@@ -1,4 +1,4 @@
-# MatPlotLibNet Core -- Architecture (v1.31.1)
+# MatPlotLibNet Core -- Architecture (v1.32.0)
 
 What the library is made of today and why it is shaped that way. Read it in this order: the packages, how a figure is
 drawn, where each file of the core library sits, which class owns each shared rule, where a chart verb lives, the design
@@ -8,6 +8,18 @@ patterns, the few places that are shared by the whole process, what is left out 
 
 ```
 MatPlotLibNet (Core)                      net10.0 + net8.0
+    |   + MatPlotLibNet.Analyzers           netstandard2.0, Microsoft.CodeAnalysis.CSharp 4.8.0 (the .NET 8 SDK's compiler, so
+    |                                       that SDK loads it). No package of its own: the core packs it under
+    |                                       analyzers/dotnet/cs and references its project for the build order only (no
+    |                                       reference to its assembly, no dependency). An analyzer cannot reference a net8.0
+    |                                       assembly, so it compiles Diagnostics/ChartReasons.cs, SaveFormats.cs,
+    |                                       PairsWithAttribute.cs and FormatFromExtensionAttribute.cs by link: the four source files
+    |                                       a second project of Src compiles, and the reason they keep to netstandard2.0. Its
+    |                                       version is read from the core's project file. Rules: one sealed DiagnosticAnalyzer leaf
+    |                                       each (PairedArraysAnalyzer, MPL0028; SaveFormatAnalyzer, MPL0021 and MPL0022 from the
+    |                                       rows of SaveFormats, an extension no row holds not judged), id and words read from
+    |                                       the catalogue, help linked to the cookbook's page of diagnostics, tracked in
+    |                                       AnalyzerReleases.Shipped.md / Unshipped.md. Tested in the core suite, which references it
     |
     +-- MatPlotLibNet.Skia                SkiaSharp (PNG + PDF export)
     |       |
@@ -45,6 +57,11 @@ MatPlotLibNet (Core)                      net10.0 + net8.0
     |
     +-- MatPlotLibNet.Maui                Microsoft.Maui.Controls
     |
+    +-- MatPlotLibNet.Templates           no assembly: the projects `dotnet new` writes out (content/, one folder a template:
+    |                                       mpl-console, mpl-wpf, mpl-blazor, mpl-blazor-live), each naming the packages of its own
+    |                                       release. No walk of the repository reads content/ as source; TemplateContentContractTests
+    |                                       reads it and Tst/MatPlotLibNet.Templates makes a project of each from the packages a build packed
+    |
     +-- @matplotlibnet/client (npm)       @microsoft/signalr; the hub client, the SVG mount and the document in parts
     |                                       the three framework packages below share
     |
@@ -59,13 +76,13 @@ MatPlotLibNet (Core)                      net10.0 + net8.0
 
 ```
 Directory.Build.props — imported BEFORE every project: authorship, the repository URL, deterministic builds, Source
-    Link, EnableWindowsTargeting for non-Windows hosts, and the package icon all fifteen packages carry
+    Link, EnableWindowsTargeting for non-Windows hosts, and the package icon all 15 packages carry
 icon.png — the 128x128 package icon, at the repository root so the props file can pack it into every package. Drawn BY
     the library (sample 43 of the console sample generator), so the mark cannot drift from what the library produces.
     ReleasePackagingContractTests checks the format, the size and the 1 MB ceiling nuget.org enforces at push time
 Directory.Build.targets — imported AFTER every project, so the version is already known. Holds the one release-notes
-    sentence all fifteen packages carry, with the version and the changelog anchor built from that version (fifteen
-    hand-kept copies would drift), and the exact dependency of a package that reads internals: a package that sets
+    sentence all 15 packages carry, with the version and the changelog anchor built from that version (a hand-kept
+    copy in each would drift), and the exact dependency of a package that reads internals: a package that sets
     DependsOnInternals (Skia, AspNetCore, Geo, Maui, Wpf, Avalonia, Uno, GraphQL; each reads internals of a package it
     references through InternalsVisibleTo) depends on every package it references at exactly its own version, [x.y.z],
     not at the floor NuGet writes for a project reference, so a newer build cannot move an internal member under it.
@@ -235,14 +252,23 @@ What an older reader does with a newer file:
 ```
 Server: IChartPublisher.PublishSvgAsync(chartId, figure)
     |
-ChartPublisher         renders the document in its parts (SvgTransform.RenderDocument) and keeps per chart the one it
-    |                  last sent and who holds it (with the hub's ChartSubscriptions, as the container makes it):
-    |                  a viewer subscribed with Subscribe gets the plain document (GroupExcept the ones that patch),
-    |                  a viewer subscribed with SubscribeToParts the whole wrapped document once, then UpdateChartParts
-    |                  with only what changed (ChartSvgParts: root tag, background, overlay, changed subplots); a new
-    |                  title, other scripts or another number of subplots resend the whole; nothing changed: nothing sent,
-    |                  except to a viewer that joined since; what it keeps for a chart is let go of (internal
-    |                  IKeepingChartPublisher.ForgetAsync) when the chart is unregistered and when its last viewer leaves
+ChartPublisher         renders the document in its parts (SvgTransform.RenderDocument) once per publish, as one
+    |                  ChartPicture (numbered by ChangeClock), and hands it to every viewer the hub's ChartSubscriptions
+    |                  records (as the container makes it), then returns: it waits on no viewer
+    |
+ViewerSendSlot         one per viewer (a join of ChartSubscriptions): everything the viewer is sent goes through it, one
+    |                  send at a time, so a viewer whose network stopped holds up nobody. It owns the viewer's pair of the
+    |                  picture it holds and the newest one waiting: the picture is newest-wins (a later number replaces the
+    |                  one waiting); who moved the view (ChartPublisher), the viewer's tooltip (CallerPublisher) and each
+    |                  other pointer (ChartHub.OnCursor) are newest-of-key; a viewer who left (ChartHub) is never dropped;
+    |                  the waiting picture goes before the waiting messages. ChartPicture writes what a viewer is sent from
+    |                  the pair: a viewer subscribed with Subscribe the plain document, one subscribed with SubscribeToParts
+    |                  the whole wrapped document once, then UpdateChartParts with only what changed (ChartSvgParts: root
+    |                  tag, background, overlay, changed subplots), each piece written once per picture (the parts once per
+    |                  picture held); a new title, other scripts or another number of subplots resend the whole; nothing
+    |                  changed: nothing sent; a send that threw leaves it holding nothing, so the next one is whole. What it
+    |                  holds goes with the viewer, and is let go of (internal IKeepingChartPublisher.ForgetAsync) when the
+    |                  chart is unregistered; a chart nobody is recorded as viewing is sent to its group, as before
     |
 GraphQLChartPublisher  decorates the publisher: it sends its subscribers the plain SVG the library's ChartPublisher hands
     |                  back from the document it just published (internal IKeepingChartPublisher.PublishSvgAndHandOnAsync), so a
@@ -253,7 +279,8 @@ GraphQLChartPublisher  decorates the publisher: it sends its subscribers the pla
 FigureRegistry         one session per chart id, still (ChartSession) or streaming (StreamingChartSession), both an
     |                  internal IRegisteredChart; registering under a taken id replaces it, UnregisterAsync ends either
     |
-ChartHub               routes to SignalR group by chartId; SubscribeToParts records a viewer that patches
+ChartHub               routes to SignalR group by chartId; SubscribeToParts records a viewer that patches; a cursor and a
+    |                  viewer who left go to each other viewer's ViewerSendSlot, so a call returns without waiting on one
     |
     +-- Blazor client:   ChartSubscriptionClient (C#, implements IChartSubscriptionClient); keeps the last whole
     |                    document per chart (SvgPartsDocument), puts each part in place, hands on the plain SVG;
@@ -332,7 +359,10 @@ MatPlotLibNet/
     SpectralOptionExtensions.cs — internal: AsSampleRate, AsPadTo, AsCenterFrequency and AsSides
     CorrelationOptions.cs — readonly record struct (QQReference shape, default = matplotlib's acorr/xcorr defaults): MaxLags 10
     ThemeBuilder.cs — custom themes: Theme.CreateFrom().WithFont().WithName().WithAlarmPalette().Build()
-    OpsDashboardBuilder.cs — Plt.OpsDashboard(): tiles + timelines + topology panels + trend panel on ONE pinned time window
+    OpsDashboardBuilder.cs — Plt.OpsDashboard(): tiles + timelines + topology panels + trend panel on ONE time window, pinned on and linking every panel that has a clock
+    SharedTimeWindow.cs — internal readonly record struct (End, Span): the one time window of a dashboard (ops, small multiples); PinOn pins it on a panel and links the panel along X, so a pan or a zoom of one panel moves them all
+    FinanceDashboardBuilder.cs — Plt.FinanceDashboard(bars): candles + volume + one pane per indicator on ONE bar axis; keeps the caller's steps, lays out nothing
+    FinancialDashboardFigure.cs — internal: the one layout of a finance dashboard (price, volume, N panes sharing the price panel's X axis), built by the template and the builder
   Extensions/
     EnumMemberExtensions.cs — internal: ThrowIfNotDefined(name, sentence) and NotAMember(name, sentence) on any enum
     FigureExtensions.cs — Save(), Transform(), ToSvg(), ToJson(), RegisterTransform() — the output methods
@@ -365,7 +395,7 @@ MatPlotLibNet/
     YAxisStack.cs — the Y axes of ONE side, in stack order, 0 nearest the plot
     YAxisSlot.cs — sealed class (Axis, Side, Location, Series, AddSeries): one stacked axis and the series plotted against it
     SpineEdgeExtensions.cs — internal: the SpineEdge enum and the one edit of spines by edge: On(edge), WithEdge(edge, change), Hiding(edges) (one copy)
-    AxesLastSeriesExtensions.cs — internal: LastSeriesOf<T>() (the series of a kind added last) and LastSeriesIs<T>()
+    AxesLastSeriesExtensions.cs — internal: LastSeriesOf<T>() (the series of a kind added last) and LastSeriesIs<T>(); with a verb's name, one that finds none says MPL0024
     Annotation.cs — text annotation: Text, X, Y, ArrowTargetX / ArrowTargetY, Font (null = the theme's data text font), Alignment
     ReferenceLine.cs — horizontal/vertical reference line (AxHLine, AxVLine)
     SpanRegion.cs — shaded horizontal/vertical region (AxHSpan, AxVSpan)
@@ -510,7 +540,7 @@ Each kind of series is one file named after it; its settings are in the API refe
     ChartRenderer.cs — figure-level orchestrator
     IDataPlacement.cs — internal interface: where a point of an axes' data stands, PlaceUnclipped
     PatchDrawing.cs — internal readonly struct: the one drawing of an axes' patches, whatever its coordinate system
-    FigureRanges.cs — internal: the data range of each subplot for one draw, worked out the first time the draw asks
+    FigureRanges.cs — internal: the data range (and the 3-D cube, CubeOf) of each subplot for one draw, worked out the first time the draw asks
     Frames/ — what a draw is drawn ONTO
       FrameTarget.cs — abstract: the surface (Overlay) and DrawAxes(AxesDrawRequest)
       KeepingFrameTarget.cs — abstract KeepingFrameTarget<TLayer>: the reuse rule ONCE
@@ -633,7 +663,8 @@ Each kind of series is one file named after it; its settings are in the API refe
     AxisAutoscale.cs — internal readonly struct over an Axis and its rule: what an axis does with the range its data reach
     SymlogTransform.cs — public: matplotlib's SymmetricalLogTransform and its inverse, the linear part stretched by linscale /
     AxesTickSourceExtensions.cs — TickSource (Locator, Formatter, NamesCategories) + PrimaryTickSource(isX, theme)
-    AxesRange.cs — internal readonly record struct (Range, PatchesMayReachPastPlot)
+    AxesRange.cs — internal readonly record struct (Range, PatchesMayReachPastPlot) + PlacingNoValue
+    CubeRange.cs — internal readonly record struct (Box) + PlacingNoValue: the 3-D twin of AxesRange
     AxesAsk.cs — internal readonly record struct (Tight, RowsDown, Aspect, MarginRaise) and the internal IAsksOfAxes
     AutoscaleAskExtensions.cs — whether something asks for the axes to be scaled under the matplotlib themes: a series
     AxesRangeExtensions.cs — the automatic range of an axes: SnapshotContributions evaluates every series' ComputeDataRange once
@@ -858,6 +889,7 @@ Each kind of series is one file named after it; its settings are in the API refe
     TransformResult.cs — fluent record: ToStream(), ToFile() (through FileReplaceExtensions), ToBytes()
     IAnimationTransform.cs — the animation contract, Transform(frames, interval, loop, stream)
     StepThroughSvgTransform.cs — an IAnimationTransform: an animation as one SVG that steps through its frames
+    RefusingTransform.cs — internal: stands for a format of SaveFormats with no exporter registered; looks for its writer package once by its assembly name (LoadReferenced: Assembly.Load + its module initializer run) and saves through what it registered, else refuses with the format's reason
   Animation/
     IAnimation<TState>.cs — interface: typed animation state pipeline
     AnimationController<TState>.cs — controller: runs animation loop with ConfigureAwait(false)
@@ -871,8 +903,9 @@ Each kind of series is one file named after it; its settings are in the API refe
   Indicators/ — stacked base classes
     IIndicator.cs — interface: Apply(Axes)
     IndicatorLook.cs, IchimokuColors.cs — internal: the colours an indicator chooses for a part its caller gave none, one look
-    IndicatorSpec.cs — internal readonly record struct (Label, Lines, FirstValueIndex, Warmup)
-    Indicator.cs — abstract base: Color, Label, LineWidth, LineStyle, Offset
+    IndicatorSpec.cs — internal readonly record struct (Label, Lines, FirstValueIndex, Warmup, Says)
+    Indicator.cs — abstract base: Color, Label, LineWidth, LineStyle, Offset; internal Shortfall (a BarShortfall when given too few bars)
+    BarShortfall.cs — internal readonly record struct (Given, Needed)
     IndicatorLevels.cs — public sealed: the two guide lines an oscillator draws beside its signal
     Indicator<TResult>.cs — generic: typed Compute() with IIndicatorResult constraint
     PaneRange.cs — internal readonly record struct (Min, Max, a side null to leave it to the data; Percent, Unit, Signed)
@@ -943,6 +976,7 @@ Each kind of series is one file named after it; its settings are in the API refe
     FigureInteractionEvent.cs — the abstract event with ApplyTo(figure)
     FigureNotificationEvent.cs — the events that ask a question rather than change anything: ApplyTo is a sealed no-op
     SignalREventSink.cs — the sink that publishes events to a hub instead of applying them
+    ChartHubRoute.cs — internal: the path the chart hub is mapped at when a program names none ("/charts-hub"); MapChartHub maps it there and the Blazor live chart and the Interactive page connect to it there, so no page looks for a hub where the server did not put it; the npm bindings spell the same path, held to this one by a test
     InteractionToolbar.cs — which drawing tool is active; ToolbarButton
     ViewHistoryManager.cs — back/forward over axis limits
     PanEvent.cs / AxisRangeEvent.cs — apply to the target axes AND every axes linked to it by ShareX
@@ -1066,7 +1100,13 @@ needs no knowledge of the container.
     SeriesRegistry.cs — NamedTable<string, Func<Axes, SeriesDto
     SeriesRead.cs — internal readonly record struct (Series, Why): what a reader made of a DTO, or why it made none
   Diagnostics/
-    ChartDiagnostics.cs — process-wide diagnostic event bus — static event Emitted + Emit(ChartDiagnostic)
+    ChartDiagnostics.cs — process-wide diagnostic event bus — static event Emitted + Emit(ChartDiagnostic); ChartDiagnostic.Id names the reason
+    ChartReasons.cs — the catalogue of what the library says: internal ChartReason entries (Id, Source, composite Format), the address of the docs page of diagnostics (Page); netstandard2.0-clean
+    SaveFormats.cs — the one table of the formats Save knows (SaveFormat rows: extension, writer package, refusal; IsWritten(writerIsThere), the one rule the save asks with "can be loaded" and the analyzer with "is referenced"; RefusalValues(); ExtensionOf(path), Row(extension), Written()); netstandard2.0-clean, compiled into the analyzer, whose SaveFormatAnalyzer reads the same rows
+    SaveFormats.Unknown.cs — the core's part of the table, which the analyzer does not compile: Of(extension), a row or a format refused as unknown (MPL0026), what only the save reads
+    ChartReasonExtensions.cs — a reason where it is said: Diagnostic(args) carries its id (DiagnosticBy(source, args) for a reason several parts say), Refusal(args) an InvalidOperationException with the id in HelpLink
+    PairsWithAttribute.cs — internal marker on a parameter that pairs value by value with another it names ([PairsWith(Partner = nameof(x))]), on every method or constructor that holds the two to ThrowIfNotPairedWith, itself or through the one it hands both to (PairsWithAttributeTests holds "exactly when"): what the analyzer's MPL0028 reads
+    FormatFromExtensionAttribute.cs — internal marker on the path a save reads the format from ([FormatFromExtension] string path: Figure.Save, FigureBuilder.Save, MosaicFigureBuilder.Save), exactly where the body reads SaveFormats.ExtensionOf(path) or hands the path to a marked parameter (FormatFromExtensionAttributeTests holds it): what the analyzer's MPL0021 / MPL0022 read
 ```
 
 ### Styling
@@ -1184,7 +1224,7 @@ type to 20 methods of its own, a type over it named with the reason it holds the
 | which renderer a series has | `SvgSeriesRenderer` (`Dispatch`) | drawing and collect mode (`AddMarks`) |
 | what a save setting means for a format | `SaveOptionsExtensions` (`DpiFor`, `TitleOrNull`, `AuthorOrNull`) | every export |
 | the line end of every text the library writes (a line feed on every operating system), and what a reader breaks a text's lines at | `LineEndExtensions` (`LineEnd`, `AppendLineLf`, `LineBreaks`) | `SvgRenderContext`, `SvgGradientRegistry`, `SvgHatchRegistry`, `SvgTransform` |
-| which exporter a file extension gets | the transform registry of `FigureExtensions`, the extension strings in `ExportExtension` | `Save`; MatPlotLibNet.Skia replaces the refusal for .png and .pdf |
+| which exporter a file extension gets, and why a save is refused | the table `SaveFormats` beside the catalogue (extension, writer package, reason; the extension strings), the transform registry of `FigureExtensions` seeded from it, `RefusingTransform` for each row with a reason (it loads the row's writer by its name, once) | `Save`; MatPlotLibNet.Skia (loaded by the save when the program references it) replaces the refusal for .png and .pdf; the MCP server's format names; the analyzer's format rule |
 | how an image is scaled to its plot where its author names no interpolation | `ImageLook.Interpolation` → `ImageLook.InterpolationOver(given)`, `ImageFootprint` | `ImageSeriesRenderer` |
 | whether a smoothed image is interpolated in its values or in its colours | `ImageLook.ColoursStageWhenSmall` → `ImageLook.InterpolatesColours(footprint, engine)` | `ImageSeriesRenderer` |
 | the aspect a plot is drawn at: the one given (`SetAspect`; `SetAspectAuto` gives 0, which fills the cell) | `AxesRangeExtensions.AspectUnder` over `AxesRangeExtensions.AskUnder` (`IAsksOfAxes`, `AxesAsk`) | `PlotAspectExtensions.FittedTo` (every layout), `SvgTransform` (`data-aspect-lock`) |
@@ -1257,7 +1297,8 @@ type to 20 methods of its own, a type over it named with the reason it holds the
 | a reversed axis: the range runs high to low, the ticks are the ticks of its interval, each drawn where its value is | `Range1D` (`Interval`, `OrientedLike`), `AxisAutoscale.Oriented` | every axis |
 | what an axis does with the range its data reach: put on its scale | `AxisAutoscale` with `ScaleRule.Limited` | the primary axes, a Y slot, the top X axis, the 3-D cube, a polar radius |
 | how what series report folds into the range an axis draws, and what an empty range | `Range1D` (`Merge`, `Normalized`: the library's own themes), `AxisAutoscale` | the primary axes, a Y slot past the primary, the top X axis, the 3-D axes |
-| what a series that holds no data adds to its range and whether it still asks for its axes to be scaled | `ChartSeries` (`HoldsNoData`, `AsksWhenEmpty`, `NoDataUnderTheLibrary`: 0 to 1 under the library's own themes, nothing under the matplotlib themes) | every series with an empty-data arm |
+| what a series that holds no data adds to its range and whether it still asks for its axes to be scaled | `ChartSeries` (`HoldsNoData`, read from the kind's `HoldsData` unless its empty range is matplotlib's own, `AsksWhenEmpty`, `NoDataUnderTheLibrary`: 0 to 1 under the library's own themes, nothing under the matplotlib themes) | every series with an empty-data arm |
+| a series that holds values but places none (every value NaN or infinite, or not above 0 on a log axis), on any axes: found from the extent the draw already holds, said once a draw after its axes is drawn | `ChartSeries.PlacesNoValueOf` (`HoldsData` and `PlacesAValueOf`, each kind's; a kind whose extent says nothing of its values reads them), through `SeriesListExtensions.PlacingNoValue`; the extents are `AxesRange` (2-D, `FigureRanges.RangeOf`), `CubeRange` (3-D, `FigureRanges.CubeOf`), none (polar, ternary); said by `AxesRenderer.SayWhatPlacesNoValue` (`MPL0025`), called by `ChartRenderer` | every draw of every axes |
 | what a series that bins or grids its sample adds to its range, and the bins of a sample of one value | the bins it draws, not the sample: `HistogramSeries` | a histogram (and the pair grid's diagonal, the data frame's verb), a hexbin |
 | how the ranges a series reaches along X and along Y become its contribution: spanned with no sticky edge | `DataRangeContribution` (`Spanning`, with Z in 3-D; `Over`; `Pinned`; `PinnedOver`), `ChartSeries` | the line and point series, hexbin, regression, a streaming series |
 | which edges of the figure's grid an axes' cell touches, and whether it stands on the edge the figure's colour bar stands at | `Sides<bool>` (`FigureGrid.EdgeIn`), of the cell `FigureGrid.CellOf` draws the axes in | `AxisMargins`, the figure's bar clearance |
@@ -1381,7 +1422,7 @@ type to 20 methods of its own, a type over it named with the reason it holds the
 | the least margin of an axes that holds a scatter, a bubble or | `AxisRangeLook.ScatterMargin` → `AxesRangeExtensions.ScatterMarginIn` | `ComputeDataRanges`, `ComputeCubeRange` |
 | what a box plot is drawn with where its author names nothing (matplotlib's `boxplot.*` rcParams under a style) | `ThemeLooks.Box` (`BoxLook`) → `SeriesSlot.ColorOf`, `BoxSeries` | `BoxSeriesRenderer` (`StylesOf`, `DrawStraight`, `DrawMean`, `DrawFliers`) |
 | what a scatter marker is drawn with where its author names nothing | `ThemeLooks.Scatter` (`ScatterLook`) → `SeriesSlot` | `ScatterSeriesRenderer`, `BubbleSeriesRenderer`, `PolarScatterSeriesRenderer` |
-| the cube of a 3-D axes | `AxesRangeExtensions.ComputeCubeRange` → `Box3D` | `ThreeDAxesRenderer.ComputeScene` (the projection), the rows' edges (`Box3D.RangeOf`) |
+| the cube of a 3-D axes | `AxesRangeExtensions.ComputeCubeRange` → `CubeRange` (its `Box3D` and what places no value), kept once a draw by `FigureRanges.CubeOf` | `ThreeDAxesRenderer.ComputeScene` (the projection), the rows' edges (`Box3D.RangeOf`), `ThreeDAxesRenderer.PlacingNoValue` |
 | where a 3-D or a polar axes stands: its cell under the figure's subplot params shrunk to a centred square | `PlotAspectExtensions.FittedTo` (the layout's plot area), `PolarTransform.MaxRadius` | the drawing, the hit test, the title, the legend, the background |
 | the shape and the limits of a map axes: equal units centred in its cell unless the axes was given an aspect | `IMapSeries` (the series says it draws a map; its ask is `AxesAsk.Map`: tight, aspect 1) | every layout, the JSON and the MCP reader alike |
 | the outline of a map (cartopy's `projection.boundary`): what the ocean fills | `ProjectionOutlineExtensions.Outline` | `Ocean`, `CartesianAxesRenderer` (`MapLook.LikeCartopy`) |
@@ -1502,8 +1543,9 @@ type to 20 methods of its own, a type over it named with the reason it holds the
 | whether the data holds enough items for what a parameter needs of it, or no more than it takes | `DataCountExtensions` | Welch's method, the spectrum, the correlation, the Haar transform, `Cohere` |
 | a column of a series' table whose values are positions along an axis, and the bare header x or y of one the series does not name | `ChartDataColumn.Position(axis, header)` | every series' `ToDataTable`, the figure's table (`Resolve` renames the bare x) |
 | the series added last, of a kind | `Axes.LastSeriesOf` / `LastSeriesIs` (`AxesLastSeriesExtensions`) | the `AxesBuilder` verbs that act on it, the indicator shortcuts' prices |
+| a verb of the series added last that finds none it can change: it changes nothing and says so | `AxesLastSeriesExtensions` (`LastSeriesOf<T>(verb)`, `LastSeriesIs<T>(verb)`, `MPL0024`) | `WithBarLabels`, `WithDownsampling`, `WithColorMap`, `WithNormalizer` |
 | one spine of an axes changed, spines hidden | `SpinesConfig.WithEdge` / `Hiding` (`SpineEdgeExtensions`) | the colour rule, `HideTopSpine`, `HideRightSpine`, `HideAllAxes` |
-| which arrays of a series fit, in one wording (an x and a y: "there must be one y per x"; an array a setter takes per point) | `ArrayLengthExtensions` | every verb that builds a series, `FromJson` through them, the MCP reader |
+| which arrays of a call fit, each meaning in one wording (two arrays that pair value by value: "x has 3 values and y has 2; there must be one value of y for each value of x.", `MPL0028`, through `ThrowIfNotPairedWith` on two spans, two vectors or two named lengths, the second marked `[PairsWith]` for the analyzer; an array held to a count, a setting given per point, a row as long as the first: "Array lengths must match. Got 2 and 3."; a grid against its axes) | `ArrayLengthExtensions` | every verb, constructor and factory that takes arrays together, `FromJson` through them, the MCP reader, the analyzer's `PairedArraysAnalyzer` at compile time |
 | which observations of a sample can be drawn, and how a refusal is worded | `NamedSampleExtensions` | `Ridgeline`, `QQPlot`, `ControlChart` |
 | the drawable observations of a sample, ascending | `MissingValueExtensions.SortedDrawableValues` | the box, the violin, the density curve, the pair grid's diagonal, the ECDF |
 | the stable largest-first order, and reading parallel arrays in it | `SortOrderExtensions.DescendingOrder`, `Pick` | `Pareto`, `DotPlot`, the treemap's squarified layout, a Sankey column |
@@ -1604,6 +1646,8 @@ type to 20 methods of its own, a type over it named with the reason it holds the
 | how a file is written: made whole in memory, then the file replaced | `FileReplaceExtensions.ReplaceFileWith` | every `Save*` of core and the packages |
 | the samples of a streaming series and the count and mark of their changes | `StreamRing<TSample>` | `StreamingSeries` (line, scatter), `StreamingCandlestickSeries` |
 | whether a streaming figure's data changed: every streaming kind on every seat (each Y axis, the top X axis, the insets) | `StreamingFigure.DataVersion` over the internal `IVersionedSeries` | the figure's clock (`RenderRequested`), `RequestRender` |
+| the id and the words of what the library says (a diagnostic it emits, a call it refuses) and the part that says it | `ChartReasons` (one `ChartReason` per reason), said through `ChartReasonExtensions` (`Diagnostic`, `Refusal`; the text filled in by `InvariantTextExtensions.FormatInvariant`) | every diagnostic and refusal of the library (the linked-axis reports, the deserialization skips, the fit failures, the hub, live-chart and font reports, `RefusingTransform`), the cookbook's page of diagnostics (held to the catalogue by `ReleaseDocumentContractTests`); no file writes a diagnostic's text in place (the row of `DiagnosticRules`) |
+| where the chart hub is when a program names no path | `ChartHubRoute.Default` | `MapChartHub`, `ChartServer`, the Blazor `ChartSubscriptionClient` (a connect that finds no hub there says `MPL0027`) |
 | when a streaming figure asks for a render: one tick at a time, and a render that throws reported, never the end of the process | `StreamingFigure` (its clock, reporting to `ChartDiagnostics`) | the server's `StreamingChartSession`, `StreamingFigureFollower` |
 | the range a streaming scale mode follows: each series asked through the axes it is on, as the renderer asks it | `StreamingFigure.ApplyAxisScaling` over `AxesContextAdapter` | the scale modes |
 | what a streaming scale mode does to an axis, along X and along Y | the `AxisScaleMode` records | `StreamingFigure` |
@@ -1615,6 +1659,8 @@ type to 20 methods of its own, a type over it named with the reason it holds the
 | what a figure-level call asks of the figure (a setting, a text, an image, an inset): taken in the order of the calls | `FigureBuilder.OnFigure` | every figure-level verb of `FigureBuilder` and its verb classes but `WithTheme` |
 | a mosaic built again: a figure builder of its own, the same panels once | `MosaicFigureBuilder.Build` (its `Configure` steps and panels taken on a new `FigureBuilder`) | `MosaicFigureBuilder.ToSvg`, `.Save`, the Verso formatter |
 | a row of an operations dashboard: what it draws on its panel and how the panel is dressed | the `Action<AxesBuilder>` step `OpsDashboardBuilder` keeps for it | `OpsDashboardBuilder.Build` |
+| where an indicator of a finance dashboard goes: over the candles or in a pane of its own | the verb the caller calls (`FinanceDashboardBuilder.Overlay`, `.AddPane`; the indicator does not know, `IIndicator`), each placing through `AxesBuilder.AddIndicator` | `FinanceDashboardBuilder.Build` |
+| the bar axis of a finance dashboard: one range for every panel (each shares the price panel's X axis), a tick at the centre of a bar, the bar's name (its number, or its date written by `DateTime.InvariantText`) | `FinancialDashboardFigure` | `FigureTemplates.FinancialDashboard`, `FinanceDashboardBuilder` |
 | a date axis with automatic ticks: the date scale, an `AutoDateLocator` and the `AutoDateFormatter` that reads that locator | `AxisVerbs.AutoDates` | `AxesBuilder.SetXDateAxis`, the date `Plot` and `Scatter` of `AxesBuilder` |
 | a symmetric-log axis with its locator | `AxisVerbs.Symlog` | `AxesBuilder.WithSymlogYScale`, `AxesBuilder.WithSymlogXScale` |
 | a date axis with one fixed format | `AxisVerbs.DateFormat` | `AxesBuilder.SetXDateFormat`, `AxesBuilder.SetYDateFormat` |
@@ -1622,7 +1668,7 @@ type to 20 methods of its own, a type over it named with the reason it holds the
 | a colour bar that is asked for starts visible; the one already set is kept | `ColorBar.AskedFor` | `AxesBuilder.WithColorBar`, `FigureBuilder.WithColorBar` |
 | a clustermap and a pair plot: what they draw and how | `ClustermapSeries`, `PairGridSeries` (and their renderers) | `FigureTemplates.Clustermap` (`ClustermapFigure`) |
 | the clustering of a matrix's rows and columns, and the tree a chart draws of it | `MatrixExtensions.RowDistances` / `ColumnDistances`, `HierarchicalClustering.Cluster` | `ClustermapFigure`, the one caller of the clustering |
-| the layout of a template | its faceted figure | every member of `FigureTemplates` |
+| the layout of a template | its faceted figure | every member of `FigureTemplates`, and `FinanceDashboardBuilder` (its layout is the template's `FinancialDashboardFigure`) |
 | how panels wrap into a grid (filled or balanced) and the cell of a panel's index | `PanelWrap` (`Filled`, `Balanced`, `At`) | `FacetGridFigure`, `SmallMultiplesBuilder`, `OpsDashboardBuilder` (its tiles) |
 | the look of a built-in style sheet | the `Theme` of its name, made into parameters by `StyleSheet.FromTheme` | `StyleSheet.Default`, `.Dark`, `.Seaborn`, `.Ggplot` |
 | the gap between a composite panel and the names beside it | `HierarchicalLayout.LabelGapPx` | the dendrogram's leaf labels, the clustermap's row and column names |
@@ -1631,7 +1677,8 @@ type to 20 methods of its own, a type over it named with the reason it holds the
 | the JSON record of a stream of points (kind, one snapshot's x and y, capacity, colour) and its restore | `StreamingSeries` (`StreamDto`, `FromStreamDto`) | `StreamingLineSeries`, `StreamingScatterSeries` |
 | whether a press opens a drawing tool (its tool active, the left button, over an axes) and the press it reads | `ToolGate.Opens` (the press it reads: `ChartLayoutViewExtensions.IsLeftPressOnAxes`) | the trendline, level and Fibonacci modifiers |
 | an animation of frames played by a controller | `AnimationBuilder`, an `IAnimation<int>` itself | `AnimationBuilder.ToController`, `InteractiveFigure.AnimateAsync` |
-| a time window pinned on a panel: exact limits, a date axis with time-aware ticks | `AxesBuilderScaleVerbs.PinTimeWindow` | `OpsDashboardBuilder` (trend and timelines), `SmallMultiplesBuilder.WithWindow` |
+| a time window pinned on a panel: exact limits, a date axis with time-aware ticks | `AxesBuilderScaleVerbs.PinTimeWindow` | `SharedTimeWindow.PinOn` |
+| the time window of a dashboard: one value, pinned on every panel that has a clock, the first panel keyed and every further one sharing its X axis, so a pan or a zoom of one moves them all and the JSON keeps the link | `SharedTimeWindow` (`PinOn`), held to it by an owned rule | `OpsDashboardBuilder` (trend and timelines), `SmallMultiplesBuilder.WithWindow` |
 | the open frame of a strip or facet panel: no top and no right spine | `AxesBuilderFrameVerbs.OpenFrame` | `OpsDashboardBuilder`, `SmallMultiplesBuilder` |
 | a line or scatter series of x and y on a Y axis: the lengths agree, the series is made and put on the slot | `YAxisSlotXYVerbs.Plot`, `.Scatter` | `Axes.Plot`, `Axes.Scatter`, `YAxisSlotBuilder.Plot`, `YAxisSlotBuilder.Scatter` |
 | a series put on the primary Y axis is not null, and is refused at the call | `YAxisSlot.AddSeries` | `Axes.AddSeries`, `AxesBuilder.AddSeries` |
@@ -1641,6 +1688,7 @@ type to 20 methods of its own, a type over it named with the reason it holds the
 | the tail of an indicator verb: the axes places the indicator, then the callback | `AxesBuilderIndicatorVerbs.ApplyIndicator` | every indicator verb of the four indicator classes (`BuilderRules`) |
 | the end label of the series added last | `YAxisSlotBuilder.WithDirectLabel` | `AxesBuilder.WithDirectLabel` (over the primary Y axis) |
 | the nudge of an indicator onto the category slot's centre in a bar-slot panel | `Axes.Place` (`AxesBuilderIndicatorVerbs`) | every indicator verb and `AddIndicator` |
+| an indicator placed over fewer bars than it needs for a value on every line, said once a placement | `Axes.Place` reading `Indicator.Shortfall` (from the spec's first value and the bars the base is given, `MPL0023`) | every indicator verb and `AddIndicator` |
 | the locator a scale brings (the decades of a log axis, the symmetric-log locator, the dates of a date X axis) | `ScaleRule.Locator` (and `BringsLocator`, which asks the same without making one) | the tick source of every Cartesian axis |
 | the name a kind of series is written under in the JSON, and the registry key its reader is made under | `ISeriesKind<T>.Kind` on the series class (`series.WireKind()` for the writer) | `ToSeriesDto` of each series, `SeriesRegistry.Register<T>` and `RegisterReader<T>` |
 | how a series reads an optional setting from its record (`is { } x`, applied only when present), leaves a flag at rest out | `RestingValueExtensions`, `EnumParsingExtensions`, `ColorScaleExtensions` | every `ToSeriesDto` and `FromSeriesDto`, every DTO record |
@@ -1654,7 +1702,8 @@ type to 20 methods of its own, a type over it named with the reason it holds the
 | an event applied to the subplot it names, or dropped when the figure has none (or its frame is fixed, for a view that moves) | `FigureInteractionEvent.OnTargetAxes` / `OnMovableAxes` (held by `OneOwnerSourceContractTests`) | every event of the library that changes a figure |
 | the Fibonacci ratios and the price a ratio of a move stands at | `Models.Tools.FibonacciRetracement` (`Ratios`, `PriceAt`) | the retracement tool's levels, the Fibonacci indicator's `Levels` |
 | which session holds a chart id, still or streaming | `FigureRegistry` (one map of `IRegisteredChart`) | the hub's routes, `UnregisterAsync` |
-| what a publisher keeps for a chart, and when it is let go of | `ChartPublisher` (`ForgetAsync`, its gate taken again after a forget) | `FigureRegistry.UnregisterAsync`, `ChartHub` when the last viewer leaves |
+| what a publisher keeps for a chart, and when it is let go of | each viewer's `ViewerSendSlot` in `ChartSubscriptions` (it goes with the viewer; `ChartPublisher.ForgetAsync` lets its picture go) | `FigureRegistry.UnregisterAsync` |
+| what one viewer is sent, in what order, and the picture it holds beside the newest one waiting | `ViewerSendSlot` (newest-wins picture, newest-of-key messages, a viewer who left never dropped) with `ChartPicture` (what a viewer is sent of a picture, each piece once) | `ChartPublisher` (picture, who moved the view), `CallerPublisher` (tooltip), `ChartHub` (cursor, a viewer who left) |
 | how a builder sets an axis: its title, limits, colour (and the spine it stands on), link, margin, scale and ticks | `AxisVerbs` (one factory per axis builder) and `TickVerbs` | `AxesBuilder` (X, Y, Z), `YAxisSlotBuilder`, `XAxisSlotBuilder` |
 | a band a verb or an indicator fills between two curves | `AreaSeries.Band` (outlined at the line's resting width), `AreaSeries.Channel` | `Ridgeline`, `StreamGraph`, `Marimekko`, `KaplanMeier`, `Horizon`, `Stairs` |
 | series drawn as one unit wearing one colour: the next group number, drawn once, and every member stamped | `AxesSeatExtensions.InColorGroup` | `KaplanMeier`, `Raincloud`, `ConnectedScatter`, `Horizon`, `Kagi` |
@@ -1821,7 +1870,7 @@ so none is removed.
 | `SvgRendererDefault.Current` | slot | the SVG writer of `ToSvg` / `Save` | the application |
 | `FontMetricsDefault.Current` | slot | the text measurement every render context lays out with, read once per draw (`TextServices`), so metrics installed during a draw are the next draw's | the application; `MatPlotLibNet.Skia` replaces it with Skia's metrics when its assembly loads |
 | `GlyphPathProviderDefault.Current` | slot | the glyph-to-path converter (`null`, or `svg.fonttype` set to `"none"`: text stays `<text>`) | `MatPlotLibNet.Skia` when its assembly loads |
-| `FigureExtensions.RegisterTransform` | registry | file extension -> exporter, seeded with a refusal for `.png`, `.pdf` and `.gif`; any other extension writes SVG | the application; `MatPlotLibNet.Skia` replaces the refusals |
+| `FigureExtensions.RegisterTransform` | registry | file extension -> exporter, seeded from `SaveFormats`: SVG, and a `RefusingTransform` for `.png`, `.pdf` and `.gif`, which looks for its writer package once, at its first save; an extension it does not hold is refused (MPL0026) | the application; `MatPlotLibNet.Skia` replaces the refusals for `.png` and `.pdf` (loaded by that first save when the program references it) |
 | `AxesRenderer.RegisterRenderer` | registry | coordinate system -> the factory of its axes renderer (Cartesian, polar, ternary, 3-D are seeded) | the application, to replace the renderer of a coordinate system |
 | `InterpolationRegistry`, `ColorMapRegistry`, `StyleSheetRegistry` | registries | name -> interpolation engine, colour map, style sheet; each ignores case; `ColorMapRegistry` refuses the name of a map the library ships, as matplotlib refuses to overwrite a builtin | the application, by `Register` |
 | `SeriesRegistry` | registry | the JSON discriminator -> the series' own `FromSeriesDto` | the library for its own series; a package for its own (`GeoPolygonSeries.RegisterReader`, when the Geo assembly loads) |
@@ -1832,7 +1881,7 @@ so none is removed.
 | `SkiaFonts.Register` | registry (Skia) | font file -> face, one per family, weight and slant, replaced whole | the application |
 | `ShapedTextStore.Shared` | cache (Skia, internal) | every text the package shaped, by the face it resolved to, the size and the text, up to 4,096 and then started over | filled by the first caller |
 | `GeoAxesExtensions.WithProjection` | registry (Geo) | axes builder -> the projection it was given, in a `ConditionalWeakTable` keyed by the builder | the application, by `WithProjection`; read by every layer verb |
-| `NaturalEarth110m` | cache (Geo) | the coastlines, the countries and the boundary lines, read from the embedded resource on first use; every call hands out a list of the caller's own over the one set of features | filled by the first caller |
+| `NaturalEarth110m` | cache (Geo) | the coastlines, the countries and the boundary lines, read from the embedded resource on first use; the verbs draw and the JSON names the sets as held, and every call (and the `Features` of a map a verb made) hands out copies of the caller's own, so an edit reaches no other caller and no other map | filled by the first caller |
 
 A test that swaps a slot, or writes a name the library ships, joins a `*GlobalState` collection with
 `DisableParallelization = true` and puts the old value back (a `*Default.Current` slot through its `Holding`); a test that
@@ -2073,6 +2122,8 @@ MatPlotLibNet.Geo/
   Series/GeoPixelMapping.cs, GeoMapData.cs — internal: a ring as pixels; the map data a series carries in its JSON
   GeoJson/ — GeoFeature, GeoPolygon and GeoPosition, GeoJsonReader / GeoJsonWriter, GeoGeometryKind (one sealed kind per type)
       and GeoClipping (SplitAtDateline, the one cut of a ring at the antimeridian)
+    GeoFeatureListExtensions.cs — internal: HandedOut, the one way the package hands out features it holds (copies, the
+      geometry shared), and HoldWhat, which recognises an unedited copy as the set it was copied from
   Projections/ — IGeoProjection and the 13 projections (one file each, PlateCarree to TransverseMercator)
     GeoBounds.cs, GeoBoundsExtensions.cs — the bounds of a map, as cartopy states them
     ProjectionParameterSet.cs, IProjectionParameters.cs — internal: the PROJ-named numbers a projection is made with
@@ -2081,7 +2132,8 @@ MatPlotLibNet.Geo/
     IProjectionHorizon.cs, RingPieces.cs — internal: the horizon of a globe and the cut of a ring at it, as cartopy cuts
     IProjectionOutline.cs, ProjectionOutlineExtensions.cs — internal: the outline of a map (cartopy's boundary)
   Extensions/AngleExtensions.cs — the package's own ToRadians and ToDegrees ("Left out on purpose")
-  Data/NaturalEarth110m.cs — Coastlines(), Countries() and BoundaryLines(), read once from the embedded resource
+  Data/NaturalEarth110m.cs — Coastlines(), Countries() and BoundaryLines(), read once from the embedded resource and handed out
+      as copies; the verbs draw the sets as held (HeldCountries and the others)
 ```
 
 A map travels through JSON whole: `ToSeriesDto` writes the shared fields (colour, edge colour, line width, values, colour map,

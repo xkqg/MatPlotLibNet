@@ -11,6 +11,8 @@
                      measured — Blazor/Avalonia/AspNetCore/Interactive/DataFrame/GraphQL
                      classes were invisible despite their test projects running). -->
                 <ModulePath>.*MatPlotLibNet\.dll$</ModulePath>
+                <!-- The analyzer the core package carries under analyzers/dotnet/cs: the core suite loads it. -->
+                <ModulePath>.*MatPlotLibNet\.Analyzers\.dll$</ModulePath>
                 <ModulePath>.*MatPlotLibNet\.Geo\.dll$</ModulePath>
                 <ModulePath>.*MatPlotLibNet\.Skia\.dll$</ModulePath>
                 <ModulePath>.*MatPlotLibNet\.Playground\.dll$</ModulePath>

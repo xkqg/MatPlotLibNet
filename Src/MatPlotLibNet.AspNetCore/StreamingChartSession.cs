@@ -14,8 +14,9 @@ namespace MatPlotLibNet.AspNetCore;
 /// figure the stream writes. The two share one gate, so a gesture is never applied while a frame is being scaled and
 /// rendered, nor the other way round; and while a viewer has moved an axes the scale mode leaves it alone
 /// (<see cref="StreamingFigure.ApplyAxisScaling"/>) until Home gives it back.</para>
-/// <para>A session ends when nothing of it can arrive any more: a frame still being sent is cancelled and waited for, so a
-/// chart registered again in its place starts after it.</para></summary>
+/// <para>A session ends when nothing of it can arrive any more: a frame still being published is cancelled and waited for, so a
+/// chart registered again in its place starts after it. The library's publisher hands a frame to each viewer's own turn of sends and
+/// returns, and a viewer is sent the newest frame it was handed, so nothing of the session lands after a picture published later.</para></summary>
 internal sealed class StreamingChartSession : IRegisteredChart
 {
     private readonly object _gate = new();

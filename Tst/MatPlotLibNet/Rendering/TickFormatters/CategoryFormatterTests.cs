@@ -155,7 +155,7 @@ public class CategoryFormatterTests
         Assert.Throws<ArgumentNullException>("positions", () => new CategoryFormatter(["a"], (double[])null!));
 
         var refusal = Assert.Throws<ArgumentException>("positions", () => new CategoryFormatter(["a", "b"], [1.0]));
-        Assert.StartsWith(1.RefusalAgainst(2), refusal.Message);
+        Assert.Equal(LengthRefusals.Unpaired("labels", 2, "positions", 1), refusal.Message);
     }
 
     // ── Constructor validation ────────────────────────────────────────────────

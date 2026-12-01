@@ -450,7 +450,7 @@ public class BumpChartTests
         var error = Assert.Throws<ArgumentException>(() => Plt.Create().OneAxes(ax => ax.BumpChart(Seasons, groups)));
 
         Assert.Equal("ranks", error.ParamName);
-        Assert.Equal(3.RefusalAgainst(4, "ranks", "group 'Owls'"), error.Message);
+        Assert.Equal(LengthRefusals.Unpaired("x", 4, "group 'Owls'", 3, "ranks"), error.Message);
     }
 
     /// <summary>A group whose ranks are not there at all is refused by name, not with a null reference.</summary>

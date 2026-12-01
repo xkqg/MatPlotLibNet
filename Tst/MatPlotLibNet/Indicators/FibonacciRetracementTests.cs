@@ -45,6 +45,15 @@ public class FibonacciRetracementTests
         Assert.Equal(tool.Levels.Skip(1).Take(5).Select(level => level.Price), levels);
     }
 
+    /// <summary>The ratios the class hands out are the five inner ratios of the tool, and nobody can write them: they are every caller's,
+    /// so one caller's edit would be the next caller's wrong number.</summary>
+    [Fact]
+    public void Levels_AreTheFiveInnerRatios_AndRefuseAWrite()
+    {
+        Assert.Equal([0.236, 0.382, 0.5, 0.618, 0.786], FibonacciRetracement.Levels);
+        Assert.Throws<NotSupportedException>(() => ((IList<double>)FibonacciRetracement.Levels)[0] = 0.9);
+    }
+
     /// <summary>Covers the explicit-color branch in <see cref="FibonacciRetracement.Apply"/>.</summary>
     [Fact]
     public void Apply_CustomColor_AppliedToLines()

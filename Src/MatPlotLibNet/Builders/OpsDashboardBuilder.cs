@@ -18,9 +18,9 @@ namespace MatPlotLibNet;
 /// before it changes.</para>
 ///
 /// <para><b>One window, one owner.</b> <see cref="WithWindow"/> pins the same time span on the trend panel and
-/// on every timeline row. That is not a convenience: if each panel scales itself, the rows drift apart by a few
-/// pixels and an operator reading a fault across them lines up the wrong instants. The window has a single
-/// owner, and it is this builder.</para>
+/// on every timeline row, and links them along their X axis, so a pan or a zoom of one moves them all. That is not
+/// a convenience: if each panel scales itself, or moves alone under the pointer, the rows drift apart and an
+/// operator reading a fault across them lines up the wrong instants. The window is one value, set once here.</para>
 ///
 /// <para><b>The caller owns the clock.</b> The window is <c>(end, span)</c>, not <c>(span)</c> — the library
 /// never reads a wall clock. A charting library that calls <c>DateTime.Now</c> cannot be tested deterministically,
@@ -56,8 +56,7 @@ public sealed class OpsDashboardBuilder
 
     private readonly List<Action<AxesBuilder>> _markers = [];
     private string? _title;
-    private DateTime? _windowEnd;
-    private TimeSpan _windowSpan;
+    private SharedTimeWindow? _window;
     private MinMaxRange? _band;
     private Action<AxesBuilder>? _configureTrend;
 
@@ -70,7 +69,8 @@ public sealed class OpsDashboardBuilder
         return this;
     }
 
-    /// <summary>Pins the rolling time window shared by the trend panel and every timeline row.
+    /// <summary>Pins the rolling time window shared by the trend panel and every timeline row, and links them along their X axis:
+    /// a pan or a zoom of any of them moves them all.
     /// <para>The <b>caller</b> supplies the end instant; the library never reads a clock of its own. Pass
     /// <c>DateTime.UtcNow</c> from a live dashboard, or any past instant to render history — the figure is the
     /// same either way, which is what makes it testable and replayable.</para></summary>
@@ -79,8 +79,7 @@ public sealed class OpsDashboardBuilder
     /// <returns>This builder for chaining.</returns>
     public OpsDashboardBuilder WithWindow(DateTime end, TimeSpan span)
     {
-        _windowEnd = end;
-        _windowSpan = span;
+        _window = new SharedTimeWindow(end, span);
         return this;
     }
 
@@ -132,10 +131,11 @@ public sealed class OpsDashboardBuilder
     public OpsDashboardBuilder AddTimeline(IReadOnlyList<StateSegment> segments,
         Action<StateTimelineSeries>? configure = null)
     {
+        int lane = _timelines.Count;   // its place among the panels that have a clock: the timelines come first, then the trend
         _timelines.Add(ax =>
         {
             ax.StateTimeline(segments, configure);
-            PinWindow(ax);
+            _window?.PinOn(ax, lane);
             MarkEvents(ax);
             ax.OpenFrame();
             ax.WithLegend(visible: false);
@@ -176,7 +176,7 @@ public sealed class OpsDashboardBuilder
     /// <param name="y">Y values.</param>
     /// <param name="configure">Optional configuration of the line.</param>
     /// <returns>This builder for chaining.</returns>
-    public OpsDashboardBuilder AddTrend(double[] x, double[] y, Action<LineSeries>? configure = null)
+    public OpsDashboardBuilder AddTrend(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<LineSeries>? configure = null)
     {
         _trends.Add(ax => ax.Plot(x, y, configure));
         return this;
@@ -286,7 +286,7 @@ public sealed class OpsDashboardBuilder
                     trend(ax);
                 }
 
-                PinWindow(ax);
+                _window?.PinOn(ax, _timelines.Count);
                 MarkEvents(ax);
                 ax.WithLegend();
                 _configureTrend?.Invoke(ax);
@@ -296,23 +296,13 @@ public sealed class OpsDashboardBuilder
         return figure;
     }
 
-    /// <summary>Draws every event marker on one panel. Called from the same places <see cref="PinWindow"/> is,
-    /// because a marker without a clock behind it marks nothing.</summary>
+    /// <summary>Draws every event marker on one panel. Called on the panels the window is pinned on, because a marker
+    /// without a clock behind it marks nothing.</summary>
     private void MarkEvents(AxesBuilder ax)
     {
         foreach (var marker in _markers)
         {
             marker(ax);
-        }
-    }
-
-    /// <summary>Pins the shared window on a panel's time axis when the caller gave one: EXACT bounds, ROUND ticks, the
-    /// granularity following the window (<see cref="AxesBuilderScaleVerbs.PinTimeWindow"/>).</summary>
-    private void PinWindow(AxesBuilder ax)
-    {
-        if (_windowEnd is { } end)
-        {
-            ax.PinTimeWindow(end, _windowSpan);
         }
     }
 }

@@ -136,8 +136,7 @@ public static class SkiaFonts
 
         if (replacedBundled)
         {
-            ChartDiagnostics.Emit(new ChartDiagnostic("SkiaFonts",
-                $"Font family '{typeface.FamilyName}' ({registered.Weight}, {registered.Slant}) replaces the bundled face of that family.", null));
+            ChartDiagnostics.Emit(ChartReasons.FontReplacesBundledFace.Diagnostic(typeface.FamilyName, registered.Weight, registered.Slant));
         }
 
         return registered;
@@ -180,9 +179,7 @@ public static class SkiaFonts
         // to run a factory once, so "once per family" cannot hang on it.
         if (!matched && !string.IsNullOrWhiteSpace(family) && _warnedFamilies.TryAdd(family, 0))
         {
-            ChartDiagnostics.Emit(new ChartDiagnostic("SkiaFonts",
-                $"Font family '{family}' is not bundled, registered or installed on this machine; '{winner.Typeface.FamilyName}' is used instead. "
-                + "Register the font file with SkiaFonts.Register to use it here.", null));
+            ChartDiagnostics.Emit(ChartReasons.FontFamilyNotFound.Diagnostic(family, winner.Typeface.FamilyName));
         }
 
         return winner;

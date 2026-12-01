@@ -95,7 +95,7 @@ public class ChartSpecReaderTests
     {
         var refusal = Assert.Throws<ToolRefusalException>(() => Reader.Read(new ChartSpec(Spec(series))));
 
-        Assert.Equal($"The 'line' series at $.subPlots[0].series[0] was refused: {x.RefusalAgainst(y)}", refusal.Message);
+        Assert.Equal($"The 'line' series at $.subPlots[0].series[0] was refused: {LengthRefusals.Unpaired("x", x, "y", y)}", refusal.Message);
     }
 
     [Fact]
@@ -231,7 +231,7 @@ public class ChartSpecReaderTests
         var refusal = Assert.Throws<ToolRefusalException>(() =>
             Reader.Read(new ChartSpec(Spec("""{"type":"stackedarea","datasets":[[1,2],[3,4]]}"""))));
 
-        Assert.StartsWith($"The 'stackedarea' series at $.subPlots[0].series[0] was refused: {LengthRefusals.Opening}", refusal.Message);
+        Assert.Equal($"The 'stackedarea' series at $.subPlots[0].series[0] was refused: {LengthRefusals.Unpaired("x", 0, "layer 0 of ySets", 2, "ySets")}", refusal.Message);
     }
 
     /// <summary>A signal given x values and no y values has no samples: it reads as the empty signal it is, the way any

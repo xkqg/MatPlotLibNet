@@ -51,7 +51,19 @@ public class CompositeChartOwnerContractTests
         }
     }
 
-    
+    /// <summary>The finance dashboard has one layout, its faceted figure (<c>FinancialDashboardFigure</c>), which the template and the
+    /// builder both build: the builder keeps the caller's steps and makes that figure of them, and lays out nothing of its own.</summary>
+    [Fact]
+    public void TheFinanceDashboardBuilder_HoldsNoLayout_AndBuildsTheTemplatesFigure()
+    {
+        string folder = Path.Combine(RepositoryRoot.Folder, "Src", "MatPlotLibNet");
+        string builder = File.ReadAllText(Path.Combine(folder, "Builders", "FinanceDashboardBuilder.cs"));
+        string templates = File.ReadAllText(Path.Combine(folder, "FigureTemplates.cs"));
+
+        Assert.Contains("new FinancialDashboardFigure(", builder, StringComparison.Ordinal);
+        Assert.Contains("new FinancialDashboardFigure(", templates, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"\b(WithGridSpec|AddSubPlot|GridPosition|SetXLim|ShareX|TightLayout|heightRatios)\b", builder);
+    }
 
     /// <summary>Every template is a factory: its body makes the figure of its layout (<c>new XFigure(…) { … }</c>) and builds it.
     /// The layout lives in the figure, so a template holds no arithmetic, no loop and no subplot of its own.</summary>

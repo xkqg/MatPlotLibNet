@@ -464,7 +464,7 @@ public class MarimekkoTests
         var error = Assert.Throws<ArgumentException>(() => Chart([new("A", [1, 2, 3]), new("B", [1, 2])]));
 
         Assert.Equal("segments", error.ParamName);
-        Assert.Equal(2.RefusalAgainst(3, "segments", "group 'B'"), error.Message);
+        Assert.Equal(LengthRefusals.Unpaired("columns", 3, "group 'B'", 2, "segments"), error.Message);
         Assert.Equal("segments", Assert.Throws<ArgumentException>(() => Chart([new BarGroup("A", null!)])).ParamName);
         Assert.Equal("segments", Assert.Throws<ArgumentException>(() => Chart([default])).ParamName);
     }

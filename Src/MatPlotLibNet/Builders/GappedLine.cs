@@ -103,9 +103,9 @@ internal sealed class GappedLine(int capacity = 0)
     /// <param name="x">The x coordinates.</param>
     /// <param name="y">The y coordinates, as many as <paramref name="x"/>.</param>
     /// <exception cref="ArgumentException">The two arrays differ in length.</exception>
-    internal void AddRange(double[] x, double[] y)
+    internal void AddRange(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y)
     {
-        x.ThrowIfNotOneYPerX(y);
+        y.ThrowIfNotPairedWith(x);
 
         if (x.Length == 0)
         {

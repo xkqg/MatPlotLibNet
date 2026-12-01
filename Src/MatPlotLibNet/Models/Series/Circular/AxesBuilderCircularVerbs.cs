@@ -20,7 +20,7 @@ public static class AxesBuilderCircularVerbs
         /// <param name="values">The size of each category, one per category; only the proportions matter.</param>
         /// <param name="configure">Optional configuration callback.</param>
         /// <returns>This builder.</returns>
-        public AxesBuilder Waffle(string[] categories, double[] values, Action<WaffleSeries>? configure = null)
+        public AxesBuilder Waffle(string[] categories, [Diagnostics.PairsWith(Partner = nameof(categories))] double[] values, Action<WaffleSeries>? configure = null)
             => axes.Configured(axes.Axes.Waffle(categories, values), configure);
 
         /// <summary>Adds a pie series to the axes.</summary>
@@ -36,7 +36,7 @@ public static class AxesBuilderCircularVerbs
             => axes.Configured(axes.Axes.Donut(sizes, labels), configure);
 
         /// <summary>Adds a radar (spider) chart series to the axes.</summary>
-        public AxesBuilder Radar(string[] categories, double[] values, Action<RadarSeries>? configure = null)
+        public AxesBuilder Radar(string[] categories, [Diagnostics.PairsWith(Partner = nameof(categories))] double[] values, Action<RadarSeries>? configure = null)
             => axes.Configured(axes.Axes.Radar(categories, values), configure);
     }
 }

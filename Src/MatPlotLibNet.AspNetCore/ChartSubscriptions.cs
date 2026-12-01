@@ -2,6 +2,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.Concurrent;
+using Microsoft.AspNetCore.SignalR;
 
 namespace MatPlotLibNet.AspNetCore;
 
@@ -19,8 +20,9 @@ public interface IChartSubscriptions
 }
 
 /// <summary>The default ledger: chart → the viewers in it, each the connection it came on, the number it was given when it
-/// joined and whether it patches. A join is one viewer (its connection, its number, whether it patches), written in one step, and whoever
-/// reads the viewers of a chart reads them in one snapshot, so a publisher never sees half a join.
+/// joined, whether it patches and the slot everything it is sent goes through. A join is one viewer,
+/// written in one step, and whoever reads the viewers of a chart reads them in one snapshot, so a publisher never sees half a join.
+/// What a viewer is sent lives with its join and goes with it: a chart its last viewer left keeps nothing.
 /// <para>The number is what a viewer is called ("Viewer 3"). It follows the order of joining and is never given twice while the
 /// chart is viewed: a viewer who leaves and comes back is a new viewer with the next number, so a cursor label cannot later belong
 /// to someone else. A chart its last viewer left is let go of, count included, so what the ledger keeps does not grow with every
@@ -56,13 +58,22 @@ public sealed class ChartSubscriptions : IChartSubscriptions
             var viewers = _byChart.GetOrAdd(chartId, static _ => new Viewers());
             viewers.ByConnection[connectionId] = viewers.ByConnection.TryGetValue(connectionId, out var there)
                 ? there with { Patches = there.Patches || patches }
-                : new ChartViewer(connectionId, ++viewers.Last, patches);
+                : new ChartViewer(connectionId, ++viewers.Last, patches, new ViewerSendSlot());
         }
     }
 
     /// <summary>Every viewer of <paramref name="chartId"/>, in one snapshot.</summary>
     internal IReadOnlyList<ChartViewer> ViewersOf(string chartId) =>
         _byChart.TryGetValue(chartId, out var viewers) ? [.. viewers.ByConnection.Values] : [];
+
+    /// <summary>The viewer <paramref name="connectionId"/> is in <paramref name="chartId"/>, or <see langword="null"/> when the
+    /// connection is not in it.</summary>
+    internal ChartViewer? ViewerOf(string chartId, string connectionId) =>
+        _byChart.TryGetValue(chartId, out var viewers) && viewers.ByConnection.TryGetValue(connectionId, out var viewer) ? viewer : null;
+
+    /// <summary>Every viewer of <paramref name="chartId"/> but the one on <paramref name="connectionId"/>, in one snapshot.</summary>
+    internal IEnumerable<ChartViewer> OthersOf(string chartId, string connectionId) =>
+        ViewersOf(chartId).Where(viewer => !string.Equals(viewer.ConnectionId, connectionId, StringComparison.Ordinal));
 
     /// <summary>Every connection in <paramref name="chartId"/>, the ones that patch included.</summary>
     /// <param name="chartId">The chart.</param>
@@ -104,9 +115,7 @@ public sealed class ChartSubscriptions : IChartSubscriptions
     /// <param name="chartId">The chart.</param>
     /// <param name="connectionId">The connection.</param>
     public string? ViewerNameOf(string chartId, string connectionId) =>
-        _byChart.TryGetValue(chartId, out var viewers) && viewers.ByConnection.TryGetValue(connectionId, out var viewer)
-            ? $"Viewer {viewer.Number.InvariantText()}"
-            : null;
+        ViewerOf(chartId, connectionId) is { } viewer ? $"Viewer {viewer.Number.InvariantText()}" : null;
 
     /// <summary>Whether anything is kept for <paramref name="chartId"/>.</summary>
     internal bool Holds(string chartId) => _byChart.ContainsKey(chartId);
@@ -119,10 +128,37 @@ public sealed class ChartSubscriptions : IChartSubscriptions
         => _byChart.TryGetValue(chartId, out var viewers) ? viewers.ByConnection.Count : 0;
 }
 
-/// <summary>One join of a chart: the connection it came on, the number it was given, and whether it patches. A connection that
-/// leaves and comes back is another join with another number, so it is another viewer, one that holds none of the pictures sent
-/// to the join before.</summary>
+/// <summary>One join of a chart: the connection it came on, the number it was given, whether it patches, and the slot everything it
+/// is sent goes through. A connection that leaves and comes back is another join with another number and another slot, so it is
+/// another viewer, one that holds none of the pictures sent to the join before.</summary>
 /// <param name="ConnectionId">The connection the viewer came on.</param>
 /// <param name="Number">The number the chart gave the viewer, in the order of joining.</param>
 /// <param name="Patches">Whether the viewer is sent only the parts that changed (<see cref="ChartSubscriptions.SubscribeToParts"/>).</param>
-internal readonly record struct ChartViewer(string ConnectionId, int Number, bool Patches);
+/// <param name="Slot">The viewer's own turn of sends, kept for the whole join.</param>
+internal readonly record struct ChartViewer(string ConnectionId, int Number, bool Patches, ViewerSendSlot Slot)
+{
+    /// <summary>Hands the viewer a picture of the chart, sent in its turn in the form it is sent pictures in.</summary>
+    /// <param name="picture">The picture.</param>
+    /// <param name="clients">The hub's clients, which reach the viewer's connection.</param>
+    internal void Show(ChartPicture picture, IHubClients<IChartHubClient> clients) =>
+        Slot.SendNewest(picture, Patches, clients.Client(ConnectionId));
+
+    /// <summary>Hands the viewer a message that takes the place of the one of the same key still waiting for it.</summary>
+    /// <param name="key">What the message is the newest of.</param>
+    /// <param name="clients">The hub's clients, which reach the viewer's connection.</param>
+    /// <param name="message">The message, sent to the viewer's connection.</param>
+    internal void Tell(ViewerMessageKey key, IHubClients<IChartHubClient> clients, Func<IChartHubClient, Task> message)
+    {
+        var client = clients.Client(ConnectionId);
+        Slot.SendNewest(key, () => message(client));
+    }
+
+    /// <summary>Hands the viewer a message that is never dropped.</summary>
+    /// <param name="clients">The hub's clients, which reach the viewer's connection.</param>
+    /// <param name="message">The message, sent to the viewer's connection.</param>
+    internal void TellAlways(IHubClients<IChartHubClient> clients, Func<IChartHubClient, Task> message)
+    {
+        var client = clients.Client(ConnectionId);
+        Slot.SendAlways(() => message(client));
+    }
+}

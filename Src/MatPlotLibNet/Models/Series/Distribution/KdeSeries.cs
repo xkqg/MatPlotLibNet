@@ -83,7 +83,7 @@ public sealed class KdeSeries : ChartSeries, IHasColor, IHasAlpha, IKeepsDataCop
     DataRangeContribution IThemedRange.RangeUnder(IAxesContext context, Theme theme) => RangeIn(theme.Looks);
 
     /// <inheritdoc />
-    internal override bool HoldsNoData => Data.Length == 0;
+    private protected override bool? HoldsData => Data.Length > 0;
 
     /// <inheritdoc />
     /// <remarks>seaborn's <c>kdeplot</c> returns before it touches the axes when it is handed no data: they keep (0, 1).</remarks>

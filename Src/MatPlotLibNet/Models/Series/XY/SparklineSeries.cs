@@ -40,6 +40,13 @@ public sealed class SparklineSeries : ChartSeries, IHasColor, ISeriesKind<Sparkl
     public SparklineSeries(double[] values) => Values = values;
 
     /// <inheritdoc />
+    private protected override bool? HoldsData => Values.Length > 0;
+
+    /// <inheritdoc />
+    /// <remarks>False: an empty sparkline still ranges its index, under every theme.</remarks>
+    internal override bool HoldsNoData => false;
+
+    /// <inheritdoc />
     public override DataRangeContribution ComputeDataRange(IAxesContext context)
     {
         // Over the drawable values only: a missing value (NaN) and an infinity are left out.

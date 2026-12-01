@@ -5,7 +5,7 @@
     <Copyright>Copyright (c) 2026 H.P. Gansevoort</Copyright>
     <PackageProjectUrl>https://github.com/xkqg/MatPlotLibNet</PackageProjectUrl>
 
-    <!-- One image for all fourteen packages. Without it every NuGet search row and every row of the Visual
+    <!-- One image for all 15 packages. Without it every NuGet search row and every row of the Visual
          Studio package manager shows a placeholder. The file is drawn by the library itself — see sample 43 in
          Samples/MatPlotLibNet.Samples.Console — so it cannot drift away from what the library actually renders. -->
     <PackageIcon>icon.png</PackageIcon>
@@ -47,14 +47,16 @@
        The baseline is named HERE and nowhere else. The release moves it together with the version: it is the
        release just before the one being made, and ReleaseVersionContractTests fails when it is not. The packages that
        opt out: the frozen Notebooks package (it never had that release) and the .NET tool package, which the SDK
-       switches off by itself because a command line has no API to compare.
+       switches off by itself because a command line has no API to compare. A package on its first release is still
+       validated but compared with nothing: nuget.org has no earlier release of it, and the baseline download fails restore
+       (NU1101), so its own project sets DisablePackageBaselineValidation for that one release (ReleaseFiles.FirstRelease).
 
        Scoped to Src/ because that is where the packages are and nothing else is one: two samples are packable by
        default, a baseline for them would be looked up on nuget.org as a package that does not exist, and the
        project's own `IsPackable` is not yet known in this file. -->
   <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith($([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', 'Src'))))">
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>1.31.0</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>1.31.1</PackageValidationBaselineVersion>
     <!-- The code-style rules Src/.editorconfig sets to warning (IDE0052: a private member written and never read) run in the
          build, so dead state fails it as any other warning does. -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>

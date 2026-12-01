@@ -7,8 +7,8 @@ using NSubstitute;
 
 namespace MatPlotLibNet.AspNetCore.Tests;
 
-/// <summary>The SignalR hub a <see cref="ChartPublisher"/> sends through, for one chart: the group of every viewer, the group of every
-/// viewer but those that patch, and one client per connection, each a substitute a test asks what it was sent.</summary>
+/// <summary>The SignalR hub a <see cref="ChartPublisher"/> sends through, for one chart: the group of every viewer and one client per
+/// connection, each a substitute a test asks what it was sent.</summary>
 internal sealed class ChartHubDouble
 {
     /// <summary>Starts a hub for the chart a test publishes to.</summary>
@@ -16,7 +16,6 @@ internal sealed class ChartHubDouble
     public ChartHubDouble(string chart = "chart")
     {
         Clients.Group(chart).Returns(Group);
-        Clients.GroupExcept(chart, Arg.Any<IReadOnlyList<string>>()).Returns(AllButParts);
         Clients.Client(Arg.Any<string>()).Returns(call => Proxy((string)call[0]));
         Context.Clients.Returns(Clients);
     }
@@ -26,9 +25,6 @@ internal sealed class ChartHubDouble
 
     /// <summary>The group of every viewer of the chart.</summary>
     public IChartHubClient Group { get; } = Substitute.For<IChartHubClient>();
-
-    /// <summary>The group of every viewer of the chart except those that subscribed to its parts.</summary>
-    public IChartHubClient AllButParts { get; } = Substitute.For<IChartHubClient>();
 
     /// <summary>The client of each connection that was asked for, by connection id.</summary>
     public Dictionary<string, IChartHubClient> Parts { get; } = new(StringComparer.Ordinal);
@@ -56,4 +52,22 @@ internal sealed class ChartHubDouble
     /// <returns>The publisher.</returns>
     public ChartPublisher Publisher() =>
         new(Context, new MatPlotLibNet.Serialization.ChartSerializer(), new SvgTransform(), Subscriptions);
+
+    /// <summary>The hub as one connection calls it, over the subscriptions of this hub: what it sends a connection reaches the same
+    /// client a publisher's sends to that connection reach.</summary>
+    /// <param name="connection">The calling connection.</param>
+    /// <returns>The hub.</returns>
+    public ChartHub Hub(string connection)
+    {
+        var caller = Substitute.For<HubCallerContext>();
+        caller.ConnectionId.Returns(connection);
+        var clients = Substitute.For<IHubCallerClients<IChartHubClient>>();
+        clients.Client(Arg.Any<string>()).Returns(call => Proxy((string)call[0]));
+        return new ChartHub(new FigureRegistry(new SilentChartPublisher()), Subscriptions)
+        {
+            Context = caller,
+            Groups = Substitute.For<IGroupManager>(),
+            Clients = clients,
+        };
+    }
 }

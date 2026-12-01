@@ -11,8 +11,8 @@ namespace MatPlotLibNet.Rendering.TickFormatters;
 /// <see cref="FromEpochMs"/> when tick values are Unix milliseconds (LineSeries).</summary>
 public sealed class DateTimeTickFormatter : ITickFormatter, IJsonDescribed<TickFormatterDto>
 {
-    /// <summary>The format a date tick label is written in when none is given: both factories here, <see cref="DateTickFormatter"/> and the
-    /// date verbs of the axes builder read it.</summary>
+    /// <summary>The format a date tick label is written in when none is given: both factories here, <see cref="DateTickFormatter"/>, the
+    /// date verbs of the axes builder and the dates of a finance dashboard (<see cref="FinanceDashboardBuilder.WithDates"/>) read it.</summary>
     internal const string DefaultFormat = "yyyy-MM-dd";
 
     private readonly DateTime[]? _timestamps;   // null → epoch-ms mode

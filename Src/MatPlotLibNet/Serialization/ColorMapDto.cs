@@ -25,8 +25,7 @@ internal record ColorMapDto
     /// <exception cref="ArgumentException">The description cannot make a map; the exception names the field.</exception>
     internal virtual IColorMap? Restore()
     {
-        ChartDiagnostics.Emit(new ChartDiagnostic(nameof(ChartSerializer),
-            "A colour map of a kind this build does not know was skipped during deserialization; the series draws through its default colour map.", null));
+        ChartDiagnostics.Emit(ChartReasons.UnknownPartKind.Diagnostic("A colour map", "; the series draws through its default colour map"));
         return null;
     }
 }
@@ -49,7 +48,7 @@ internal sealed record LinearColorMapDto(string? Name, Color[]? Colors, double[]
 
         if (Positions is { } positions)
         {
-            positions.Length.ThrowIfMisaligned(colors.Length, "positions");
+            positions.ThrowIfNotPairedWith(colors);
 
             LinearColorMap.ThrowIfNotStops(positions, "positions");
         }

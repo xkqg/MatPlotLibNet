@@ -104,7 +104,7 @@ controls alike.
 
 When the primary axis shows a range the transform cannot place (a reciprocal across 0, a logarithm reaching 0, a function
 of your own that gives no number at an end or maps both ends to one value), the linked axis draws no ticks and reports it
-on `ChartDiagnostics` when its subplot is drawn; nothing throws while drawing. A subplot that did not change since the draw
+on `ChartDiagnostics` when its subplot is drawn (reason `MPL0001` of the [diagnostics](diagnostics.md)); nothing throws while drawing. A subplot that did not change since the draw
 before is handed out again without being drawn, so it reports nothing again until it changes. An exception thrown by a function given to `Of` is
 yours and travels as it is.
 

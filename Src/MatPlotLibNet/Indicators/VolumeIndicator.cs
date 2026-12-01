@@ -26,6 +26,9 @@ public sealed class VolumeIndicator : Indicator<SignalResult>
     /// <inheritdoc />
     public override SignalResult Compute() => new(_volumes);
 
+    /// <inheritdoc />
+    private protected override int BarsIn => _volumes.Length;
+
     /// <summary>The range the values of the indicator live in: its pane, and the pane of <see cref="Streaming.StreamingVolumeIndicator"/>, are pinned to it.</summary>
     internal static PaneRange Pane { get; } = PaneRange.AtLeast(0);
 

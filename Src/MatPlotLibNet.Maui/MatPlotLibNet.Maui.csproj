@@ -11,7 +11,7 @@
 
     <!-- NuGet Package Properties -->
     <PackageId>MatPlotLibNet.Maui</PackageId>
-    <Version>1.31.1</Version>
+    <Version>1.32.0</Version>
     <Description>MAUI controls for MatPlotLibNet charting library. Renders charts via Microsoft.Maui.Graphics.</Description>
     <PackageTags>matplotlib;charting;plotting;visualization;maui;mobile;cross-platform;chart-control;android;ios;touch;real-time;streaming</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

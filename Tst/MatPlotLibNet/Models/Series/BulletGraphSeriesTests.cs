@@ -18,6 +18,7 @@ namespace MatPlotLibNet.Tests.Models.Series;
 /// high-performance-HMI literature rejects it outright. The bullet graph keeps the three things an operator
 /// actually needs — where the value is, where it should be, and which range that falls in — in one thin strip
 /// that can be stacked twenty deep without the screen turning into a cockpit.</para></summary>
+[Collection("ChartDiagnosticsGlobalState")] // a fact listens to the process-wide diagnostics
 public class BulletGraphSeriesTests
 {
     private static readonly GaugeBand[] Bands =

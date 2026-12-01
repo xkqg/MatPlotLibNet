@@ -47,6 +47,11 @@ internal static class GeoRules
             "Src/MatPlotLibNet.Geo/GeoAxesExtensions.cs", "Src/MatPlotLibNet.Geo/Series/GeoPolygonSeries.cs") { Under = "Src/MatPlotLibNet.Geo/", Finds = [
             "        public AxesBuilder Coastlines(Color? color = null, double lineWidth = 0.5) =>",
             "                StrokeWidth = 0.3,"] },
+        new("a feature the package holds reaches a caller only as a copy, made by GeoFeature.Copy (through GeoFeatureListExtensions.HandedOut, for a built-in set and a map's features): no file copies a feature's properties itself (a static that hands out a list of them is held by ProcessWideStateContractTests)",
+            @"\bnew Dictionary<string, string>\([\w.\[\]]*\bProperties\b",
+            "Src/MatPlotLibNet.Geo/GeoJson/GeoFeature.cs") { Under = "Src/MatPlotLibNet.Geo/", Finds = [
+            "                new Dictionary<string, string>(r.Feature.Properties))).ToList();",
+            "        return [.. resized.Select((geometry, i) => new GeoFeature(geometry, new Dictionary<string, string>(kept[i].Properties)))];"] },
         OwnedRule.Nowhere("a map's series draws under a theme, never null: its renderer reads the theme of its pass (SeriesRenderContext.Theme)",
             RenderingRules.NoThemePattern, under: "Src/MatPlotLibNet.Geo/") with { Finds = [
             "    internal Color OutlineUnder(Theme? theme) => EdgeColor ?? theme?.Neutral ?? Colors.Black;"] },

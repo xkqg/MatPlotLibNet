@@ -63,10 +63,7 @@ internal sealed class WordCloudSeriesRenderer : SeriesRenderer<WordCloudSeries>
         var left = result.Words.Where(word => !word.Placed).OrderBy(word => word.Weight).ThenBy(word => word.Word, StringComparer.Ordinal).ToArray();
         string named = string.Join(", ", left.Take(NamedInAnnouncement).Select(word => word.Word));
         string more = left.Length > NamedInAnnouncement ? string.Invariant($" and {left.Length - NamedInAnnouncement} more") : "";
-        ChartDiagnostics.Emit(new ChartDiagnostic(
-            nameof(WordCloudSeries),
-            string.Invariant($"{result.Unplaced} of {result.Words.Count} words did not fit in the plot and were not drawn, even at the smallest size: {named}{more}."),
-            null));
+        ChartDiagnostics.Emit(ChartReasons.WordsDidNotFit.Diagnostic(result.Unplaced, result.Words.Count, named, more));
     }
 
     /// <summary>The colour, moved toward the text colour until it can be read against the background: 4.5 to 1 for text under 24

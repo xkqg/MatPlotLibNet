@@ -120,6 +120,13 @@ public static class Plt
     /// <returns>A new <see cref="OpsDashboardBuilder"/>.</returns>
     public static OpsDashboardBuilder OpsDashboard() => new();
 
+    /// <summary>Starts composing a finance dashboard of <paramref name="bars"/>: the candles, the volume beneath them and a panel
+    /// for each indicator added, all on one bar axis that a pan of the price panel moves for every panel.</summary>
+    /// <param name="bars">The bars, with their opens and their volumes: <c>OhlcvBars.Ohlc(open, high, low, close).WithVolume(volume)</c>.</param>
+    /// <returns>A new <see cref="FinanceDashboardBuilder"/>.</returns>
+    /// <exception cref="ArgumentException"><paramref name="bars"/> carries no open or no volume for each bar.</exception>
+    public static FinanceDashboardBuilder FinanceDashboard(Indicators.OhlcvBars bars) => new(bars);
+
     /// <summary>Small multiples — one mini panel per series on shared axes, wrapped into a grid, the name
     /// inside each panel. The shape for "twenty processes, compared", where one axes with twenty lines is a
     /// legend with a chart behind it.</summary>

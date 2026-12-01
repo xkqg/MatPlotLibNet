@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The project templates `dotnet new install MatPlotLibNet.Templates` installs. A template package ships files, not an assembly: the
+       projects under content/ are what `dotnet new` writes out, so nothing is compiled here, no build output is packed and no walk of the
+       repository reads content/ as its own source (ReleaseFiles.ContentOnly, RepositoryTree.TemplateContent). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Version>1.32.0</Version>
+    <PackageId>MatPlotLibNet.Templates</PackageId>
+    <PackageType>Template</PackageType>
+    <Description>Project templates for MatPlotLibNet: a new project that draws a chart, made with dotnet new.</Description>
+    <PackageTags>matplotlib;charting;plotting;charts;visualization;templates;dotnet-new;project-template</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <!-- No dependency group: a template package depends on nothing; the projects it writes out name their own packages. -->
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <!-- A template's settings live in a folder whose name starts with a dot (.template.config), which a pack leaves out by default. -->
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <!-- The first release of this id: the pack is validated, but nuget.org holds no previous release to compare it with, and the baseline
+         download fails restore with NU1101. ReleaseFiles.FirstRelease names it, and goes red once the version has moved past it. -->
+    <DisablePackageBaselineValidation>true</DisablePackageBaselineValidation>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="content\**\*" Pack="true" PackagePath="content" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

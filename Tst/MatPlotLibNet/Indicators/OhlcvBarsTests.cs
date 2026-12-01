@@ -5,8 +5,9 @@ using MatPlotLibNet.Indicators;
 
 namespace MatPlotLibNet.Tests.Indicators;
 
-/// <summary>Each factory of <see cref="OhlcvBars"/> refuses arrays that do not pair up, whichever of the arrays it reads is the short
-/// one, so no indicator is made over bars of two lengths.</summary>
+/// <summary>Each factory of <see cref="OhlcvBars"/>, and <see cref="OhlcvBars.WithVolume"/> that adds the volumes to bars made
+/// without them, refuses arrays that do not pair up, whichever of the arrays it reads is the short one, so no indicator and no
+/// dashboard is made over bars of two lengths.</summary>
 public sealed class OhlcvBarsTests
 {
     private static readonly double[] Three = [1, 2, 3];
@@ -27,12 +28,32 @@ public sealed class OhlcvBarsTests
         ["Hlcv, low"] = () => OhlcvBars.Hlcv(Three, Two, Three, Three),
         ["Hlcv, close"] = () => OhlcvBars.Hlcv(Three, Three, Two, Three),
         ["Hlcv, volume"] = () => OhlcvBars.Hlcv(Three, Three, Three, Two),
+        ["WithVolume, volume"] = () => OhlcvBars.Ohlc(Three, Three, Three, Three).WithVolume(Two),
     };
 
     public static TheoryData<string> Calls() => new(ShortArray.Keys);
 
     [Theory]
     [MemberData(nameof(Calls))]
-    public void AFactory_RefusesAnArrayShorterThanTheOthers(string call) =>
-        Assert.Equal(3.RefusalAgainst(2), Assert.Throws<ArgumentException>(() => ShortArray[call]()).Message);
+    public void AFactory_RefusesAnArrayShorterThanTheOthers_NamingItAndTheArrayItPairsWith(string call)
+    {
+        // A factory pairs every array with its first (WithVolume with the bars' highs); the key names the call and the short array.
+        string factory = call[..call.IndexOf(',')], shorter = call[(call.IndexOf(',') + 2)..];
+        string partner = factory switch { "Cv" => "close", "Ohlc" => "open", "WithVolume" => "High", _ => "high" };
+
+        Assert.Equal(LengthRefusals.Unpaired(partner, 3, shorter, 2), Assert.Throws<ArgumentException>(() => ShortArray[call]()).Message);
+    }
+
+    /// <summary>The volumes are added to the bars as they are, and every other array stays the one it was.</summary>
+    [Fact]
+    public void WithVolume_AddsTheVolumes_AndKeepsThePrices()
+    {
+        double[] open = [1, 2, 3], high = [4, 5, 6], low = [0, 1, 2], close = [2, 3, 4], volume = [10, 20, 30];
+        var bars = OhlcvBars.Ohlc(open, high, low, close);
+
+        var withVolume = bars.WithVolume(volume);
+
+        Assert.Same(volume, withVolume.Volume);
+        Assert.Equal(bars with { Volume = volume }, withVolume);
+    }
 }

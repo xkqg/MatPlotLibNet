@@ -116,11 +116,40 @@ public abstract class ChartSeries : ISeries, IHasDataRange, ISeriesSerializable,
     /// <param name="theme">The theme the series is drawn under.</param>
     internal virtual bool StandsOutsideThePlot(Theme theme) => false;
 
-    /// <summary>Whether the series holds nothing to draw, so that what <see cref="ComputeDataRange"/> says is the library's default for a
-    /// series with no data (0 to 1). Under the matplotlib themes such a series adds nothing to the range of its axes, as matplotlib's data
-    /// limits hold nothing for it (<c>AxesRangeExtensions</c>' <c>DataRangeUnder</c>); a series whose range is the same either way does
-    /// not say so.</summary>
-    internal virtual bool HoldsNoData => false;
+    /// <summary>Whether the series holds data, as its kind says it from the length of its data (points, observations, bars, cells), NaN
+    /// counted as data; <see langword="null"/> for a kind that does not say. The one fact <see cref="HoldsNoData"/> and
+    /// <see cref="PlacesNoValueOf"/> read.</summary>
+    private protected virtual bool? HoldsData => DrawnValues is { } values ? values.Length > 0 : null;
+
+    /// <summary>The values the series draws, for a kind whose extent says nothing of them (a pie's sizes, a funnel's values, a
+    /// waterfall's steps): <see cref="HoldsData"/> and <see cref="PlacesAValueOf"/> read them; <see langword="null"/> for every other
+    /// kind.</summary>
+    private protected virtual double[]? DrawnValues => null;
+
+    /// <summary>Whether the series holds nothing to draw (<see cref="HoldsData"/> says it holds none), so that what
+    /// <see cref="ComputeDataRange"/> says is the library's default for a series with no data (0 to 1). Under the matplotlib themes such a
+    /// series adds nothing to the range of its axes, as matplotlib's data limits hold nothing for it (<c>AxesRangeExtensions</c>'
+    /// <c>DataRangeUnder</c>). A kind whose empty range is something else, as matplotlib's is (a histogram's default bins, the slots of
+    /// candles or of a Gantt chart's rows), says it holds data.</summary>
+    internal virtual bool HoldsNoData => HoldsData == false;
+
+    /// <summary>Whether the series holds data (<see cref="HoldsData"/>) and places none of it (<see cref="PlacesAValueOf"/>): each
+    /// value is NaN or infinite, or not above 0 on a log axis, so nothing of the series is drawn. Asked once a draw of every series of
+    /// every axes, with the extent the draw already holds for it (<c>FigureRanges.PlacingNoValueOf</c>); an empty series, which was
+    /// given nothing, and a kind that does not say are never judged.</summary>
+    /// <param name="extent">The extent the series gave the draw of its axes; none (<see langword="default"/>) where that draw ranges
+    /// nothing by the series' values (a polar, a ternary axes).</param>
+    /// <returns><see langword="true"/> when the series places no value.</returns>
+    internal bool PlacesNoValueOf(DataRangeContribution extent) => HoldsData == true && !PlacesAValueOf(extent);
+
+    /// <summary>Whether the series places a value: the extent its draw holds for it (<paramref name="extent"/>) has both ends on X and
+    /// on Y, the fact of every kind whose extent spans its values on both; for a kind that names the values it draws
+    /// (<see cref="DrawnValues"/>), whether one of them is drawable. A kind whose extent says nothing of its values in another shape (a
+    /// polar line, a ternary point) says it from them, once a draw, as no extent of them is worked out.</summary>
+    /// <param name="extent">The extent the series gave the draw of its axes.</param>
+    /// <returns><see langword="true"/> when a value is placed.</returns>
+    private protected virtual bool PlacesAValueOf(DataRangeContribution extent) =>
+        DrawnValues is { } values ? values.DrawableRange() is not null : extent.XMin is not null && extent.YMin is not null;
 
     /// <summary>What a series that holds no data adds to the range of its axes under the library's own themes: 0 to 1 on both axes. The
     /// one place the default is written; the series whose default has another shape (a band of rows, residuals about 0) say theirs.</summary>

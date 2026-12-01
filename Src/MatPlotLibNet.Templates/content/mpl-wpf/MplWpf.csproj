@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- The WPF package needs Windows 10 build 19041 or later, so the framework names it. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Named here so a project name with a hyphen in it still has a namespace the window can be written in. -->
+    <RootNamespace>MplWpf</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MatPlotLibNet" Version="1.32.0" />
+    <PackageReference Include="MatPlotLibNet.Wpf" Version="1.32.0" />
+  </ItemGroup>
+
+</Project>

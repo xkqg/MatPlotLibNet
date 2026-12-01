@@ -184,7 +184,7 @@ internal static class WordCloudLayout
     internal static void Refuse(WordCloudSpec spec)
     {
         static string Weight(string word) => $"The weight of \"{word}\"";
-        spec.Weights.Count.ThrowIfMisaligned(spec.Words.Count, nameof(spec));
+        spec.Weights.Count.ThrowIfNotPairedWith(spec.Words.Count, nameof(spec.Words), nameof(spec.Weights), nameof(spec));
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
         for (int i = 0; i < spec.Words.Count; i++)

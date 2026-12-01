@@ -2,6 +2,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using MatPlotLibNet.AspNetCore;
+using MatPlotLibNet.Interaction;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -38,20 +39,24 @@ public sealed class StreamingHostFixture : IAsyncDisposable
     /// <summary>The ledger of who is subscribed to which chart.</summary>
     public ChartSubscriptions Subscriptions { get; }
 
-    public StreamingHostFixture()
+    public StreamingHostFixture() : this(mapHub: true) { }
+
+    /// <summary>A server with the library's services; with <paramref name="mapHub"/> <see langword="false"/> it never calls
+    /// <c>MapChartHub</c>, as a program that forgot it, so <see cref="HubUrl"/> is an address on a server that answers but holds no hub.</summary>
+    internal StreamingHostFixture(bool mapHub)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Services.AddMatPlotLibNetSignalR();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
 
         _app = builder.Build();
-        _app.MapChartHub();
+        if (mapHub) _app.MapChartHub();
         _app.StartAsync().GetAwaiter().GetResult();
 
         var addresses = _app.Services.GetRequiredService<IServer>()
             .Features.Get<IServerAddressesFeature>()!;
         var baseUrl = addresses.Addresses.First();
-        HubUrl = $"{baseUrl}/charts-hub";
+        HubUrl = baseUrl + ChartHubRoute.Default;
 
         Publisher = _app.Services.GetRequiredService<IChartPublisher>();
         Registry = _app.Services.GetRequiredService<FigureRegistry>();

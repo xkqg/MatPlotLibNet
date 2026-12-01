@@ -185,15 +185,18 @@ public sealed class BarSeries : ChartSeries, ICategoryLabeled, ICategoryPlacemen
     /// <summary>Initializes a bar series with numeric X positions — bars render on a continuous
     /// X axis instead of categorical slot indices. Categories are auto-generated as numeric
     /// strings so <see cref="ICategoryLabeled"/> still works for mixed usage.</summary>
-    public BarSeries(double[] x, double[] values)
+    public BarSeries(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] values)
     {
-        x.ThrowIfMisaligned(values);
+        values.ThrowIfNotPairedWith(x);
         Categories = new string[x.Length];
         for (int i = 0; i < x.Length; i++)
             Categories[i] = x[i].InvariantText();
         Values = values;
         XCoordinate = x;
     }
+
+    /// <inheritdoc />
+    private protected override bool? HoldsData => Values.Length > 0;
 
     /// <inheritdoc />
     /// <remarks>Measured as upright bars measure it, the categories' extent as X and the values as Y, and put on the axes
@@ -323,9 +326,9 @@ public sealed class BarSeries : ChartSeries, ICategoryLabeled, ICategoryPlacemen
     /// <summary>A bar series on the numeric x positions <paramref name="x"/> that keeps the categories it was written
     /// with (they label the bars' tooltips).</summary>
     /// <exception cref="ArgumentException">There is not one category, one value and one x position per bar.</exception>
-    private static BarSeries OnNumericX(string[] categories, double[] values, double[] x)
+    private static BarSeries OnNumericX([Diagnostics.PairsWith(Partner = nameof(values))] string[] categories, double[] values, double[] x)
     {
-        categories.Length.ThrowIfMisaligned(values.Length, nameof(categories));
+        categories.ThrowIfNotPairedWith(values);
         // XCoordinate refuses positions that are not one per bar itself.
         return new BarSeries(categories, values) { XCoordinate = x };
     }

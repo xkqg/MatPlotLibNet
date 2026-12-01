@@ -14,23 +14,23 @@ public static class AxesPolarVerbs
     extension(Axes axes)
     {
         /// <summary>Adds a polar line series and sets coordinate system to Polar.</summary>
-        public PolarLineSeries PolarPlot(double[] r, double[] theta)
+        public PolarLineSeries PolarPlot(double[] r, [Diagnostics.PairsWith(Partner = nameof(r))] double[] theta)
         {
-            r.Length.ThrowIfMisaligned(theta.Length);
+            theta.ThrowIfNotPairedWith(r);
             return axes.AddSeries(new PolarLineSeries(r, theta));
         }
 
         /// <summary>Adds a polar scatter series and sets coordinate system to Polar.</summary>
-        public PolarScatterSeries PolarScatter(double[] r, double[] theta)
+        public PolarScatterSeries PolarScatter(double[] r, [Diagnostics.PairsWith(Partner = nameof(r))] double[] theta)
         {
-            r.Length.ThrowIfMisaligned(theta.Length);
+            theta.ThrowIfNotPairedWith(r);
             return axes.AddSeries(new PolarScatterSeries(r, theta));
         }
 
         /// <summary>Adds a polar bar series and sets coordinate system to Polar.</summary>
-        public PolarBarSeries PolarBar(double[] r, double[] theta)
+        public PolarBarSeries PolarBar(double[] r, [Diagnostics.PairsWith(Partner = nameof(r))] double[] theta)
         {
-            r.Length.ThrowIfMisaligned(theta.Length);
+            theta.ThrowIfNotPairedWith(r);
             return axes.AddSeries(new PolarBarSeries(r, theta));
         }
 

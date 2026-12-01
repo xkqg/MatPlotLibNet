@@ -2,6 +2,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.Concurrent;
+using System.Net;
 using System.Text.Json;
 using MatPlotLibNet.Diagnostics;
 using MatPlotLibNet.Interaction;
@@ -102,8 +103,25 @@ public sealed class ChartSubscriptionClient : IChartSubscriptionClient, IChartGe
         RegisterMessageHandlers(hub);
         hub.Reconnected += _ => HandleReconnectedAsync();
 
-        await hub.StartAsync(ct);
+        await StartAsync(hub, hubUrl, ct);
         await RejoinAsync(hub, ct);
+    }
+
+    /// <summary>Starts <paramref name="hub"/>. A server that answers at <paramref name="hubUrl"/> but maps no chart hub there
+    /// answers SignalR's negotiation with 404, which SignalR throws as an <see cref="HttpRequestException"/> that names neither the
+    /// address nor the missing call; that one case is refused with the reason that names both (<see cref="ChartReasons.HubNotMapped"/>),
+    /// as an <see cref="HttpRequestException"/> of the same status that holds SignalR's as its cause, so a caller that catches it
+    /// still does. Every other failure (no server, a refused handshake) is thrown as SignalR raises it.</summary>
+    private static async Task StartAsync(HubConnection hub, string hubUrl, CancellationToken ct)
+    {
+        try
+        {
+            await hub.StartAsync(ct);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            throw ChartReasons.HubNotMapped.RefusalAs(text => new HttpRequestException(text, ex, ex.StatusCode), hubUrl);
+        }
     }
 
     /// <summary>The messages about the other viewers and the tooltip the server computes for this one, each handed to the
@@ -150,10 +168,7 @@ public sealed class ChartSubscriptionClient : IChartSubscriptionClient, IChartGe
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                ChartDiagnostics.Emit(new ChartDiagnostic(
-                    nameof(ChartSubscriptionClient),
-                    $"Subscribing to '{chartId}' on the connection failed: {ex.Message}",
-                    ex));
+                ChartDiagnostics.Emit(ChartReasons.ResubscribeFailed.Diagnostic(chartId, ex.Message) with { Exception = ex });
             }
         }
     }
@@ -191,10 +206,7 @@ public sealed class ChartSubscriptionClient : IChartSubscriptionClient, IChartGe
                 // exception escape a teardown path, which is strictly worse than today. What
                 // changes is observability: report the race via ChartDiagnostics so operators can
                 // see it instead of it vanishing silently.
-                ChartDiagnostics.Emit(new ChartDiagnostic(
-                    nameof(ChartSubscriptionClient),
-                    $"Hub dispose raced during teardown and was suppressed: {ex.Message}",
-                    ex));
+                ChartDiagnostics.Emit(ChartReasons.HubDisposeRaced.Diagnostic(ex.Message) with { Exception = ex });
             }
         }
     }

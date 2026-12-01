@@ -61,6 +61,9 @@ public sealed class StemSeries : ChartSeries, ISeriesKind<StemSeries>
     }
 
     /// <inheritdoc />
+    private protected override bool? HoldsData => XData.Length > 0 && YData.Length > 0;
+
+    /// <inheritdoc />
     public override DataRangeContribution ComputeDataRange(IAxesContext context)
     {
         // Over the drawable values only: a missing stem (NaN) and an infinity are not part of the extent.

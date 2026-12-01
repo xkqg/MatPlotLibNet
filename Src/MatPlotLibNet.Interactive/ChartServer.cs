@@ -30,9 +30,6 @@ public sealed class ChartServer : IAsyncDisposable
     /// the server listens on, and it cannot resolve to another.</summary>
     private const string Loopback = "http://127.0.0.1";
 
-    /// <summary>The path of the chart hub on the server; a page reaches it on the origin it was served from.</summary>
-    internal const string HubPath = "/charts-hub";
-
     /// <summary>Gets the process-wide singleton instance.</summary>
     public static ChartServer Instance => _instance.Value;
 
@@ -155,7 +152,7 @@ public sealed class ChartServer : IAsyncDisposable
             return Results.Stream(stream, "application/javascript");
         });
 
-        endpoints.MapChartHub(HubPath);
+        endpoints.MapChartHub(ChartHubRoute.Default);
     }
 
     /// <inheritdoc/>
@@ -236,14 +233,14 @@ public sealed class ChartServer : IAsyncDisposable
 
                 <script src="/js/signalr.min.js"></script>
                 <script type="module">
-                    import { mountSvg } from "{{ChartServer.HubPath}}/mount-svg.js";
+                    import { mountSvg } from "{{ChartHubRoute.Default}}/mount-svg.js";
 
                     const chartId = "{{encodedChartId}}";
                     const container = document.getElementById("chart-container");
                     const status = document.getElementById("status");
 
                     const connection = new signalR.HubConnectionBuilder()
-                        .withUrl("{{ChartServer.HubPath}}")
+                        .withUrl("{{ChartHubRoute.Default}}")
                         .withAutomaticReconnect()
                         .build();
 

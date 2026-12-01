@@ -5,10 +5,10 @@ using System.Runtime.CompilerServices;
 
 namespace MatPlotLibNet.Skia.Tests;
 
-/// <summary>Loads the Skia assembly when the suite loads, so its module initializer has registered the exporters and the glyph
-/// outlines before the first test runs. <c>Figure.Save</c> routes <c>.png</c> and <c>.pdf</c> to the Skia transforms only after that, and
-/// that happens when something of the assembly is first used; a test that saved a file before any other Skia call would write the
-/// refusal core seeds, depending on the order the tests run in.</summary>
+/// <summary>Loads the Skia assembly when the suite loads, so its module initializer has installed the text measurement and the glyph
+/// outlines before the first test runs. That happens when something of the assembly is first used (or a save in one of its formats
+/// loads it); an SVG drawn before any Skia call would otherwise be measured and written with the core's own, depending on the order the
+/// tests run in.</summary>
 internal static class SkiaSuiteInitializer
 {
     [ModuleInitializer]

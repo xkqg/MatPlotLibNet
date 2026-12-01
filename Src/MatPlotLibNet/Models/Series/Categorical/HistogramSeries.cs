@@ -82,6 +82,13 @@ public sealed class HistogramSeries : ChartSeries, IHasColor, IHasAlpha, IHasEdg
     }
 
     /// <inheritdoc />
+    private protected override bool? HoldsData => Data.Length > 0;
+
+    /// <inheritdoc />
+    /// <remarks>False: an empty histogram still ranges its default bins, 0 to 1, as matplotlib's <c>hist</c> does, under every theme.</remarks>
+    internal override bool HoldsNoData => false;
+
+    /// <inheritdoc />
     /// <remarks>Along X the bins drawn, not the observations: from the low edge of the first bin to the high edge of the last
     /// (numpy's, so observations of one value span it and half a unit either side), a bar
     /// narrowed in its bin by <see cref="RWidth"/> as it is drawn. Along Y the heights the bars are drawn at (counts,

@@ -149,8 +149,7 @@ public sealed class StreamingFigure : IDisposable
         }
         catch (Exception ex)
         {
-            ChartDiagnostics.Emit(new ChartDiagnostic(nameof(StreamingFigure),
-                "A render the streaming clock asked for threw; that frame was skipped and the clock goes on.", ex));
+            ChartDiagnostics.Emit(ChartReasons.StreamingRenderThrew.Diagnostic() with { Exception = ex });
         }
         finally
         {

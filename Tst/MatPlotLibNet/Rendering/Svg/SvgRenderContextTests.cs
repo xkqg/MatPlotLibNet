@@ -551,7 +551,7 @@ public class SvgRenderContextTests
     }
 
     // ── Reading direction (1.17.0) ───────────────────────────────────────────
-    // Seven of the fourteen packages never load the Skia backend, so the <text> element is their only text
+    // Seven of the packages never load the Skia backend, so the <text> element is their only text
     // path. A right-to-left label needs the browser told its paragraph direction; the alignment enum stays
     // geometric, which means the anchor keyword flips with the direction.
 

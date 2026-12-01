@@ -65,10 +65,11 @@ internal static class InvariantTextExtensions
 
     extension(string composite)
     {
-        /// <summary>The composite format (<c>{0:F1}%</c>) with <paramref name="argument"/> in its hole, in the invariant culture.</summary>
-        /// <param name="argument">The value of the hole.</param>
+        /// <summary>The composite format (<c>{0:F1}%</c>) with <paramref name="arguments"/> in its holes, each in the format its hole
+        /// names, in the invariant culture.</summary>
+        /// <param name="arguments">The values of the holes, in order.</param>
         /// <returns>The text.</returns>
-        internal string FormatInvariant(object? argument) => string.Format(CultureInfo.InvariantCulture, composite, argument);
+        internal string FormatInvariant(params object?[] arguments) => string.Format(CultureInfo.InvariantCulture, composite, arguments);
     }
 
     extension(ReadOnlySpan<char> text)

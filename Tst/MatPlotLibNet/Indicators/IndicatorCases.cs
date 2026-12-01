@@ -413,8 +413,8 @@ internal static class IndicatorCases
             Refuses = [new("an anchor before the first bar", () => new Vwap(Hlcv, -1), null, "anchor"),
                        new("an anchor past the last bar", () => new Vwap(Hlcv, Bars.Count), null, "anchor"),
                        new("an anchor over no bars", () => new Vwap(OhlcvBars.Hlcv([], [], [], [])), null, "anchor"),
-                       new("volumes of another length", () => new Vwap(Close, Close[..10]), null, null),
-                       new("bars of another length", () => new Vwap(new OhlcvBars(Close, Close, Close, [], Close[..10])), null, null)],
+                       new("volumes of another length", () => new Vwap(Close, Close[..10]), null, "volumes"),
+                       new("bars of another length", () => new Vwap(new OhlcvBars(Close, Close, Close, [], Close[..10])), null, "bars")],
         },
         new("VwapZScore", b => new VwapZScore(OhlcvBars.Cv(b.Close, b.Volume), 5))
         {

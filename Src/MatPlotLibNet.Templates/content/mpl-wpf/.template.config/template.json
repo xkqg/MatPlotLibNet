@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "H.P. Gansevoort",
+  "classifications": [ "Desktop", "WPF", "Charting" ],
+  "identity": "MatPlotLibNet.Templates.Wpf",
+  "name": "MatPlotLibNet WPF chart",
+  "description": "A WPF window with an interactive chart in it.",
+  "shortName": "mpl-wpf",
+  "sourceName": "MplWpf",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" }
+}

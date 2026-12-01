@@ -43,6 +43,21 @@ public class ChartPublisherTests
             svg.Contains("<svg") && svg.Contains("SVG Test")));
     }
 
+    /// <summary>Who moved the view of a chart nobody is recorded as viewing, or of any chart of a publisher made without the
+    /// subscriptions, is told to the chart's group, as its picture is.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PublishViewChangeAsync_ToAChartNobodyIsRecordedAsViewing_GoesToTheGroup(bool withTheSubscriptions)
+    {
+        var hub = HubOf("unviewed", out var publisher);
+        if (!withTheSubscriptions) publisher = new ChartPublisher(hub.Context, new MatPlotLibNet.Serialization.ChartSerializer(), new MatPlotLibNet.Transforms.SvgTransform());
+
+        await publisher.PublishViewChangeAsync("unviewed", "mover", "Viewer 1", TestContext.Current.CancellationToken);
+
+        await hub.Group.Received(1).ViewChanged("unviewed", "mover", "Viewer 1");
+    }
+
     /// <summary>Verifies that PublishAsync targets the correct SignalR group name.</summary>
     [Fact]
     public async Task PublishAsync_UsesCorrectGroupName()

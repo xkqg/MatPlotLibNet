@@ -2,11 +2,13 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Globalization;
+using MatPlotLibNet.Diagnostics;
 using MatPlotLibNet.Indicators;
 using MatPlotLibNet.Indicators.Streaming;
 using MatPlotLibNet.Models;
 using MatPlotLibNet.Models.Series;
 using MatPlotLibNet.Models.Series.Streaming;
+using MatPlotLibNet.Styling;
 using MatPlotLibNet.Tests.Indicators.Streaming;
 
 namespace MatPlotLibNet.Tests.Indicators;
@@ -15,7 +17,10 @@ namespace MatPlotLibNet.Tests.Indicators;
 /// draws and under which labels, where it draws it (a value worked out at a bar stands at that bar, the last at the last bar given, an
 /// offset moves everything by itself), the range it pins its pane to (with or without a value yet) and draws inside, the bar of its first
 /// value and the fewest bars it needs, what it says over bars that never move, the name it takes from its defaults, and the arguments it
-/// refuses by name, its streaming form refusing the same ones by the same names. A case lists every rule it breaks.</summary>
+/// refuses by name, its streaming form refusing the same ones by the same names, and that placed over fewer bars than it needs for a
+/// value on every line it says so by name (MPL0023), once. A case lists every rule it breaks. The reason is heard on the process-wide event, so the class is one of
+/// the <c>ChartDiagnosticsGlobalState</c> collection.</summary>
+[Collection("ChartDiagnosticsGlobalState")]
 public class IndicatorContractTests
 {
     public static TheoryData<string> Names() => IndicatorCases.Names();
@@ -63,11 +68,21 @@ public class IndicatorContractTests
         if (moved.Count != unmoved.Count || moved.Zip(unmoved).Any(p => !p.First.SequenceEqual(p.Second.Select(x => x + 0.5))))
             broken.Add("an offset of 0.5 does not move everything it draws by 0.5");
 
+        if (TooFewBarsSaid(Placed(indicatorCase.Make(IndicatorCases.Bars)).Diagnostics).Count > 0)
+            broken.Add($"placed over {IndicatorCases.Bars.Count} bars it says it has too few");
+
         if (indicatorCase.Needs is int needs)
         {
-            var early = Applied(indicatorCase.Make(OracleBars.Walk(needs - 1)), 0);
+            var (early, said) = Placed(indicatorCase.Make(OracleBars.Walk(needs - 1)));
             if (Positions(early).Any(x => x.Length > 0)) broken.Add($"over {needs - 1} bars, before its first value, it draws points");
             if (Pinned(early) != indicatorCase.Pane) broken.Add($"over {needs - 1} bars it pins its pane to {Pinned(early)}, not {indicatorCase.Pane}");
+            int everyLine = EveryLineHasAValueOver(indicatorCase, needs);
+            var tooFew = TooFewBarsSaid(said);
+            string expected = string.Format(CultureInfo.InvariantCulture, ChartReasons.IndicatorTooFewBars.Format, name, needs - 1, everyLine);
+            if (tooFew.Count != 1 || tooFew[0].Message != expected)
+                broken.Add($"placed over {needs - 1} bars it says [{string.Join(" | ", tooFew.Select(d => d.Message))}], not once \"{expected}\"");
+            if (TooFewBarsSaid(Placed(indicatorCase.Make(OracleBars.Walk(everyLine))).Diagnostics).Count > 0)
+                broken.Add($"placed over {everyLine} bars, a value on every line, it says it has too few");
         }
 
         Assert.True(broken.Count == 0, $"{name}: {string.Join("; ", broken)}");
@@ -148,6 +163,17 @@ public class IndicatorContractTests
         Assert.Equal([2.5, 3.5, 4.5], ((LineSeries)axes.Series[0]).XData);
     }
 
+    /// <summary>An indicator written outside the library does not say how many bars it needs, so the placement says nothing about
+    /// too few of them; the colour it passes the base's tool for a line is the colour the line wears, over its own.</summary>
+    [Fact]
+    public void AnIndicatorWrittenOutsideTheLibrary_IsPlacedWithoutAShortfall_AndItsGivenColourWins()
+    {
+        var (axes, said) = Placed(new OwnDirect { Color = Colors.Red, Line = Colors.Blue });
+
+        Assert.Empty(TooFewBarsSaid(said));
+        Assert.Equal(Colors.Blue, ((LineSeries)axes.Series[0]).Color);
+    }
+
     /// <summary>An indicator that does not say how many bars it is computed over cannot be placed by the base, and says so.</summary>
     [Fact]
     public void AnIndicatorThatDoesNotSayItsBars_IsNotPlacedByTheBase()
@@ -156,6 +182,24 @@ public class IndicatorContractTests
 
         Assert.Contains(nameof(NoBars), thrown.Message, StringComparison.Ordinal);
     }
+
+    /// <summary>The indicator placed on an axes by the one placement every indicator verb ends with, and what the library said while
+    /// it was placed.</summary>
+    private static Captured<Axes> Placed(Indicator indicator) =>
+        DiagnosticsCapture.Of(() => new AxesBuilder().AddIndicator(indicator).Axes);
+
+    /// <summary>The fewest bars, from <paramref name="needs"/> on, over which every line the indicator computes has a value: a number,
+    /// not a NaN that holds the place of a bar before the first value.</summary>
+    private static int EveryLineHasAValueOver(IndicatorCase indicatorCase, int needs)
+    {
+        int bars = needs;
+        while (bars < IndicatorCases.Bars.Count && Lines(indicatorCase.Make(OracleBars.Walk(bars))).Any(line => !Numbers(line).Any())) bars++;
+        return bars;
+    }
+
+    /// <summary>What of <paramref name="said"/> is the reason an indicator gives for having too few bars.</summary>
+    private static List<ChartDiagnostic> TooFewBarsSaid(IReadOnlyList<ChartDiagnostic> said) =>
+        [.. said.Where(d => d.Id == ChartReasons.IndicatorTooFewBars.Id)];
 
     private static Axes Applied(Indicator indicator, double offset)
     {
@@ -237,6 +281,15 @@ public class IndicatorContractTests
         public override SignalResult Compute() => new double[] { 1, 2, 3 };
 
         public override void Apply(Axes axes) => PlotSignal(axes, Compute(), 2);
+    }
+
+    /// <summary>An indicator of a caller's own that derives from <see cref="Indicator"/> itself, and gives the line it plots a colour.</summary>
+    private sealed class OwnDirect : Indicator
+    {
+        /// <summary>The colour it gives the line, over its own <see cref="Indicator.Color"/>.</summary>
+        public Color? Line { get; init; }
+
+        public override void Apply(Axes axes) => PlotSignal(axes, [1, 2, 3], 2, color: Line);
     }
 
     /// <summary>An indicator that places its line through the base without saying how many bars it was given.</summary>

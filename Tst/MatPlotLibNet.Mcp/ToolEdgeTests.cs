@@ -58,7 +58,7 @@ public class ToolEdgeTests : IDisposable
             ChartFormat.Png));
 
         Assert.Contains("$.subPlots[0].series[0]", refusal.Message);
-        Assert.Contains(3.RefusalAgainst(1), refusal.Message);
+        Assert.Contains(LengthRefusals.Unpaired("x", 3, "z", 1), refusal.Message);
         Assert.DoesNotContain("could not be rendered", refusal.Message);
     }
 

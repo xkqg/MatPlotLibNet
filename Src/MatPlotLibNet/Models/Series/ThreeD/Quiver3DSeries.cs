@@ -57,6 +57,9 @@ public sealed class Quiver3DSeries : ChartSeries, I3DPointSeries, IHasColor, ISe
     }
 
     /// <inheritdoc />
+    private protected override bool? HoldsData => X.Length > 0;
+
+    /// <inheritdoc />
     public override DataRangeContribution ComputeDataRange(IAxesContext context) =>
         DrawableExtent() is { } box
             ? new(box.X.Lo, box.X.Hi, box.Y.Lo, box.Y.Hi, ZMin: box.Z.Lo, ZMax: box.Z.Hi)

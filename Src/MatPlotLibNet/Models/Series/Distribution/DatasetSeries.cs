@@ -34,6 +34,9 @@ public abstract class DatasetSeries : ChartSeries
     internal override bool HoldsNoData => !HasObservations && !RangesItsPositionsWhenEmpty;
 
     /// <inheritdoc />
+    private protected override bool? HoldsData => HasObservations;
+
+    /// <inheritdoc />
     /// <remarks>seaborn's <c>stripplot</c>, <c>swarmplot</c> and <c>pointplot</c> return before they touch the axes when they are handed no
     /// data, which keep (0, 1); matplotlib's <c>boxplot</c> and <c>violinplot</c> ask.</remarks>
     internal override bool AsksWhenEmpty => RangesItsPositionsWhenEmpty;

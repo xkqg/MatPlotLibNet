@@ -89,7 +89,10 @@ internal static class AxesRangeExtensions
             // the rule the series are (ClipsItsMarksUnder, a patch's artist), and also where they take no part in the range of an axis.
             // An axis the patches do not range (the theme's answer, PatchesRange, under the matplotlib themes only) can leave them past it.
             bool patchesMayReach = axes.Patches.Count > 0 && (axes.ClipsItsMarksUnder(theme, MatplotlibArtist.Patch) || !(patchesOn.X && patchesOn.Y));
-            return new AxesRange(new DataRange(range.X.Lo, range.X.Hi, range.Y.Lo, range.Y.Hi), patchesMayReach);
+            return new AxesRange(new DataRange(range.X.Lo, range.X.Hi, range.Y.Lo, range.Y.Hi), patchesMayReach)
+            {
+                PlacingNoValue = axes.Series.PlacingNoValue(own),
+            };
         }
 
         /// <summary>The range one axis of a 2-D axes draws (X along X, the primary Y otherwise), by the one pipeline both run: aggregate,
@@ -164,30 +167,23 @@ internal static class AxesRangeExtensions
         /// default style scales a 3-D axis tight. Verified against matplotlib for its bar3d scene: raw X <c>[-0.3, 2.3]</c> gives
         /// <c>[-0.4896, 2.4896]</c>.</summary>
         /// <param name="theme">The theme whose margins pad X and Y where the axis sets none.</param>
-        /// <returns>The range of each axis of the cube.</returns>
-        internal Box3D ComputeCubeRange(Theme theme)
+        /// <returns>The range of each axis of the cube, and which series place no value, from the same extents.</returns>
+        internal CubeRange ComputeCubeRange(Theme theme)
         {
             var x = Range1D.Empty;
             var y = Range1D.Empty;
             var z = Range1D.Empty;
 
-            // The series are walked by index here and below: a foreach over the list boxes its enumerator, 40 bytes a draw.
-            for (int i = 0; i < axes.Series.Count; i++)
-            {
-                if (axes.Series[i] is I3DGridSeries grid)
-                {
-                    x = x.IncludingSpan(grid.X.DrawableRange());
-                    y = y.IncludingSpan(grid.Y.DrawableRange());
-                    z = z.IncludingSpan(grid.Z.DrawableRange());
-                }
-            }
-
-            // What each series reports: a bar widens X and Y by its width and takes its floor at 0 in on Z.
+            // What each series reports: a bar widens X and Y by its width and takes its floor at 0 in on Z; a grid series reports its
+            // grid (over the drawable values only), which its own range leaves out so a 2-D axes it stands on does not move. Walked by
+            // index: a foreach over the list boxes its enumerator, 40 bytes a draw.
             var context = new AxesContextAdapter(axes);
             var contribs = new DataRangeContribution[axes.Series.Count];
             for (int i = 0; i < contribs.Length; i++)
             {
-                var c = axes.Series[i].ComputeDataRange(context);
+                var c = axes.Series[i] is I3DGridSeries grid
+                    ? DataRangeContribution.Spanning(grid.X.DrawableRange(), grid.Y.DrawableRange(), grid.Z.DrawableRange())
+                    : axes.Series[i].ComputeDataRange(context);
                 contribs[i] = c;
                 x = x.Merge(c.XMin, c.XMax);
                 y = y.Merge(c.YMin, c.YMax);
@@ -204,10 +200,13 @@ internal static class AxesRangeExtensions
             double zMarginDefault = holdsScatter ? Scatter3DZMargin : 0.0;
             var rule = theme.Looks.Range.AutolimitRule.InCube;
 
-            return new Box3D(
+            return new CubeRange(new Box3D(
                 CubeAxis(axes.XAxis, isX: true, x, Math.Max(theme.AxisXMargin, scatterFloor), static c => c.StickyXMin, static c => c.StickyXMax),
                 CubeAxis(axes.YAxis, isX: false, y, Math.Max(theme.AxisYMargin, scatterFloor), static c => c.StickyYMin, static c => c.StickyYMax),
-                CubeAxis(axes.ZAxis, isX: false, z, zMarginDefault, static c => c.StickyZMin, static c => c.StickyZMax));
+                CubeAxis(axes.ZAxis, isX: false, z, zMarginDefault, static c => c.StickyZMin, static c => c.StickyZMax)))
+            {
+                PlacingNoValue = axes.Series.PlacingNoValue(contribs),
+            };
 
             // One axis of the cube, by the one pipeline the three run: a degenerate range normalised and a set limit exact, padded by the
             // axis' own margin or the theme's, ended where the theme's autolimit mode says (matplotlib's classic style rounds it out to its

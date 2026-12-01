@@ -51,10 +51,7 @@ internal sealed class RegressionSeriesRenderer : SeriesRenderer<RegressionSeries
             // PolyFit's refusals (no data, a degree outside 0..10) cannot reach it here; X data longer than its Y reads past the Y
             // (identical X does not throw: the solver degrades to a valid fit). Skip this series' line, but tell someone.
             if (reportFailure)
-                ChartDiagnostics.Emit(new ChartDiagnostic(
-                    nameof(RegressionSeriesRenderer),
-                    $"Regression fit failed and was skipped: {ex.Message}",
-                    ex));
+                ChartDiagnostics.Emit(ChartReasons.ComputationSkipped.DiagnosticBy(nameof(RegressionSeriesRenderer), "Regression fit", ex.Message) with { Exception = ex });
             return null;
         }
 

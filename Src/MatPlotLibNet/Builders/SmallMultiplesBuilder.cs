@@ -21,8 +21,7 @@ public sealed class SmallMultiplesBuilder
     private double _panelWidth = DefaultPanelWidth;
     private double _panelHeight = DefaultPanelHeight;
     private MinMaxRange? _yLimits;
-    private DateTime? _windowEnd;
-    private TimeSpan _windowSpan;
+    private SharedTimeWindow? _window;
     private string? _title;
     private Action<AxesBuilder>? _configurePanel;
 
@@ -69,11 +68,11 @@ public sealed class SmallMultiplesBuilder
         return this;
     }
 
-    /// <summary>Pin every panel's x axis to the same time window, with time-aware ticks.</summary>
+    /// <summary>Pin every panel's x axis to the same time window, with time-aware ticks, and link the panels along it: a pan or a
+    /// zoom of any of them moves them all.</summary>
     public SmallMultiplesBuilder WithWindow(DateTime end, TimeSpan span)
     {
-        _windowEnd = end;
-        _windowSpan = span;
+        _window = new SharedTimeWindow(end, span);
         return this;
     }
 
@@ -115,6 +114,7 @@ public sealed class SmallMultiplesBuilder
         for (int i = 0; i < _panels.Count; i++)
         {
             var spec = _panels[i];
+            int panel = i;
             figure.AddSubPlot(wrap.At(i), ax =>
             {
                 ax.Plot(spec.X, spec.Y, spec.Configure);
@@ -122,10 +122,7 @@ public sealed class SmallMultiplesBuilder
                 {
                     ax.SetYLim(y.Min, y.Max);
                 }
-                if (_windowEnd is { } end)
-                {
-                    ax.PinTimeWindow(end, _windowSpan);
-                }
+                _window?.PinOn(ax, panel);
                 ax.Annotate(spec.Label, LabelX, LabelY, a => a.Coordinates = AnnotationCoordinates.AxesFraction);
                 ax.OpenFrame();
                 ax.WithLegend(visible: false);

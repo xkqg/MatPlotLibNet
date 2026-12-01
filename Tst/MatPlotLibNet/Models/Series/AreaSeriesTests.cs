@@ -9,6 +9,14 @@ namespace MatPlotLibNet.Tests.Models.Series;
 /// <summary>Verifies <see cref="AreaSeries"/> behaviour; what it starts from and the settings it stores are held by <see cref="Serialization.RestingValueCorpusTests"/> and the drawn-property round trips.</summary>
 public class AreaSeriesTests
 {
+    /// <summary>A fill of no values contributes nothing to the range of its axes: it is asked directly, as the axes do not ask a
+    /// series that holds no data.</summary>
+    [Fact]
+    public void AFillOfNoValues_ContributesNothingToTheRange()
+    {
+        Assert.Equal(default, new AreaSeries([], []).ComputeDataRange(new TestAxesContext()));
+    }
+
     /// <summary>A second curve the fill draws, set after the fill was made, holds one value for each position, as the verb that
     /// makes the fill refuses one that does not, in its words: the setter refuses it and the fill keeps the curve it had,
     /// whichever way it lies.</summary>

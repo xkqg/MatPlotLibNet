@@ -7,7 +7,7 @@
 
     <!-- NuGet Package Properties -->
     <PackageId>MatPlotLibNet</PackageId>
-    <Version>1.31.1</Version>
+    <Version>1.32.0</Version>
     <Description>A .NET 10 / .NET 8 charting library inspired by matplotlib: fluent API, DI-friendly, server-rendered SVG / PNG / PDF / animated GIF. 91 series types across 16 categories, 148 colormaps, 30 themes, LaTeX-style MathText, O(1) streaming, and a control room (Plt.OpsDashboard() - KPI tiles, state timelines and one shared trend window on a caller-supplied clock). No JavaScript framework, no WebView, no SaaS.</Description>
     <PackageTags>matplotlib;charting;plotting;charts;visualization;scientific-visualization;svg;blazor;maui;fluent-api;dotnet;financial-charts;candlestick;technical-indicators;trading;dashboard;mcp;chart;graph;plot;data-visualization;heatmap;scatter-plot;histogram;3d;streaming;real-time;animation;mathtext;statistics;signal-processing;csharp</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -17,6 +17,16 @@
 
   <ItemGroup>
     <PackageReference Include="System.Numerics.Tensors" Version="$(SystemNumericsTensorsVersion)" />
+  </ItemGroup>
+
+  <!-- The analyzer (Src/MatPlotLibNet.Analyzers) travels inside this package, under analyzers/dotnet/cs, where a compiler looks for
+       one: a project that references MatPlotLibNet gets its rules without a second package. The project reference orders the
+       build only: the core's code does not reference the analyzer (ReferenceOutputAssembly), and neither the package nor a project
+       that references this one depends on it (PrivateAssets). The path is the analyzer's own build for its one framework; a pack
+       that does not find it fails. -->
+  <ItemGroup>
+    <ProjectReference Include="..\MatPlotLibNet.Analyzers\MatPlotLibNet.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="..\MatPlotLibNet.Analyzers\bin\$(Configuration)\netstandard2.0\MatPlotLibNet.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
   </ItemGroup>
 
   <ItemGroup>

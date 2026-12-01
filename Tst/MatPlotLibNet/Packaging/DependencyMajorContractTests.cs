@@ -117,9 +117,11 @@ public class DependencyMajorContractTests
 
     /// <summary>The majors held back for consumers. SkiaSharp 4 ships no net8.0 asset in the WPF and Uno view
     /// packages, and Avalonia.Skia 12 is built on 3.x; HotChocolate's types appear in the GraphQL package's public
-    /// constructor; Uno 6 ships no net8.0 asset at all and the Uno control derives from an Uno type.</summary>
+    /// constructor; Uno 6 ships no net8.0 asset at all and the Uno control derives from an Uno type; the analyzer the core package
+    /// carries is built on the compiler of the oldest SDK the core serves, or that SDK does not load it.</summary>
     private static ContractPin[] Pins() =>
     [
+        new(AnalyzerProject, "Microsoft.CodeAnalysis.CSharp", 4),
         new("Src/MatPlotLibNet.Skia/MatPlotLibNet.Skia.csproj", "SkiaSharp", 3),
         new("Src/MatPlotLibNet.Skia/MatPlotLibNet.Skia.csproj", "SkiaSharp.HarfBuzz", 3),
         new("Src/MatPlotLibNet.Avalonia/MatPlotLibNet.Avalonia.csproj", "SkiaSharp", 3),
@@ -194,6 +196,20 @@ public class DependencyMajorContractTests
         Assert.True(holders.Length > 0,
             "Neither the Wpf nor the Uno package targets net8.0 any more, so SkiaSharp 4 is no longer held back by "
             + "their view packages: re-measure the family on 4.x and lift the pin.");
+    }
+
+    private const string AnalyzerProject = "Src/MatPlotLibNet.Analyzers/MatPlotLibNet.Analyzers.csproj";
+
+    [Fact]
+    public void TheRoslynPin_IsTheCompilerOfTheOldestSdkTheCorePackageServes()
+    {
+        // A compiler loads an analyzer only when it is at least the Roslyn the analyzer was built on; an older one skips it with
+        // warning CS8032 and the rules say nothing. The core package serves net8.0, whose SDK (the 8.0.1xx band) compiles with
+        // Roslyn 4.8, so the analyzer is built on 4.8.0 exactly, and the pin can move only when the core stops serving net8.0.
+        Assert.Contains("net8.0", TargetFrameworks("Src/MatPlotLibNet/MatPlotLibNet.csproj").Split(';'));
+
+        var use = Assert.Single(AllUses(), u => u.Project == AnalyzerProject && u.Package == "Microsoft.CodeAnalysis.CSharp");
+        Assert.Equal("4.8.0", use.Version);
     }
 
     [Fact]

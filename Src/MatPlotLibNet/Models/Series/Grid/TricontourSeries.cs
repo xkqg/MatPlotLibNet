@@ -103,7 +103,7 @@ public sealed class TricontourSeries : ChartSeries, IColormappable, INormalizabl
     }
 
     /// <inheritdoc />
-    internal override bool HoldsNoData => X.Length == 0;
+    private protected override bool? HoldsData => X.Length > 0;
 
     /// <inheritdoc />
     /// <remarks>The surface fills the extent of its points, so the axes end there, with no margin past them: sticky edges on all four

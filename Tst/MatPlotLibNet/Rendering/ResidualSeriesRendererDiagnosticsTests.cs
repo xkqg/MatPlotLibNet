@@ -31,7 +31,7 @@ public class ResidualSeriesRendererDiagnosticsTests
             .AddSubPlot(1, 1, 1, ax => ax.Residplot([1.0, 2.0], [1.0]))
             .ToSvg();
 
-        Assert.Contains(capture.Seen, d => d.Source == "ResidualSeriesRenderer" && d.Exception is not null);
+        Assert.Contains(capture.Seen, d => d.Source == "ResidualSeriesRenderer" && d.Id == "MPL0005" && d.Exception is not null);
         Assert.Contains("<svg", svg);
     }
 
@@ -46,7 +46,7 @@ public class ResidualSeriesRendererDiagnosticsTests
             .AddSubPlot(1, 1, 1, ax => ax.Residplot([1.0, 2.0], [1.0, 2.0, 3.0]))
             .ToSvg();
 
-        Assert.Contains(capture.Seen, d => d.Source == "ResidualSeriesRenderer" && d.Exception is not null);
+        Assert.Contains(capture.Seen, d => d.Source == "ResidualSeriesRenderer" && d.Id == "MPL0005" && d.Exception is not null);
         Assert.Contains("<svg", svg);
     }
 
@@ -65,6 +65,8 @@ public class ResidualSeriesRendererDiagnosticsTests
         Assert.Equal(new DataRangeContribution(0, 1, -1, 1), range);
         Assert.NotNull(capture.Last);
         Assert.Equal("ResidualSeries", capture.Last!.Value.Source);
+        Assert.Equal("MPL0005", capture.Last.Value.Id);
+        Assert.StartsWith("Residual range computation failed and was skipped: ", capture.Last.Value.Message, StringComparison.Ordinal);
         Assert.NotNull(capture.Last.Value.Exception);
     }
 }

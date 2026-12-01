@@ -178,6 +178,17 @@ public sealed class PairGridSeries : ChartSeries, IKeepsDataCopy, IDotSeries, IS
     }
 
     /// <inheritdoc />
+    private protected override bool? HoldsData => Variables.Length > 0;
+
+    /// <inheritdoc />
+    /// <remarks>False: its range is pinned to the count of its variables, under every theme.</remarks>
+    internal override bool HoldsNoData => false;
+
+    /// <inheritdoc />
+    /// <remarks>From the variables: its range is pinned to their count whatever they hold.</remarks>
+    private protected override bool PlacesAValueOf(DataRangeContribution extent) => Variables.DrawableRange() is not null;
+
+    /// <inheritdoc />
     /// <remarks>The pair-grid renders sub-cells in their own sub-panel coordinate
     /// systems; the outer axes only need a placeholder range <c>[0, n]</c> so spine
     /// rendering and any consumer that reads the parent data range stays sane. The

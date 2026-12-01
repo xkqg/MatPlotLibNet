@@ -130,17 +130,19 @@ public class OpsDashboardBuilderTests
     }
 
     /// <summary>Without a window the panels are left to auto-scale — the builder does not invent one, because
-    /// it has no clock to invent it from.</summary>
+    /// it has no clock to invent it from — and each to its own: there is no window to link them by.</summary>
     [Fact]
     public void WithoutAWindow_NoBoundsArePinned()
     {
         var figure = Plt.OpsDashboard()
             .AddTile(15)
+            .AddTimeline([new StateSegment(0, 1, "Up", Colors.Gray)])
             .AddTrend([0, 1], [1, 2])
             .Build()
             .Build();
 
-        Assert.Null(figure.SubPlots[1].XAxis.Min);
+        Assert.Null(figure.SubPlots[^1].XAxis.Min);
+        Assert.All(figure.SubPlots, panel => Assert.Null(panel.ShareXWith));
     }
 
     /// <summary>The normal band is shaded behind the traces, so a deviation is visible without reading the axis.</summary>

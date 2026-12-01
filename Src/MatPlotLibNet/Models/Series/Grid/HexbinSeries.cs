@@ -51,9 +51,9 @@ public sealed class HexbinSeries : ChartSeries, IColormappable, INormalizable, I
     public INormalizer? Normalizer { get; set => Change(ref field, value); }
 
     /// <summary>Initializes a new instance of <see cref="HexbinSeries"/> with the specified scatter data.</summary>
-    public HexbinSeries(double[] x, double[] y)
+    public HexbinSeries(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y)
     {
-        x.ThrowIfMisaligned(y);
+        y.ThrowIfNotPairedWith(x);
         X = x;
         Y = y;
     }
@@ -119,6 +119,9 @@ public sealed class HexbinSeries : ChartSeries, IColormappable, INormalizable, I
 
         return smallest;
     }
+
+    /// <inheritdoc />
+    private protected override bool? HoldsData => X.Length > 0 && Y.Length > 0;
 
     /// <inheritdoc />
     /// <remarks>The extent of the hexagonal grid, whose corners matplotlib's <c>hexbin</c> makes the data

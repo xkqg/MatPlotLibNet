@@ -77,6 +77,9 @@ public sealed class StreamplotSeries : ChartSeries, IHasColor, ISeriesKind<Strea
     }
 
     /// <inheritdoc />
+    private protected override bool? HoldsData => X.Length > 0 && Y.Length > 0;
+
+    /// <inheritdoc />
     public override DataRangeContribution ComputeDataRange(IAxesContext context)
     {
         // Over the drawable grid coordinates only: a missing one (NaN) and an infinity are left out. The grid's edges are sticky, as

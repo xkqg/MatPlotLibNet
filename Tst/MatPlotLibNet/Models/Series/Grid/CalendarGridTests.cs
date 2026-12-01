@@ -407,7 +407,7 @@ public class CalendarGridTests
         var error = Assert.Throws<ArgumentException>(() => GridAxesExtensions.CalendarGrid.Of(dates, [1, 2, 3], DayOfWeek.Monday));
 
         Assert.Equal("values", error.ParamName);
-        Assert.Equal(3.RefusalAgainst(4, "values"), error.Message);
+        Assert.Equal(LengthRefusals.Unpaired("dates", 4, "values", 3), error.Message);
     }
 
     /// <summary>A week start that is not a day of the week is refused by name.</summary>

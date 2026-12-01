@@ -34,7 +34,7 @@ dotnet add package MatPlotLibNet.Blazor
               CssClass="live-chart" />
 ```
 
-The component connects to a `ChartHub` endpoint. It updates automatically when the server calls `IChartPublisher.PublishSvgAsync` for this chart id. When the figure has `.WithServerInteraction(...)` the component also sends the viewer's gestures: it hands the script inside the SVG the connection its client holds, so the page needs no JavaScript and sets no `window.__mpl_signalr_connection`, and a redraw that arrives in the middle of a drag is mounted when the chart is idle.
+The component connects to a `ChartHub` endpoint, which the server maps with `app.MapChartHub()` at the path the component's `HubUrl` names (`/charts-hub` when neither names one); a server that answers there without the hub is said as the diagnostic `MPL0016` with the words of `MPL0027`, which name the address and that call. It updates automatically when the server calls `IChartPublisher.PublishSvgAsync` for this chart id. When the figure has `.WithServerInteraction(...)` the component also sends the viewer's gestures: it hands the script inside the SVG the connection its client holds, so the page needs no JavaScript and sets no `window.__mpl_signalr_connection`, and a redraw that arrives in the middle of a drag is mounted when the chart is idle.
 
 ### Bidirectional interaction (v1.2.0)
 

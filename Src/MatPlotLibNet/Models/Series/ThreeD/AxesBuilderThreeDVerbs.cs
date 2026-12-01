@@ -25,29 +25,29 @@ public static class AxesBuilderThreeDVerbs
             => axes.Configured(axes.Axes.Wireframe(x, y, z), configure);
 
         /// <summary>Adds a 3D scatter series to the axes.</summary>
-        public AxesBuilder Scatter3D(double[] x, double[] y, double[] z, Action<Scatter3DSeries>? configure = null)
+        public AxesBuilder Scatter3D(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z, Action<Scatter3DSeries>? configure = null)
             => axes.Configured(axes.Axes.Scatter3D(x, y, z), configure);
 
         /// <summary>Adds a 3D stem series to the axes.</summary>
-        public AxesBuilder Stem3D(double[] x, double[] y, double[] z, Action<Stem3DSeries>? configure = null)
+        public AxesBuilder Stem3D(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z, Action<Stem3DSeries>? configure = null)
             => axes.Configured(axes.Axes.Stem3D(x, y, z), configure);
 
         /// <summary>Adds a 3D bar series to the axes.</summary>
-        public AxesBuilder Bar3D(double[] x, double[] y, double[] z, Action<Bar3DSeries>? configure = null)
+        public AxesBuilder Bar3D(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z, Action<Bar3DSeries>? configure = null)
             => axes.Configured(axes.Axes.Bar3D(x, y, z), configure);
 
         /// <summary>Adds a planar 3D bar series — flat translucent rectangles placed on Y planes.
         /// Reproduces matplotlib's <c>ax.bar(xs, heights, zs=y, zdir='y')</c> pattern
         /// (also known as "2D bars in different planes" or a "skyscraper plot").</summary>
-        public AxesBuilder PlanarBar3D(double[] x, double[] y, double[] z, Action<PlanarBar3DSeries>? configure = null)
+        public AxesBuilder PlanarBar3D(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z, Action<PlanarBar3DSeries>? configure = null)
             => axes.Configured(axes.Axes.PlanarBar3D(x, y, z), configure);
 
         /// <summary>Adds a 3D line (polyline) series to the axes.</summary>
-        public AxesBuilder Plot3D(double[] x, double[] y, double[] z, Action<Line3DSeries>? configure = null)
+        public AxesBuilder Plot3D(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z, Action<Line3DSeries>? configure = null)
             => axes.Configured(axes.Axes.Plot3D(x, y, z), configure);
 
         /// <summary>Adds a triangulated surface series to the axes.</summary>
-        public AxesBuilder Trisurf(double[] x, double[] y, double[] z, Action<Trisurf3DSeries>? configure = null)
+        public AxesBuilder Trisurf(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z, Action<Trisurf3DSeries>? configure = null)
             => axes.Configured(axes.Axes.Trisurf(x, y, z), configure);
 
         /// <summary>Adds a 3D contour series to the axes.</summary>
@@ -55,7 +55,7 @@ public static class AxesBuilderThreeDVerbs
             => axes.Configured(axes.Axes.Contour3D(x, y, z), configure);
 
         /// <summary>Adds a 3D quiver (vector field) series to the axes.</summary>
-        public AxesBuilder Quiver3D(double[] x, double[] y, double[] z, double[] u, double[] v, double[] w, Action<Quiver3DSeries>? configure = null)
+        public AxesBuilder Quiver3D(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z, [Diagnostics.PairsWith(Partner = nameof(x))] double[] u, [Diagnostics.PairsWith(Partner = nameof(x))] double[] v, [Diagnostics.PairsWith(Partner = nameof(x))] double[] w, Action<Quiver3DSeries>? configure = null)
             => axes.Configured(axes.Axes.Quiver3D(x, y, z, u, v, w), configure);
 
         /// <summary>Adds a voxel series to the axes.</summary>

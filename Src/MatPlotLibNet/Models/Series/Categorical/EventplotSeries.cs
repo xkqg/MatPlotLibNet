@@ -48,7 +48,7 @@ public sealed class EventplotSeries : ChartSeries, ISeriesKind<EventplotSeries>,
 
     /// <inheritdoc />
     /// <remarks>No row holds an event.</remarks>
-    internal override bool HoldsNoData => !Positions.Any(p => p.Length > 0);
+    private protected override bool? HoldsData => Positions.Any(p => p.Length > 0);
 
     /// <inheritdoc />
     /// <remarks>matplotlib's <c>eventplot</c> adds its rows to the data limits and asks for the autoscale only when a row holds an event

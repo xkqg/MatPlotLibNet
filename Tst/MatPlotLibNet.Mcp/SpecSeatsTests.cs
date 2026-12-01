@@ -127,7 +127,7 @@ public class SpecSeatsTests
         var refusal = RefusalAt(seat, """{"type":"line","xData":[1,2,3]}""");
 
         Assert.Contains($"$.subPlots[0].{seat.Path}", refusal.Message);
-        Assert.Contains(LengthRefusals.Opening, refusal.Message);
+        Assert.Contains(LengthRefusals.Unpaired("x", 3, "y", 0), refusal.Message);
     }
 
     [Theory]

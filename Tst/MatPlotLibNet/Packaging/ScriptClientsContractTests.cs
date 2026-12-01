@@ -4,6 +4,7 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using MatPlotLibNet.Diagnostics;
 using MatPlotLibNet.Interaction;
 using MatPlotLibNet.Rendering.Svg;
 
@@ -13,7 +14,8 @@ namespace MatPlotLibNet.Tests.Packaging;
 /// packages share, the Blazor package's page script) speak the chart hub and the SVG a chart carries by the names the C# side
 /// owns, but cannot read a C# constant. This holds every name they spell to its owner: the hub methods to
 /// <see cref="HubMethodNames"/>, the part marker to <see cref="SvgPartMarker"/>, the busy attribute to
-/// <see cref="SvgAttributes.Busy"/>. It also holds the client to one owner: the framework packages take it from
+/// <see cref="SvgAttributes.Busy"/>, the words of a hub that is not mapped to <see cref="ChartReasons.HubNotMapped"/>, the hub's
+/// default path to <see cref="ChartHubRoute.Default"/>. It also holds the client to one owner: the framework packages take it from
 /// <c>@matplotlibnet/client</c> and keep no copy of their own.</summary>
 public partial class ScriptClientsContractTests
 {
@@ -55,6 +57,37 @@ public partial class ScriptClientsContractTests
 
         Assert.NotEmpty(names);
         Assert.All(names, name => Assert.Contains(name, HubNames()));
+    }
+
+    [GeneratedRegex(@"const HUB_NOT_MAPPED = \{ id: '(?<id>[^']+)', format: '(?<format>[^']+)' \}")]
+    private static partial Regex HubNotMappedReason();
+
+    /// <summary>A quoted path that ends in <c>hub</c>: the default a binding connects to.</summary>
+    [GeneratedRegex(@"'(?<route>/[A-Za-z-]*hub)'")]
+    private static partial Regex HubRoute();
+
+    /// <summary>The client refuses a connect to a server that maps no chart hub with the words and the id the .NET client refuses it
+    /// with, so a reader of either finds the same row on the page of diagnostics.</summary>
+    [Fact]
+    public void TheClient_RefusesAHubNotMapped_WithTheWordsOfTheReason()
+    {
+        var reason = HubNotMappedReason().Match(Read(Client, "src", "lib", "chart-subscription.client.ts"));
+
+        Assert.True(reason.Success, "the client holds no HUB_NOT_MAPPED reason");
+        Assert.Equal(ChartReasons.HubNotMapped.Id, reason.Groups["id"].Value);
+        Assert.Equal(ChartReasons.HubNotMapped.Format, reason.Groups["format"].Value);
+    }
+
+    /// <summary>A binding connects to the path <c>MapChartHub</c> maps the hub at when a program names none.</summary>
+    [Theory]
+    [MemberData(nameof(BindingNames))]
+    public void ABinding_ConnectsByDefaultToThePathTheHubIsMappedAt(string binding)
+    {
+        var routes = RepositoryTree.Files($"Src/{binding}/src/lib", "*.ts")
+            .SelectMany(file => HubRoute().Matches(file.Text)).Select(m => m.Groups["route"].Value).ToList();
+
+        Assert.NotEmpty(routes);
+        Assert.All(routes, route => Assert.Equal(ChartHubRoute.Default, route));
     }
 
     [Fact]

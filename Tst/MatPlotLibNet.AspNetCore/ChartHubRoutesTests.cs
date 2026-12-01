@@ -14,8 +14,9 @@ namespace MatPlotLibNet.AspNetCore.Tests;
 [Collection("ChartDiagnosticsGlobalState")]
 public class ChartHubRoutesTests
 {
-    /// <summary>A gesture for a chart the registry does not hold (one that ended, or a page that names another id) goes nowhere; it
-    /// is said where the library says what it could not use, so the miss can be seen.</summary>
+    /// <summary>A gesture for a chart the registry does not hold (one that ended, a page that names another id, or a chart that is
+    /// only published and never registered) goes nowhere; it is said where the library says what it could not use, with the call that
+    /// makes a chart take gestures, so the miss can be seen and mended.</summary>
     [Fact]
     public void AGestureForAChartNotRegistered_IsSaidAsADiagnostic()
     {
@@ -28,7 +29,9 @@ public class ChartHubRoutesTests
 
         var said = Assert.Single(diagnostics.Seen);
         Assert.Equal(nameof(ChartHub), said.Source);
+        Assert.Equal("MPL0013", said.Id);
         Assert.Contains("'gone'", said.Message, StringComparison.Ordinal);
+        Assert.Contains("FigureRegistry.Register", said.Message, StringComparison.Ordinal);
     }
 
     public static TheoryData<string, FigureInteractionEvent> Routes() => new()

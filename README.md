@@ -16,7 +16,45 @@ ASP.NET Core, inside a Verso notebook cell, and TypeScript clients are there for
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/xkqg/MatPlotLibNet)](https://github.com/xkqg/MatPlotLibNet)
 
+## What do you want to do?
+
+| I want to… | Install | First line |
+|---|---|---|
+| [A picture as SVG](https://xkqg.github.io/MatPlotLibNet/cookbook/line-charts.html) | `dotnet add package MatPlotLibNet` | `Plt.Create().Plot(x, y).Save("chart.svg")` |
+| [A picture as PNG, PDF or GIF](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/MatPlotLibNet.Skia/README.md) | `dotnet add package MatPlotLibNet.Skia` | `Plt.Create().Plot(x, y).Save("chart.png")` |
+| [A chart in a WPF window](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/MatPlotLibNet.Wpf/README.md) | `dotnet add package MatPlotLibNet.Wpf` | `new MplChartControl { Figure = Plt.Create().Plot(x, y).Build() }` |
+| [A chart in an Avalonia window](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/MatPlotLibNet.Avalonia/README.md) | `dotnet add package MatPlotLibNet.Avalonia` | `<local:MplChartControl Figure="{Binding MyFigure}" />` |
+| [A chart in a .NET MAUI app](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/MatPlotLibNet.Maui/README.md) | `dotnet add package MatPlotLibNet.Maui` | `<mpl:MplChartView Figure="{Binding ChartFigure}" />` |
+| [A chart in an Uno Platform app](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/MatPlotLibNet.Uno/README.md) | `dotnet add package MatPlotLibNet.Uno` | `<local:MplChartElement Figure="{x:Bind MyFigure, Mode=OneWay}" />` |
+| [A chart on a Blazor page](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/MatPlotLibNet.Blazor/README.md) | `dotnet add package MatPlotLibNet.Blazor` | `<MplChart Figure="@_figure" CssClass="my-chart" />` |
+| [A live chart that every viewer sees](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/MatPlotLibNet.AspNetCore/README.md) | `dotnet add package MatPlotLibNet.AspNetCore` | `app.MapChartHub()` |
+| [A chart in a React app](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/matplotlibnet-react/README.md) | `npm install @matplotlibnet/react` | `<MplChart chartUrl="/api/chart.svg" cssClass="my-chart" />` |
+| [A chart in a Vue app](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/matplotlibnet-vue/README.md) | `npm install @matplotlibnet/vue` | `<MplChart chartUrl="/api/chart.svg" cssClass="my-chart" />` |
+| [A chart in an Angular app](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/matplotlibnet-angular/README.md) | `npm install @matplotlibnet/angular` | `<mpl-chart [chartUrl]="'/api/chart.svg'" [cssClass]="'my-chart'"></mpl-chart>` |
+| [A chart in a Verso notebook cell](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/MatPlotLibNet.Verso/README.md) | Verso's Extensions panel | `#r "nuget: MatPlotLibNet"` |
+| [A chart in your browser, from a console program](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/MatPlotLibNet.Interactive/README.md) | `dotnet add package MatPlotLibNet.Interactive` | `await figure.ShowAsync()` |
+| [Indicators over the columns of a data frame](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/MatPlotLibNet.DataFrame/README.md) | `dotnet add package MatPlotLibNet.DataFrame` | `new Atr(df.Hlc("high", "low", "close")).Compute()` |
+| [A map](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/MatPlotLibNet.Geo/README.md) | `dotnet add package MatPlotLibNet.Geo` | `ax.Coastlines(GeoProjection.Robinson)` |
+| [A control room of tiles and timelines](https://xkqg.github.io/MatPlotLibNet/cookbook/dashboard.html) | `dotnet add package MatPlotLibNet` | `Plt.OpsDashboard()` |
+| [An AI assistant that draws charts](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/MatPlotLibNet.Mcp/README.md) | nothing to install, a host runs the tool | `dnx MatPlotLibNet.Mcp` |
+
+A new project starts from a template: `dotnet new install MatPlotLibNet.Templates`, then `dotnet new mpl-console` (a picture as PNG, PDF or GIF), `dotnet new mpl-wpf` (a chart in a WPF window), `dotnet new mpl-blazor` (a chart on a Blazor page), `dotnet new mpl-blazor-live` (a live chart that every viewer sees).
+
 ## Where this is going
+
+**1.32.0** makes the library easier to start with. The top of this page is a table of 17 things you may want to make, each with the
+package to install, the first line to write and a link to the page that explains it, and `dotnet new install MatPlotLibNet.Templates` gives four projects that draw a chart as
+they are: a console picture, a WPF window, a Blazor page and a live Blazor page. A chart that draws nothing, or is not wired, says why: every
+reason the library speaks has an id from `MPL0001` to `MPL0028` (listed in the cookbook's Diagnostics page), an indicator short of bars, a
+verb that changes the last series when there is none and a series of nothing but NaN are named, and an unmapped hub says
+`app.MapChartHub()`. `Save` loads `MatPlotLibNet.Skia` by itself when the program references it, and refuses `.jpg` and every other
+extension no format is written in, where it wrote SVG text under that name. The compiler now warns, in the words the call would be refused
+in, at `Plot([1.0, 2, 3], [1.0, 2])` and at a `Save("chart.png")` the program cannot write. `Plt.FinanceDashboard(bars)` lays out candles,
+volume and a panel for each indicator on one time axis, and the volume of the financial template now stands under its candles (it stood up
+to 2.2 pixels aside); the time panels of an ops dashboard move together. A live chart whose viewer stops reading no longer holds up the
+others: with two viewers and a frame every 20 ms, the viewer that still read received 200 of 200 frames where it received 7, and a publish
+to a viewer whose sends take 5 ms returns in 61 us instead of 15 448 us. A country handed out by `NaturalEarth110m` is a copy, so an edit
+reaches no other map, and the publish lists the MCP server in the MCP registry itself.
 
 **1.31.1** lets several charts share one page, and one chart its viewers, components and threads. Every figure writes SVG ids of
 its own, hashed as matplotlib hashes them, so two charts never clip each other or share a title (`RcParamKeys.SvgHashSalt` fixes the
@@ -58,32 +96,6 @@ instead of failing, a style (`Plt.Style`) dresses the figure, the streaming cont
 figure shown in the browser is let go of when its handle is disposed. A logit axis spreads probabilities as matplotlib's logit
 scale does, where it was drawn as a linear one, and a linked X axis can stand below the plot (`WithAddBottomXAxis`).
 
-**1.29.0** puts shapes on an axes and lets an axis show another unit. A rectangle, a polygon, an arrow, a circle, an
-ellipse, a wedge and an arc (`AddPatch`) are placed in data coordinates and bend with the axes they stand on, as
-matplotlib's patches do: on a log axis a circle bends and a straight edge stays straight. They count in the automatic
-range, a labelled one has a row in the legend, and they travel through JSON and the MCP server. A top or side axis can
-show the same values in another unit through a function and its inverse (`Link` with an `AxisTransform`: degrees
-Celsius against Fahrenheit, a frequency against its period), as matplotlib's `secondary_xaxis` and `secondary_yaxis`
-do. The top X axis now follows its own tick locator and scale, a series on it follows a log primary Y axis, a
-translucent line or text keeps its opacity in the SVG, a figure built with `AddSubPlot(rows, cols, index)` keeps its
-cell through JSON, and the MCP server draws a spec that holds shapes, spans or annotations and no series. The three
-rows that were still to come on the roadmap are done.
-
-The releases before these four are in the [CHANGELOG](CHANGELOG.md), and in code on the wiki's
-[examples page](https://github.com/xkqg/MatPlotLibNet/wiki/Examples). From here, releases follow what the community needs:
-bug fixes, documentation, and whatever comes up in real use. Open a
-[Discussion](https://github.com/xkqg/MatPlotLibNet/discussions) or an
-[Issue](https://github.com/xkqg/MatPlotLibNet/issues); that is what decides the next release. Every release, with
-its migration notes, is listed in the [CHANGELOG](CHANGELOG.md), and the [roadmap](ROADMAP.md) says what is done,
-what is still to come and what is left out on purpose, with a section for each row on the
-[wiki's page](https://github.com/xkqg/MatPlotLibNet/wiki/Roadmap).
-
-Quality bar: every class must pass a strict coverage gate of ≥90 % line and branch coverage (1,753 classes, at
-99.9 % line / 99.2 % branch) across 32,257 tests, on Windows and on Linux. A separate suite (`Tst/MatPlotLibNet.Fidelity`) compares the
-rendering with reference images drawn by matplotlib, and CI runs it.
-
----
-
 ## Documentation
 
 - **[Wiki](https://github.com/xkqg/MatPlotLibNet/wiki)** — getting started, cheatsheet, all 91 chart types, the
@@ -118,6 +130,7 @@ rendering with reference images drawn by matplotlib, and CI runs it.
 | **[MatPlotLibNet.Verso](https://www.nuget.org/packages/MatPlotLibNet.Verso)** | Verso → Extensions panel | A chart inside a Verso notebook cell, drawn as SVG ([cookbook](docs/cookbook/verso.md)) |
 | **MatPlotLibNet.Notebooks** | `#r "nuget: MatPlotLibNet.Notebooks"` | Inline SVG in Polyglot / Jupyter notebooks. Microsoft has ended Polyglot Notebooks and .NET Interactive, which this package builds on, so existing notebooks keep working but nothing new is coming — for new work use **MatPlotLibNet.Verso** |
 | **[MatPlotLibNet.Mcp](https://www.nuget.org/packages/MatPlotLibNet.Mcp)** | `dnx MatPlotLibNet.Mcp` | MCP server — an AI agent renders charts over stdio ([cookbook](docs/cookbook/mcp.md)) |
+| **MatPlotLibNet.Templates** | `dotnet new install MatPlotLibNet.Templates` | Project templates for `dotnet new`: `mpl-console`, `mpl-wpf`, `mpl-blazor` and `mpl-blazor-live`, each a new project that draws a chart |
 | **@matplotlibnet/angular** | `npm install @matplotlibnet/angular` | Angular components + TypeScript SignalR client |
 | **@matplotlibnet/react** | `npm install @matplotlibnet/react` | React hooks + components + TypeScript SignalR client |
 | **@matplotlibnet/vue** | `npm install @matplotlibnet/vue` | Vue 3 composables + TypeScript SignalR client |

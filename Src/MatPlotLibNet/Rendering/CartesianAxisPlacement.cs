@@ -1,6 +1,7 @@
 // Copyright (c) 2026 H.P. Gansevoort. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using MatPlotLibNet.Diagnostics;
 using MatPlotLibNet.Models;
 using MatPlotLibNet.Models.Series;
 using MatPlotLibNet.Rendering.Layout;
@@ -336,7 +337,7 @@ internal readonly struct CartesianAxisPlacement(Axes axes, Rect plotArea, IRende
         var source = axis.LinkedTickSource(axes.AxisAlong(isX).Scale.Rule);
         var shown = drawn.Along(isX);
         if (link.ImageOf(shown) is not { } image)
-            return new LinkedTicks(placement, [], source, UnplacedLinkDiagnostic(name, shown));
+            return new LinkedTicks(placement, [], source, ChartReasons.LinkCannotPlaceRange.Diagnostic(name, shown.Lo, shown.Hi));
 
         double[] ticks = [.. axis.TickValuesBetween(source, image.Interval, plotArea.LengthAlong(isX), theme, isX)
             .Where(tick => placement.PixelAlong(tick, isX).IsDrawable())];
@@ -350,16 +351,7 @@ internal readonly struct CartesianAxisPlacement(Axes axes, Rect plotArea, IRende
     /// <param name="Diagnostic">Why there are no ticks, when the link cannot place the primary's range; otherwise
     /// <see langword="null"/>.</param>
     private readonly record struct LinkedTicks(LinkedTickPlacement Placement, double[] Ticks, TickSource Source,
-        Diagnostics.ChartDiagnostic? Diagnostic);
-
-    /// <summary>What a linked axis reports when its link cannot place the primary's range <paramref name="shown"/>. The report
-    /// names the renderer that draws the axis, as it always has.</summary>
-    /// <param name="axis">Which axis it is, as the message names it: "Y", "top X" or "bottom X".</param>
-    /// <param name="shown">The range the primary shows along that axis.</param>
-    private static Diagnostics.ChartDiagnostic UnplacedLinkDiagnostic(string axis, Range1D shown) => new(nameof(CartesianAxesRenderer),
-        string.Invariant(
-            $"A linked {axis} axis draws no ticks: its transform cannot show the primary range {shown.Lo}..{shown.Hi} (a reciprocal across 0, a logarithm or a power reaching below 0, or a function that is no number at an end or maps both ends to one value)."),
-        null);
+        ChartDiagnostic? Diagnostic);
 
     /// <summary>From a placed slot's edge to the far side of what it draws, as its part draws it: its tick labels measured
     /// in the context its part draws them with (<see cref="PlacedAxis.OwnSideLabelReach"/>: none for a slot that does not label its own

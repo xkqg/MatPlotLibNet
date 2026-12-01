@@ -128,6 +128,53 @@ public class GeoMapRoundTripTests
         Assert.True(json.Length < 3000, $"the JSON of a map of 177 countries is {json.Length} characters");
     }
 
+    /// <summary>A map a verb made of a built-in set draws and writes the set the package holds: drawing it and writing its JSON copy
+    /// no feature, however often (the trap of handing a caller copies: a copy on the draw path).</summary>
+    [Fact]
+    public void AMapOfABuiltInSet_DrawsAndWritesTheSetThePackageHolds_CopyingNothing()
+    {
+        var figure = Map(ax => ax.WithProjection(GeoProjection.Robinson).Land(Colors.Green).Coastlines().Borders());
+        _ = figure.ToSvg();
+        _ = Serializer.ToJson(figure);
+
+        var layers = figure.SubPlots[0].Series.Cast<GeoPolygonSeries>().ToList();
+
+        Assert.Same(NaturalEarth110m.HeldCountries, layers[0].DrawnFeatures);
+        Assert.Same(NaturalEarth110m.HeldCoastlines, layers[1].DrawnFeatures);
+        Assert.Same(NaturalEarth110m.HeldBoundaryLines, layers[2].DrawnFeatures);
+    }
+
+    /// <summary>A caller that asks a map of a built-in set for its features is handed copies of its own, the same list every time,
+    /// which the map then draws and writes: while they hold what the set holds the map is still written as the id of the set; an
+    /// edit of one is that map's alone, written with it, and the next map and the next caller see the set as it was read. Measured
+    /// before the change: the edit reached the one set the package holds, so every later map of the process carried it, and the
+    /// edited map was written as the id of the set, the edit lost.</summary>
+    [Fact]
+    public void AMapFeatureACallerEdits_IsThatMapsOwn_AndTheNextMapSeesTheSetAsItWasRead()
+    {
+        var figure = Map(ax => ax.WithProjection(GeoProjection.PlateCarree).Land(Colors.Green));
+        var land = (GeoPolygonSeries)figure.SubPlots[0].Series[0];
+        var features = land.Features;
+        string name = features[0].Properties["NAME"];
+        try
+        {
+            Assert.Same(features, land.Features);
+            Assert.Contains("ne_110m_admin_0_countries", Serializer.ToJson(figure));
+
+            features[0].Properties["NAME"] = "Elsewhere";
+
+            string json = Serializer.ToJson(figure);
+            Assert.DoesNotContain("ne_110m_admin_0_countries", json);
+            Assert.Contains("Elsewhere", json);
+            Assert.Contains("ne_110m_admin_0_countries", Serializer.ToJson(Map(ax => ax.WithProjection(GeoProjection.PlateCarree).Land(Colors.Green))));
+            Assert.Equal(name, NaturalEarth110m.Countries()[0].Properties["NAME"]);
+        }
+        finally
+        {
+            features[0].Properties["NAME"] = name;
+        }
+    }
+
     [Fact]
     public void FeaturesOfYourOwn_AreEmbeddedExactly_HolesAndPropertiesIncluded()
     {

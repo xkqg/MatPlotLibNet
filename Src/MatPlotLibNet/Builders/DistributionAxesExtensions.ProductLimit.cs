@@ -104,7 +104,7 @@ public static partial class DistributionAxesExtensions
 
             if (durations is null) throw Refused("carries no durations.");
             if (observed is null) throw Refused("carries no Observed flags.");
-            observed.Length.ThrowIfMisaligned(durations.Length, paramName, $"group '{label}'");
+            observed.Length.ThrowIfNotPairedWith(durations.Length, $"{nameof(durations)} of group '{label}'", $"{nameof(observed)} of group '{label}'", paramName);
 
             if (durations.Length == 0) throw Refused("has no subjects; a survival curve is estimated from 1 or more.");
             for (int i = 0; i < durations.Length; i++)

@@ -45,6 +45,27 @@ public class ChartSubscriptionClientDiagnosticsTests
         Assert.NotNull(capture.Last.Value.Exception);
     }
 
+    /// <summary>A server that answers but maps no chart hub (a program that forgot <c>app.MapChartHub()</c>) is refused at the connect
+    /// with the one reason that names the address and the call, and nothing else is said. SignalR's own answer is the 404 of the
+    /// negotiation as an <see cref="HttpRequestException"/> that names neither; the refusal keeps its type and its status code, so a
+    /// caller that catches it still does, and holds it as its cause.</summary>
+    [Fact]
+    public async Task AConnectToAServerWithoutTheHub_IsRefusedWithTheOneReasonThatNamesTheCall()
+    {
+        await using var host = new StreamingHostFixture(mapHub: false);
+        using var capture = new DiagnosticsCapture();
+        await using var client = new ChartSubscriptionClient();
+
+        var refused = await Assert.ThrowsAsync<HttpRequestException>(() => client.ConnectAsync(host.HubUrl, TestContext.Current.CancellationToken));
+
+        Assert.Equal(ChartReasons.HubNotMapped.Id, refused.HelpLink);
+        Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, Assert.IsType<HttpRequestException>(refused.InnerException).StatusCode);
+        Assert.Contains(host.HubUrl, refused.Message, StringComparison.Ordinal);
+        Assert.Contains("app.MapChartHub()", refused.Message, StringComparison.Ordinal);
+        Assert.Empty(capture.Seen);
+    }
+
     /// <summary>A test-only <see cref="HubConnection"/> whose <see cref="StartAsync"/> is overridden
     /// as a no-op (so no real transport/protocol negotiation is ever attempted — <c>DisposeAsync</c>
     /// is virtual, this is the production-code seam being exercised, not a mock of it) and whose

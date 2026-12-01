@@ -17,7 +17,7 @@ public static class AxesBuilderCategoricalVerbs
         public AxesBuilder SetBarMode(BarMode mode) { axes.Axes.BarMode = mode; return axes; }
 
         /// <summary>Adds a bar series to the axes.</summary>
-        public AxesBuilder Bar(string[] categories, double[] values, Action<BarSeries>? configure = null)
+        public AxesBuilder Bar(string[] categories, [Diagnostics.PairsWith(Partner = nameof(categories))] double[] values, Action<BarSeries>? configure = null)
             => axes.Configured(axes.Axes.Bar(categories, values), configure);
 
         /// <summary>Adds several bars per category in one call: one series per group, each labelled with the
@@ -84,15 +84,15 @@ public static class AxesBuilderCategoricalVerbs
         /// <summary>Adds a waterfall chart series to the axes: each value is a change on the running total, and a step marked
         /// in <see cref="WaterfallSeries.TotalIndices"/> (set in <paramref name="configure"/>) is a total, a level that stands
         /// on zero in <see cref="WaterfallSeries.TotalColor"/>.</summary>
-        public AxesBuilder Waterfall(string[] categories, double[] values, Action<WaterfallSeries>? configure = null)
+        public AxesBuilder Waterfall(string[] categories, [Diagnostics.PairsWith(Partner = nameof(categories))] double[] values, Action<WaterfallSeries>? configure = null)
             => axes.Configured(axes.Axes.Waterfall(categories, values), configure);
 
         /// <summary>Adds a funnel chart series to the axes.</summary>
-        public AxesBuilder Funnel(string[] labels, double[] values, Action<FunnelSeries>? configure = null)
+        public AxesBuilder Funnel(string[] labels, [Diagnostics.PairsWith(Partner = nameof(labels))] double[] values, Action<FunnelSeries>? configure = null)
             => axes.Configured(axes.Axes.Funnel(labels, values), configure);
 
         /// <summary>Adds a Gantt chart series to the axes.</summary>
-        public AxesBuilder Gantt(string[] tasks, double[] starts, double[] ends, Action<GanttSeries>? configure = null)
+        public AxesBuilder Gantt(string[] tasks, [Diagnostics.PairsWith(Partner = nameof(tasks))] double[] starts, [Diagnostics.PairsWith(Partner = nameof(tasks))] double[] ends, Action<GanttSeries>? configure = null)
             => axes.Configured(axes.Axes.Gantt(tasks, starts, ends), configure);
 
         /// <summary>Adds an event plot series to the axes.</summary>

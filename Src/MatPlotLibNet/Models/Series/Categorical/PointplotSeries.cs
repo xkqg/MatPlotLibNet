@@ -143,6 +143,10 @@ public sealed class PointplotSeries : DatasetSeries, IHasColor, IThemedRange, ID
     }
 
     /// <inheritdoc />
+    /// <remarks>From the observations: the range of a point plot keeps its slots whatever they are.</remarks>
+    private protected override bool PlacesAValueOf(DataRangeContribution extent) => Datasets.DrawableRange() is not null;
+
+    /// <inheritdoc />
     /// <remarks>Under the matplotlib themes the Y range is the lines': the lowest end of an interval and the highest, as seaborn's axes
     /// end at the lines it draws; under the library's own themes it is the observations' (<see cref="DatasetSeries"/>).</remarks>
     DataRangeContribution IThemedRange.RangeUnder(IAxesContext context, Theme theme)

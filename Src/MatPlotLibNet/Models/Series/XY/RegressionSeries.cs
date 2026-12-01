@@ -76,7 +76,7 @@ public sealed class RegressionSeries : ChartSeries, IHasColor, ISeriesKind<Regre
     }
 
     /// <inheritdoc />
-    internal override bool HoldsNoData => XData.Length == 0;
+    private protected override bool? HoldsData => XData.Length > 0;
 
     /// <inheritdoc />
     public override DataRangeContribution ComputeDataRange(IAxesContext context)

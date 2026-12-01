@@ -48,11 +48,11 @@ public readonly record struct ControlChartData
     /// <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="values"/> does not carry one value per x position (the message names
     /// both counts).</exception>
-    public static ControlChartData Individuals(double[] x, double[] values)
+    public static ControlChartData Individuals(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] values)
     {
         ArgumentNullException.ThrowIfNull(x);
         ArgumentNullException.ThrowIfNull(values);
-        values.Length.ThrowIfMisaligned(x.Length, nameof(values));
+        values.ThrowIfNotPairedWith(x);
         return new ControlChartData(x, values, () => IndividualsLimits(values));
     }
 
@@ -70,11 +70,11 @@ public readonly record struct ControlChartData
     /// <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="values"/> does not carry one value per x position (the message names
     /// both counts), or fewer than two of them can be drawn.</exception>
-    public static ControlChartData MovingRange(double[] x, double[] values)
+    public static ControlChartData MovingRange(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] values)
     {
         ArgumentNullException.ThrowIfNull(x);
         ArgumentNullException.ThrowIfNull(values);
-        values.Length.ThrowIfMisaligned(x.Length, nameof(values));
+        values.ThrowIfNotPairedWith(x);
         values.Observations(MovingRangeObservations, "The sample", "a moving range chart", nameof(values));
 
         // The values that can be drawn, with the range from each to the one before it.

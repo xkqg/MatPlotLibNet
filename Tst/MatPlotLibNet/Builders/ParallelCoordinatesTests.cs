@@ -468,7 +468,7 @@ public class ParallelCoordinatesTests
         var error = Assert.Throws<ArgumentException>(() => Chart(ragged));
 
         Assert.Equal("rows", error.ParamName);
-        Assert.Equal(2.RefusalAgainst(3, "rows", "group 'cat'"), error.Message);
+        Assert.Equal(LengthRefusals.Unpaired("dimensions", 3, "group 'cat'", 2, "rows"), error.Message);
         Assert.Equal("rows", Assert.Throws<ArgumentException>(() => Chart([new BarGroup("dog", null!)])).ParamName);
         Assert.Equal("rows", Assert.Throws<ArgumentException>(() => Chart([default])).ParamName);
     }

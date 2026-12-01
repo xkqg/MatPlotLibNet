@@ -72,10 +72,7 @@ public sealed class MosaicFigureBuilder
         {
             if (!positions.ContainsKey(label))
             {
-                ChartDiagnostics.Emit(new ChartDiagnostic(
-                    nameof(MosaicFigureBuilder),
-                    $"Panel '{label}' is not in the mosaic pattern \"{_pattern}\" and was left out.",
-                    null));
+                ChartDiagnostics.Emit(ChartReasons.MosaicPanelNotInPattern.Diagnostic(label, _pattern));
             }
         }
 
@@ -96,7 +93,7 @@ public sealed class MosaicFigureBuilder
     public string ToSvg() => Build().ToSvg();
 
     /// <summary>Builds the figure and saves it to <paramref name="path"/>.</summary>
-    public void Save(string path) => Build().Save(path);
+    public void Save([FormatFromExtension] string path) => Build().Save(path);
 
     /// <summary>
     /// Parses the mosaic <paramref name="pattern"/> into a dictionary of label → <see cref="GridPosition"/>.

@@ -330,6 +330,7 @@ public class LinkedAxisTests
         var (svg, diagnostics) = DiagnosticsCapture.Of(() => figure.ToSvg());
 
         var said = Assert.Single(diagnostics);
+        Assert.Equal(ChartReasons.LinkCannotPlaceRange.Id, said.Id);
         Assert.Equal(nameof(CartesianAxesRenderer), said.Source);
         Assert.Null(said.Exception);
         Assert.Contains(side.Named, said.Message, StringComparison.Ordinal);

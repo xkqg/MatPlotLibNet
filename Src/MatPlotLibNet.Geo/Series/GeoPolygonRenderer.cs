@@ -31,9 +31,9 @@ internal sealed class GeoPolygonRenderer(SeriesRenderContext context) : SeriesRe
         // The map named, else the theme's (ColorMapLook.Of).
         var regions = series.ColorScaleUnder(theme);
 
-        for (int index = 0; index < series.Features.Count; index++)
+        for (int index = 0; index < series.DrawnFeatures.Count; index++)
         {
-            var geometry = series.Features[index].Geometry;
+            var geometry = series.DrawnFeatures[index].Geometry;
             if (geometry.Kind.IsArea)
             {
                 var fill = values is null ? fillOfAll : regions.ColorOf(values[index]);

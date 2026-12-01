@@ -27,9 +27,9 @@ public static class AxesGridVerbs
         /// <param name="y">The Y-axis data values.</param>
         /// <param name="bins">The number of bins along both axes.</param>
         /// <returns>The newly created <see cref="Histogram2DSeries"/> for further configuration.</returns>
-        public Histogram2DSeries Histogram2D(double[] x, double[] y, int bins = Histogram2DSeries.RestingBins)
+        public Histogram2DSeries Histogram2D(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, int bins = Histogram2DSeries.RestingBins)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
+            y.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new Histogram2DSeries(x, y, bins, bins));
         }
 
@@ -37,7 +37,7 @@ public static class AxesGridVerbs
         /// <param name="x">The X data values.</param>
         /// <param name="y">The Y data values.</param>
         /// <returns>The newly created <see cref="HexbinSeries"/> for further configuration.</returns>
-        public HexbinSeries Hexbin(double[] x, double[] y) => axes.AddSeries(new HexbinSeries(x, y));
+        public HexbinSeries Hexbin(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y) => axes.AddSeries(new HexbinSeries(x, y));
 
         /// <summary>Adds a contour series from the given X, Y, and Z data.</summary>
         /// <param name="x">The X-axis grid coordinates.</param>
@@ -93,18 +93,18 @@ public static class AxesGridVerbs
         public SpectrogramSeries Spectrogram(Numerics.Vec signal, int sampleRate = SpectrogramSeries.RestingSampleRate) => axes.AddSeries(new SpectrogramSeries(signal) { SampleRate = sampleRate });
 
         /// <summary>Adds a contour series on an unstructured triangular mesh.</summary>
-        public TricontourSeries Tricontour(Numerics.Vec x, Numerics.Vec y, Numerics.Vec z)
+        public TricontourSeries Tricontour(Numerics.Vec x, [Diagnostics.PairsWith(Partner = nameof(x))] Numerics.Vec y, [Diagnostics.PairsWith(Partner = nameof(x))] Numerics.Vec z)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
-            x.Length.ThrowIfMisaligned(z.Length);
+            y.ThrowIfNotPairedWith(x);
+            z.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new TricontourSeries(x, y, z));
         }
 
         /// <summary>Adds a pseudocolor series on a triangular mesh.</summary>
-        public TripcolorSeries Tripcolor(Numerics.Vec x, Numerics.Vec y, Numerics.Vec z)
+        public TripcolorSeries Tripcolor(Numerics.Vec x, [Diagnostics.PairsWith(Partner = nameof(x))] Numerics.Vec y, [Diagnostics.PairsWith(Partner = nameof(x))] Numerics.Vec z)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
-            x.Length.ThrowIfMisaligned(z.Length);
+            y.ThrowIfNotPairedWith(x);
+            z.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new TripcolorSeries(x, y, z));
         }
     }

@@ -25,6 +25,9 @@ permissions:
 jobs:
   publish-core:
     runs-on: ubuntu-latest
+    # The version the tag names, checked against the packages: the MCP registry listing below is called with it.
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
 
     steps:
       - uses: actions/checkout@v5
@@ -36,6 +39,7 @@ jobs:
       # nothing new; a typo tag (v.1.18.0 exists) reads the same. The tag, without an optional 'v' or 'v.', must be
       # the version the packages carry.
       - name: The tag names the version the packages carry
+        id: tag
         shell: bash
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
@@ -46,6 +50,7 @@ jobs:
           declared=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Src/MatPlotLibNet/MatPlotLibNet.csproj | head -n 1)
           test -n "$declared" || { echo "Src/MatPlotLibNet/MatPlotLibNet.csproj declares no <Version>"; exit 1; }
           test "$tag" = "$declared" || { echo "The tag $TAG names $tag; the packages carry $declared"; exit 1; }
+          echo "version=$declared" >> "$GITHUB_OUTPUT"
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
@@ -89,6 +94,8 @@ jobs:
           dotnet run --project Tst/MatPlotLibNet.DataFrame/MatPlotLibNet.DataFrame.Tests.csproj --no-build --configuration Release
           dotnet run --project Tst/MatPlotLibNet.Mcp/MatPlotLibNet.Mcp.Tests.csproj --no-build --configuration Release
           dotnet run --project Tst/MatPlotLibNet.Verso/MatPlotLibNet.Verso.Tests.csproj --no-build --configuration Release
+          # What a reader gets from dotnet new, made from the packages this job built and will push.
+          dotnet run --project Tst/MatPlotLibNet.Templates/MatPlotLibNet.Templates.Tests.csproj --no-build --configuration Release
           # The charts against matplotlib's own pictures, scored on the rasterizer this job publishes. The references are files
           # of the repository, so they are the tag's own.
           dotnet run --project Tst/MatPlotLibNet.Fidelity/MatPlotLibNet.Fidelity.Tests.csproj --no-build --configuration Release
@@ -261,3 +268,13 @@ jobs:
 
       - name: Push to NuGet
         run: dotnet nuget push "nupkgs/MatPlotLibNet.Uno.*.nupkg" --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+  # The MCP registry lists the server once every package is out: it resolves MatPlotLibNet.Mcp on nuget.org, so the listing
+  # waits for nuget.org to index the version (publish-mcp-registry.yml). A listing that fails shows on this run after the
+  # packages are out; dispatch publish-mcp-registry.yml for the version to list it again.
+  publish-mcp-registry:
+    needs: [publish-core, publish-platform, publish-uno]
+    uses: ./.github/workflows/publish-mcp-registry.yml
+    with:
+      version: ${{ needs.publish-core.outputs.version }}
+      ref: ${{ inputs.tag || github.ref }}

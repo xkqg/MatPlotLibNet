@@ -19,7 +19,7 @@ public sealed class DiagnosticsCapture : IDisposable
     private readonly object _gate = new();
 
     private readonly List<ChartDiagnostic> _seen = [];
-    private readonly List<(string Source, TaskCompletionSource<ChartDiagnostic> Waiting)> _waiting = [];
+    private readonly List<(Func<ChartDiagnostic, bool> Sought, TaskCompletionSource<ChartDiagnostic> Waiting)> _waiting = [];
 
     /// <summary>Starts listening.</summary>
     public DiagnosticsCapture() => ChartDiagnostics.Emitted += Collect;
@@ -51,24 +51,16 @@ public sealed class DiagnosticsCapture : IDisposable
     /// <summary>The first diagnostic announced by <paramref name="source"/>, already seen or still to come.</summary>
     /// <param name="source">The announcing component's name.</param>
     /// <returns>A task that completes with that diagnostic.</returns>
-    public Task<ChartDiagnostic> WhenAnnounced(string source)
+    public Task<ChartDiagnostic> WhenAnnounced(string source) => WhenSeen(diagnostic => diagnostic.Source == source);
+
+    /// <summary>The first diagnostic announced for <paramref name="reason"/> (the one that carries its id), already seen or still to
+    /// come.</summary>
+    /// <param name="reason">The reason of the library's catalogue.</param>
+    /// <returns>A task that completes with that diagnostic.</returns>
+    internal Task<ChartDiagnostic> WhenAnnounced(ChartReason reason)
     {
-        var waiting = new TaskCompletionSource<ChartDiagnostic>(TaskCreationOptions.RunContinuationsAsynchronously);
-        lock (_gate)
-        {
-            foreach (var seen in _seen)
-            {
-                if (seen.Source == source)
-                {
-                    waiting.TrySetResult(seen);
-                    return waiting.Task;
-                }
-            }
-
-            _waiting.Add((source, waiting));
-        }
-
-        return waiting.Task;
+        string id = reason.Id;
+        return WhenSeen(diagnostic => diagnostic.Id == id);
     }
 
     /// <summary>Lets go of the event.</summary>
@@ -110,13 +102,34 @@ public sealed class DiagnosticsCapture : IDisposable
         lock (_gate)
         {
             _seen.Add(diagnostic);
-            foreach (var (source, waiting) in _waiting.ToArray())
+            foreach (var (sought, waiting) in _waiting.ToArray())
             {
-                if (source == diagnostic.Source && waiting.TrySetResult(diagnostic))
+                if (sought(diagnostic) && waiting.TrySetResult(diagnostic))
                 {
                     _waiting.RemoveAll(w => w.Waiting == waiting);
                 }
             }
         }
+    }
+
+    /// <summary>The first diagnostic <paramref name="sought"/> accepts, already seen or still to come.</summary>
+    private Task<ChartDiagnostic> WhenSeen(Func<ChartDiagnostic, bool> sought)
+    {
+        var waiting = new TaskCompletionSource<ChartDiagnostic>(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (_gate)
+        {
+            foreach (var seen in _seen)
+            {
+                if (sought(seen))
+                {
+                    waiting.TrySetResult(seen);
+                    return waiting.Task;
+                }
+            }
+
+            _waiting.Add((sought, waiting));
+        }
+
+        return waiting.Task;
     }
 }

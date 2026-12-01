@@ -14,11 +14,11 @@ public static class AxesBuilderFinancialVerbs
     extension(AxesBuilder axes)
     {
         /// <summary>Adds a traditional OHLC bar chart series to the axes.</summary>
-        public AxesBuilder OhlcBar(double[] open, double[] high, double[] low, double[] close, string[]? dateLabels = null, Action<OhlcBarSeries>? configure = null)
+        public AxesBuilder OhlcBar(double[] open, [Diagnostics.PairsWith(Partner = nameof(open))] double[] high, [Diagnostics.PairsWith(Partner = nameof(open))] double[] low, [Diagnostics.PairsWith(Partner = nameof(open))] double[] close, string[]? dateLabels = null, Action<OhlcBarSeries>? configure = null)
             => axes.Configured(axes.Axes.OhlcBar(open, high, low, close, dateLabels), configure);
 
         /// <summary>Adds a candlestick (OHLC) series to the axes.</summary>
-        public AxesBuilder Candlestick(double[] open, double[] high, double[] low, double[] close, string[]? dateLabels = null, Action<CandlestickSeries>? configure = null)
+        public AxesBuilder Candlestick(double[] open, [Diagnostics.PairsWith(Partner = nameof(open))] double[] high, [Diagnostics.PairsWith(Partner = nameof(open))] double[] low, [Diagnostics.PairsWith(Partner = nameof(open))] double[] close, string[]? dateLabels = null, Action<CandlestickSeries>? configure = null)
             => axes.Configured(axes.Axes.Candlestick(open, high, low, close, dateLabels), configure);
 
         /// <summary>Adds a Point and Figure chart (close only) to the axes: the price as columns of boxes, Xs where it rose and Os

@@ -56,6 +56,9 @@ public sealed class PointAndFigureSeries : ChartSeries, ISeriesKind<PointAndFigu
     internal IReadOnlyList<PointAndFigureColumn> Columns() => Prices.PointAndFigureColumns(BoxSize, Reversal);
 
     /// <inheritdoc />
+    private protected override bool? HoldsData => Prices.Length > 0;
+
+    /// <inheritdoc />
     /// <remarks>From the first column to the one past the last on X; on Y from the lowest box drawn to the top of the highest.
     /// The axes begin and end on a box, with no margin the boxes would stand in.</remarks>
     public override DataRangeContribution ComputeDataRange(IAxesContext context)

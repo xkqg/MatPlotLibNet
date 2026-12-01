@@ -25,8 +25,7 @@ internal record NormalizerDto
     /// <summary>The normaliser this description names, or <see langword="null"/> for a kind this build does not know.</summary>
     internal virtual INormalizer? Restore()
     {
-        ChartDiagnostics.Emit(new ChartDiagnostic(nameof(ChartSerializer),
-            "A normaliser of a kind this build does not know was skipped during deserialization; the series maps its values linearly.", null));
+        ChartDiagnostics.Emit(ChartReasons.UnknownPartKind.Diagnostic("A normaliser", "; the series maps its values linearly"));
         return null;
     }
 }

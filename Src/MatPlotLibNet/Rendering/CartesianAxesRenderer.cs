@@ -1,6 +1,7 @@
 // Copyright (c) 2026 H.P. Gansevoort. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using MatPlotLibNet.Diagnostics;
 using MatPlotLibNet.Models;
 using MatPlotLibNet.Models.Series;
 using MatPlotLibNet.Rendering.CartesianParts;
@@ -45,6 +46,11 @@ public partial class CartesianAxesRenderer : AxesRenderer
     /// <summary>Where the axes of this render stand (<see cref="CartesianAxisPlacement"/>): the ranges, transforms, ticks and
     /// slot bands the drawing, the measuring and the views read. A value, made on the stack where it is asked for.</summary>
     private CartesianAxisPlacement Placement => new(Axes, PlotArea, Ctx, Theme, Ranges);
+
+    /// <inheritdoc />
+    /// <remarks>From the range the draw keeps for the axes (<see cref="AxesRange.PlacingNoValue"/>), worked out from the extents it
+    /// folds, so no value is walked again.</remarks>
+    internal override ChartSeries[] PlacingNoValue => Placement.RangeOfAxes().PlacingNoValue;
 
     /// <summary>What every part of this render draws with, through <paramref name="transform"/>.</summary>
     private CartesianPartContext PartContext(DataTransform transform) => new(Axes, Pass, ColorSlots, transform);
@@ -207,8 +213,7 @@ public partial class CartesianAxesRenderer : AxesRenderer
         if (Axes.XAxis.Link is not null) Emit("X");
         if (Axes.YAxis.Link is not null) Emit("Y");
 
-        static void Emit(string axis) => Diagnostics.ChartDiagnostics.Emit(new Diagnostics.ChartDiagnostic(nameof(CartesianAxesRenderer),
-            $"The primary {axis} axis carries a link, which it does not draw: a link belongs to an axis that shows the primary's range in other units (the top X axis, a Y axis stacked past the primary, a linked X axis below the plot).", null));
+        static void Emit(string axis) => ChartDiagnostics.Emit(ChartReasons.LinkOnPrimaryAxis.Diagnostic(axis));
     }
 
     /// <summary>The outline of a map as a polygon: cut by the plot when a zoom has made it reach beyond it (the outline of a map at its

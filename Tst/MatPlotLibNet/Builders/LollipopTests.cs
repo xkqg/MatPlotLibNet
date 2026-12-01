@@ -152,6 +152,6 @@ public class LollipopTests
 
         var misaligned = Assert.Throws<ArgumentException>(() => Plt.Create().OneAxes(ax => ax.Lollipop(Products, [1.0, 2.0])));
         Assert.Equal("values", misaligned.ParamName);
-        Assert.Contains(2.RefusalAgainst(6), misaligned.Message, StringComparison.Ordinal);
+        Assert.Contains(LengthRefusals.Unpaired("categories", 6, "values", 2), misaligned.Message, StringComparison.Ordinal);
     }
 }

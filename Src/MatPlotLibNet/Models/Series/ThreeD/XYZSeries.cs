@@ -44,6 +44,9 @@ public abstract class XYZSeries : ChartSeries, I3DPointSeries
     }
 
     /// <inheritdoc />
+    private protected override bool? HoldsData => X.Length > 0;
+
+    /// <inheritdoc />
     public override DataRangeContribution ComputeDataRange(IAxesContext context)
     {
         if (X.Length == 0) return default;

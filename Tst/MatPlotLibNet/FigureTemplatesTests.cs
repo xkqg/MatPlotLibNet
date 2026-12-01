@@ -6,7 +6,9 @@ using MatPlotLibNet.Builders;
 using MatPlotLibNet.Models.Series;
 using MatPlotLibNet.Numerics;
 using MatPlotLibNet.Indicators;
+using MatPlotLibNet.Interaction;
 using MatPlotLibNet.Models;
+using MatPlotLibNet.Rendering;
 using MatPlotLibNet.Rendering.MathText;
 using MatPlotLibNet.Styling.ColorMaps;
 using MatPlotLibNet.Styling;
@@ -52,6 +54,32 @@ public class FigureTemplatesTests
     {
         var figure = FigureTemplates.FinancialDashboard(Open, High, Low, Close, Volume, title: "AAPL").Build();
         Assert.Equal("AAPL", figure.Title);
+    }
+
+    /// <summary>Each volume bar and each point of the oscillator stands under its candle: the volume and the oscillator panels share
+    /// the price panel's X axis, so the three draw one range of bars, and a pan of the price panel moves the other two by as much.</summary>
+    [Fact]
+    public void FinancialDashboard_EveryPanelDrawsThePricePanelsBars_AndPansWithIt()
+    {
+        var figure = FigureTemplates.FinancialDashboard(Open, High, Low, Close, Volume,
+            configureOscillatorPanel: ax => ax.Rsi(Close, 3)).Build();
+
+        var price = figure.SubPlots[0].ComputeDataRanges(figure.Theme);
+        Assert.All(figure.SubPlots, ax =>
+        {
+            var drawn = ax.ComputeDataRanges(figure.Theme);
+            Assert.Equal(price.XMin, drawn.XMin);
+            Assert.Equal(price.XMax, drawn.XMax);
+        });
+
+        var controller = InteractionController.CreateLocal(figure, ChartLayout.Create(figure,
+            [new Rect(0, 0, 100, 20), new Rect(0, 25, 100, 20), new Rect(0, 50, 100, 20)]));
+        controller.HandlePointerPressed(new PointerInputArgs(40, 10, PointerButton.Left, ModifierKeys.None));
+        controller.HandlePointerMoved(new PointerInputArgs(30, 10, PointerButton.Left, ModifierKeys.None));
+        controller.HandlePointerReleased(new PointerInputArgs(30, 10, PointerButton.Left, ModifierKeys.None));
+
+        Assert.True(figure.SubPlots[0].XAxis.Min > price.XMin, "the pan moved the price panel");
+        Assert.All(figure.SubPlots, ax => Assert.Equal(figure.SubPlots[0].XAxis.Min, ax.XAxis.Min));
     }
 
     // --- ScientificPaper ---
@@ -405,16 +433,6 @@ public class FigureTemplatesTests
         var fb = FigureTemplates.ScientificPaper(ax => ax.Plot([1.0, 2], [3.0, 4]), title: "test");
         var fig = fb.Build();
         Assert.Equal("test", fig.Title);
-    }
-
-    [Fact] public void FigureTemplates_FinancialDashboard_WithTitle_AppliesTitle()
-    {
-        var fb = FigureTemplates.FinancialDashboard(
-            open: [10.0, 11.0], high: [12.0, 13.0], low: [9.0, 10.0],
-            close: [11.0, 12.0], volume: [1000.0, 2000.0],
-            title: "fin");
-        var fig = fb.Build();
-        Assert.Equal("fin", fig.Title);
     }
 
     [Fact] public void FigureTemplates_JointPlot_DefaultBins_RendersScatterAndMarginals()

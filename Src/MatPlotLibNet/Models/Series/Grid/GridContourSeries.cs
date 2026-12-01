@@ -123,6 +123,9 @@ public abstract class GridContourSeries : ChartSeries, IColormappable, IColorBar
     private protected virtual ColorBarLines? BarLinesUnder(Theme theme) => null;
 
     /// <inheritdoc />
+    private protected override bool? HoldsData => XData.Length > 0 && YData.Length > 0;
+
+    /// <inheritdoc />
     /// <remarks>Over the drawable grid coordinates only (a missing one, NaN, and an infinity are left out), pinned:
     /// the grid fills its rectangle, so no margin pushes whitespace between the grid's edge
     /// and the spines. A grid with no column or no row adds nothing.</remarks>

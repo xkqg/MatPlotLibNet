@@ -24,9 +24,9 @@ public sealed class Vwap : PriceIndicator<SignalResult>
     /// <param name="prices">The price data (typically the typical price: (H+L+C)/3).</param>
     /// <param name="volumes">The volume data for each period, one per price.</param>
     /// <exception cref="ArgumentException">The prices and the volumes differ in number.</exception>
-    public Vwap(double[] prices, double[] volumes) : base(prices, Spec())
+    public Vwap(double[] prices, [Diagnostics.PairsWith(Partner = nameof(prices))] double[] volumes) : base(prices, Spec())
     {
-        prices.ThrowIfMisaligned(volumes);
+        volumes.ThrowIfNotPairedWith(prices);
         _volumes = volumes;
     }
 
@@ -48,9 +48,9 @@ public sealed class Vwap : PriceIndicator<SignalResult>
     /// <summary>The typical price of each bar, after checking that the arrays pair up.</summary>
     private static double[] TypicalPrices(OhlcvBars bars)
     {
-        bars.High.ThrowIfMisaligned(bars.Low);
-        bars.High.ThrowIfMisaligned(bars.Close);
-        bars.High.ThrowIfMisaligned(bars.Volume);
+        bars.Low.Length.ThrowIfNotPairedWith(bars.High.Length, nameof(bars.High), nameof(bars.Low), nameof(bars));
+        bars.Close.Length.ThrowIfNotPairedWith(bars.High.Length, nameof(bars.High), nameof(bars.Close), nameof(bars));
+        bars.Volume!.Length.ThrowIfNotPairedWith(bars.High.Length, nameof(bars.High), nameof(bars.Volume), nameof(bars));
         return [.. bars.High.Select((high, i) => PriceSources.TypicalPrice(high, bars.Low[i], bars.Close[i]))];
     }
 

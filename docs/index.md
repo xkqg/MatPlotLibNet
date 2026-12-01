@@ -60,4 +60,5 @@ Plt.Create()
 | [`MatPlotLibNet.Geo`](https://www.nuget.org/packages/MatPlotLibNet.Geo) | 13 map projections, GeoJSON, Natural Earth 110m data |
 | [`MatPlotLibNet.Mcp`](https://www.nuget.org/packages/MatPlotLibNet.Mcp) | MCP server that provides charts for an AI agent |
 | [`MatPlotLibNet.Verso`](https://www.nuget.org/packages/MatPlotLibNet.Verso) | Charts inside a Verso notebook cell, drawn as SVG |
+| [`MatPlotLibNet.Templates`](https://www.nuget.org/packages/MatPlotLibNet.Templates) | Project templates for `dotnet new`: `mpl-console`, `mpl-wpf`, `mpl-blazor` and `mpl-blazor-live`, each a new project that draws a chart |
 | [`MatPlotLibNet.Notebooks`](https://www.nuget.org/packages/MatPlotLibNet.Notebooks) | Inline SVG in Polyglot or Jupyter notebooks. Microsoft has ended the runtime underneath it, so existing notebooks keep working and new work belongs in `MatPlotLibNet.Verso` |

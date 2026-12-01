@@ -256,6 +256,7 @@ public class LinkedBottomAxisTests
         var diagnostics = DiagnosticsCapture.During(() => figure.ToSvg());
 
         var said = Assert.Single(diagnostics);
+        Assert.Equal(ChartReasons.LinkOnPrimaryAxis.Id, said.Id);
         Assert.Equal(nameof(CartesianAxesRenderer), said.Source);
         Assert.Contains("primary X axis", said.Message, StringComparison.Ordinal);
     }

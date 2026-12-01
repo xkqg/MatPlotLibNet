@@ -29,8 +29,7 @@ internal record TickFormatterDto
     /// chose is paired with it again.</param>
     internal virtual ITickFormatter? Restore(ITickLocator? axisLocator)
     {
-        ChartDiagnostics.Emit(new ChartDiagnostic(nameof(ChartSerializer),
-            "A tick formatter of a kind this build does not know was skipped during deserialization; the axis keeps its own labels.", null));
+        ChartDiagnostics.Emit(ChartReasons.UnknownPartKind.Diagnostic("A tick formatter", "; the axis keeps its own labels"));
         return null;
     }
 }

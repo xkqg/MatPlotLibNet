@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "H.P. Gansevoort",
+  "classifications": [ "Web", "Blazor", "Charting" ],
+  "identity": "MatPlotLibNet.Templates.BlazorLive",
+  "name": "MatPlotLibNet Blazor live chart",
+  "description": "A Blazor page with a chart that every viewer sees move as data arrives.",
+  "shortName": "mpl-blazor-live",
+  "sourceName": "MplBlazorLive",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" }
+}

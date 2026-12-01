@@ -87,6 +87,9 @@ public abstract class XYSeries : ChartSeries, IPriceSeries, IHoverTarget
         this.WithRowKeys(ChartDataTable.XY(Label, XData, YData));
 
     /// <inheritdoc />
+    private protected override bool? HoldsData => XData.Length > 0 && YData.Length > 0;
+
+    /// <inheritdoc />
     public override DataRangeContribution ComputeDataRange(IAxesContext context)
     {
         // Empty series contributes no data range.

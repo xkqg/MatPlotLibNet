@@ -57,9 +57,9 @@ public static partial class GeoAxesExtensions
 
     /// <summary>Projects the places on <paramref name="projection"/>, leaving out the ones it cannot place.</summary>
     /// <exception cref="ArgumentException">The arrays differ in length.</exception>
-    private static PlacedPositions ProjectedPlaces(IGeoProjection projection, double[] latitudes, double[] longitudes)
+    private static PlacedPositions ProjectedPlaces(IGeoProjection projection, double[] latitudes, [Diagnostics.PairsWith(Partner = nameof(latitudes))] double[] longitudes)
     {
-        latitudes.Length.ThrowIfMisaligned(longitudes.Length);
+        longitudes.ThrowIfNotPairedWith(latitudes);
         var x = new List<double>();
         var y = new List<double>();
         var kept = new List<int>();
@@ -84,7 +84,7 @@ public static partial class GeoAxesExtensions
     private static List<Resizable> ResizableRegions(IGeoProjection projection, IReadOnlyDictionary<string, double> valueOf)
     {
         var regions = new List<Resizable>();
-        foreach (var country in NaturalEarth110m.Countries())
+        foreach (var country in NaturalEarth110m.HeldCountries)
         {
             double value = ValueByCode(country, valueOf);
             if (!value.IsPositiveFinite()) continue;
@@ -125,13 +125,14 @@ public static partial class GeoAxesExtensions
         internal static RegionMap ContiguousCartogram => new("Contiguous cartogram", -1, CyclePair.Standard.First, true);
 
         /// <summary>The series of <paramref name="regions"/> on <paramref name="projection"/>.</summary>
-        /// <param name="regions">The regions; the list is kept, not copied.</param>
+        /// <param name="regions">The regions, drawn as they are (a built-in set uncopied); a caller that asks the map for its features
+        /// is handed copies, so a region may carry the properties of a feature the package holds.</param>
         /// <param name="projection">The map projection.</param>
         /// <param name="values">The value of each region; <see langword="null"/> where the regions are drawn in one fill.</param>
         /// <param name="colorMap">The colour map the values are drawn through; <see langword="null"/> for the theme's.</param>
-        internal GeoPolygonSeries Of(List<GeoFeature> regions, IGeoProjection projection, double[]? values = null, IColorMap? colorMap = null)
+        internal GeoPolygonSeries Of(IReadOnlyList<GeoFeature> regions, IGeoProjection projection, double[]? values = null, IColorMap? colorMap = null)
         {
-            var series = new GeoPolygonSeries(regions, projection)
+            var series = new GeoPolygonSeries(projection, regions)
             {
                 Values = values,
                 ColorMap = colorMap,
@@ -226,7 +227,7 @@ public static partial class GeoAxesExtensions
             Action<GeoPolygonSeries>? configure)
         {
             projection = AgreeingWithTheAxes(ax, projection);
-            var countries = NaturalEarth110m.Countries();
+            var countries = NaturalEarth110m.HeldCountries;
             return ax.AddSeries(RegionMap.Choropleth.Of(countries, projection, [.. countries.Select(valueOf)], colorMap), configure);
         }
 
@@ -237,7 +238,7 @@ public static partial class GeoAxesExtensions
         /// <exception cref="ArgumentException">The arrays differ in length; the axes is left as it was.</exception>
         /// <exception cref="InvalidOperationException">The axes was given no projection.</exception>
         /// <remarks>A place the projection cannot place (the far side of an orthographic globe) is left out.</remarks>
-        public AxesBuilder Points(double[] latitudes, double[] longitudes, Action<ScatterSeries>? configure = null)
+        public AxesBuilder Points(double[] latitudes, [Diagnostics.PairsWith(Partner = nameof(latitudes))] double[] longitudes, Action<ScatterSeries>? configure = null)
         {
             var places = ProjectedPlaces(OfTheAxes(ax), latitudes, longitudes);
             return ax.AddSeries(new ScatterSeries(places.X, places.Y), configure);
@@ -251,9 +252,9 @@ public static partial class GeoAxesExtensions
         /// <param name="configure">Sets the <see cref="ScatterSeries"/>; its <c>Sizes</c> can be rescaled here.</param>
         /// <exception cref="ArgumentException">The arrays differ in length; the axes is left as it was.</exception>
         /// <exception cref="InvalidOperationException">The axes was given no projection.</exception>
-        public AxesBuilder Bubbles(double[] latitudes, double[] longitudes, double[] values, Action<ScatterSeries>? configure = null)
+        public AxesBuilder Bubbles(double[] latitudes, [Diagnostics.PairsWith(Partner = nameof(latitudes))] double[] longitudes, [Diagnostics.PairsWith(Partner = nameof(latitudes))] double[] values, Action<ScatterSeries>? configure = null)
         {
-            latitudes.Length.ThrowIfMisaligned(values.Length);
+            values.ThrowIfNotPairedWith(latitudes);
             var places = ProjectedPlaces(OfTheAxes(ax), latitudes, longitudes);
             double[] kept = [.. places.Kept.Select(i => values[i])];
             return ax.AddSeries(BubbleScatter(BubblesAt(kept, places.X, places.Y)), configure);
@@ -266,7 +267,7 @@ public static partial class GeoAxesExtensions
         /// <param name="configure">Sets the <see cref="HexbinSeries"/> (grid size, colour map, label).</param>
         /// <exception cref="ArgumentException">The arrays differ in length; the axes is left as it was.</exception>
         /// <exception cref="InvalidOperationException">The axes was given no projection.</exception>
-        public AxesBuilder HexBins(double[] latitudes, double[] longitudes, Action<HexbinSeries>? configure = null)
+        public AxesBuilder HexBins(double[] latitudes, [Diagnostics.PairsWith(Partner = nameof(latitudes))] double[] longitudes, Action<HexbinSeries>? configure = null)
         {
             var places = ProjectedPlaces(OfTheAxes(ax), latitudes, longitudes);
             return ax.AddSeries(new HexbinSeries(places.X, places.Y), configure);
@@ -298,7 +299,7 @@ public static partial class GeoAxesExtensions
         /// <exception cref="ArgumentException">The arrays differ in length; the axes is left as it was.</exception>
         /// <exception cref="ArgumentOutOfRangeException">The resolution is below 0 or above 15; the axes is left as it was.</exception>
         /// <exception cref="InvalidOperationException">The axes was given no projection.</exception>
-        public AxesBuilder H3Bins(double[] latitudes, double[] longitudes, int resolution, Action<GeoPolygonSeries>? configure = null) =>
+        public AxesBuilder H3Bins(double[] latitudes, [Diagnostics.PairsWith(Partner = nameof(latitudes))] double[] longitudes, int resolution, Action<GeoPolygonSeries>? configure = null) =>
             ax.WithH3Cells(OfTheAxes(ax), BinnedIntoH3Cells(latitudes, longitudes, resolution), null, configure);
 
         private AxesBuilder WithH3Cells(IGeoProjection projection, H3CellMap map, IColorMap? colorMap, Action<GeoPolygonSeries>? configure) =>
@@ -348,7 +349,7 @@ public static partial class GeoAxesExtensions
             double scale = regions.Count == 0 ? 0 : regions.Sum(r => r.Measure.Area) / regions.Sum(r => r.Value);
             var resized = regions.Select(r => new GeoFeature(
                 ScaledAbout(r.Polygons, r.Measure.Centroid, Math.Sqrt(scale * r.Value / r.Measure.Area)),
-                new Dictionary<string, string>(r.Feature.Properties))).ToList();
+                r.Feature.Properties)).ToList();
             return ax.AddSeries(RegionMap.Cartogram.Of(resized, projection), configure);
         }
 
@@ -369,7 +370,7 @@ public static partial class GeoAxesExtensions
         public AxesBuilder ContiguousCartogram(IReadOnlyDictionary<string, double> valueOf, Action<GeoPolygonSeries>? configure = null)
         {
             var projection = OfTheAxes(ax);
-            var flowed = FlowedOn(NaturalEarth110m.Countries(), projection, country => ValueByCode(country, valueOf));
+            var flowed = FlowedOn(NaturalEarth110m.HeldCountries, projection, country => ValueByCode(country, valueOf));
             return ax.AddSeries(RegionMap.ContiguousCartogram.Of(flowed, projection), configure);
         }
 
@@ -393,8 +394,8 @@ public static partial class GeoAxesExtensions
             Color? color = null, double lineWidth = CoastlineWidth)
         {
             projection = AgreeingWithTheAxes(ax, projection);
-            var features = NaturalEarth110m.Coastlines();
-            var series = new GeoPolygonSeries(features, projection)
+            var features = NaturalEarth110m.HeldCoastlines;
+            var series = new GeoPolygonSeries(projection, features)
             {
                 StrokeColor = color ?? Colors.Black,
                 StrokeWidth = lineWidth,
@@ -409,8 +410,8 @@ public static partial class GeoAxesExtensions
             Color? color = null, double lineWidth = BorderWidth)
         {
             projection = AgreeingWithTheAxes(ax, projection);
-            var features = NaturalEarth110m.BoundaryLines();
-            var series = new GeoPolygonSeries(features, projection)
+            var features = NaturalEarth110m.HeldBoundaryLines;
+            var series = new GeoPolygonSeries(projection, features)
             {
                 StrokeColor = color,
                 WearsNeutral = color is null,
@@ -444,8 +445,8 @@ public static partial class GeoAxesExtensions
         public AxesBuilder Land(IGeoProjection projection, Color color)
         {
             projection = AgreeingWithTheAxes(ax, projection);
-            var features = NaturalEarth110m.Countries();
-            var series = new GeoPolygonSeries(features, projection)
+            var features = NaturalEarth110m.HeldCountries;
+            var series = new GeoPolygonSeries(projection, features)
             {
                 Color = color,
                 Label = "Land",

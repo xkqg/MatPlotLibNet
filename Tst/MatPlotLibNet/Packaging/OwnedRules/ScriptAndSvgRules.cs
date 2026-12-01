@@ -127,6 +127,17 @@ internal static class ScriptAndSvgRules
         "Src/MatPlotLibNet.Interactive/ChartServer.cs") { Under = "Src/", Finds = [
         "                        .withUrl(\"http://localhost:{{port}}/charts-hub\")"] };
 
+/// <summary>The path the chart hub is mapped at when a program names none: the server maps it there, the Blazor component and the
+    /// Interactive page connect to it there. Each spelled it, so a page could look for the hub where the server never put it.</summary>
+    private static readonly OwnedRule DefaultHubRoute = new(
+        "the path the chart hub is mapped at when a program names none (MapChartHub's default, the Blazor component's HubUrl, the Interactive page's hub) is written once, in ChartHubRoute: no server, component or page spells it",
+        @"charts-hub",
+        "Src/MatPlotLibNet/Interaction/ChartHubRoute.cs") { Under = "Src/", Finds = [
+        "        public IEndpointRouteBuilder MapChartHub(string pattern = \"/charts-hub\")",
+        "    [Parameter] public string HubUrl { get; set; } = \"/charts-hub\";",
+        "    internal const string HubPath = \"/charts-hub\";"], Ignores = [
+        "        public IEndpointRouteBuilder MapChartHub(string pattern = ChartHubRoute.Default)"] };
+
 /// <summary>The data attributes of a treemap's tile and text are written by <c>TagTreemapNode</c> alone.</summary>
     private static readonly OwnedRule TreemapNodeTag = new(
         "the data attributes a treemap tile and its text carry (treemap-node, -depth, -parent, -label) are written by ctx.TagTreemapNode: no renderer sets them one by one",
@@ -170,6 +181,7 @@ internal static class ScriptAndSvgRules
     internal static OwnedRule[] All { get; } =
     [
         HubMethodName,
+        DefaultHubRoute,
         ScriptAttributeName,
         PartMarker,
         InteractionTokenName,

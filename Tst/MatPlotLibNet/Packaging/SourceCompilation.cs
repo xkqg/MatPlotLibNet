@@ -43,11 +43,15 @@ internal static class SourceCompilation
     /// <param name="package">The assembly name.</param>
     /// <param name="files">The source files, by repository path.</param>
     /// <param name="references">The assemblies the package compiles against.</param>
+    /// <param name="language">The language the files are written in: the build's by default; an older one for a program of a project
+    /// that consumes the packages (the analyzer's tests read a program in C# 12 as well).</param>
     /// <returns>The compilation, with the implicit usings added as a tree of their own.</returns>
-    internal static CSharpCompilation Create(string package, IEnumerable<SourceFile> files, IEnumerable<MetadataReference> references)
+    internal static CSharpCompilation Create(string package, IEnumerable<SourceFile> files, IEnumerable<MetadataReference> references,
+        LanguageVersion language = LanguageVersion.Preview)
     {
-        var trees = files.Select(file => CSharpSyntaxTree.ParseText(file.Text, Options, file.Path)).ToList();
-        trees.Add(CSharpSyntaxTree.ParseText(ImplicitUsings, Options, "GlobalUsings.cs"));
+        var options = Options.WithLanguageVersion(language);
+        var trees = files.Select(file => CSharpSyntaxTree.ParseText(file.Text, options, file.Path)).ToList();
+        trees.Add(CSharpSyntaxTree.ParseText(ImplicitUsings, options, "GlobalUsings.cs"));
         return CSharpCompilation.Create(package, trees, references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable, allowUnsafe: true));
     }
@@ -61,6 +65,8 @@ internal static class SourceCompilation
         var referenced = RepositoryTree.Files("Src", "*.csproj")
             .Where(project => sources.ContainsKey(Path.GetFileNameWithoutExtension(project.Path)))
             .ToDictionary(project => Path.GetFileNameWithoutExtension(project.Path), project => project.Text.Xml().Descendants("ProjectReference")
+                // A reference that orders the build only (the core's to the analyzer it packs) gives the compiler no assembly.
+                .Where(reference => (string?)reference.Attribute("ReferenceOutputAssembly") != "false")
                 .Select(reference => Path.GetFileNameWithoutExtension((reference.Attribute("Include")?.Value ?? string.Empty).Replace('\\', '/')))
                 .ToList(), StringComparer.Ordinal);
 

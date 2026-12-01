@@ -209,7 +209,7 @@ public class DistributionAxesExtensionsTests
         var error = Assert.Throws<ArgumentException>(() => new SurvivalGroup("North", [1.0, 2, 3], [true, false]).ProductLimit("groups"));
 
         Assert.Equal("groups", error.ParamName);
-        Assert.Equal(2.RefusalAgainst(3, "groups", "group 'North'"), error.Message);
+        Assert.Equal(LengthRefusals.Unpaired("durations of group 'North'", 3, "observed of group 'North'", 2, "groups"), error.Message);
     }
 
     /// <summary>A group of no subjects has no curve to estimate.</summary>

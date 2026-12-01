@@ -351,7 +351,7 @@ public class ParetoTests
 
         var misaligned = Assert.Throws<ArgumentException>(() => Pareto(Defects, [1, 2, 3]));
         Assert.Equal("counts", misaligned.ParamName);
-        Assert.Equal(3.RefusalAgainst(7, "counts"), misaligned.Message);
+        Assert.Equal(LengthRefusals.Unpaired("categories", 7, "counts", 3), misaligned.Message);
     }
 
     /// <summary>A count is a number of occurrences: 0 or more and finite. A negative count has no share of a total, and an

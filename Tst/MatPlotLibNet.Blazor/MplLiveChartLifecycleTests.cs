@@ -1,8 +1,12 @@
 // Copyright (c) 2026 H.P. Gansevoort. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using System.Net;
+using System.Text.Json;
 using Bunit;
+using MatPlotLibNet.Diagnostics;
 using MatPlotLibNet.Models;
+using MatPlotLibNet.Tests;
 
 namespace MatPlotLibNet.Blazor.Tests;
 
@@ -14,6 +18,7 @@ namespace MatPlotLibNet.Blazor.Tests;
 /// <para>Uses <see cref="RecordingSubscriptionClient"/> injected via the
 /// <c>Client</c> parameter so tests can drive the callback path and observe
 /// re-render without a running SignalR server.</para></summary>
+[Collection("ChartDiagnosticsGlobalState")]
 public class MplLiveChartLifecycleTests : BunitContext
 {
     /// <summary>A rooted <c>HubUrl</c> reaches the client RESOLVED against the base URI, not verbatim.
@@ -85,21 +90,72 @@ public class MplLiveChartLifecycleTests : BunitContext
         Assert.Equal(["chart-1"], fake.Unsubscribed);
     }
 
-    public static TheoryData<string> HubFailures { get; } = new("connect", "subscribe");
+    /// <summary>Each way the hub fails, the reason the component says it by, and whether the page side is attached after it: a
+    /// connect that failed leaves no connection to send gestures through, so nothing is attached (attaching anyway said a second
+    /// diagnostic, a mount module the missing hub does not serve); a chart the hub refuses leaves the connection up.</summary>
+    public static TheoryData<string, string, bool> HubFailures { get; } = new()
+    {
+        { "connect", ChartReasons.LiveChartCannotConnect.Id, false },
+        { "hub not mapped", ChartReasons.LiveChartCannotConnect.Id, false },
+        { "subscribe", ChartReasons.LiveChartCannotSubscribe.Id, true },
+    };
 
-    /// <summary>A hub that cannot be reached, or that refuses the chart, costs the chart its updates, not the page: the connect
-    /// used to throw out of the render, which ends a Blazor Server circuit with every component on it.</summary>
+    /// <summary>A hub that cannot be reached, that the server does not map, or that refuses the chart costs the chart its updates,
+    /// not the page: the connect used to throw out of the render, which ends a Blazor Server circuit with every component on it. Each
+    /// is said once, with the words of what failed (for a hub not mapped, the call that maps it).</summary>
     [Theory]
     [MemberData(nameof(HubFailures))]
-    public void AHubThatCannotBeReachedOrRefusesTheChart_DoesNotThrowOutOfTheRender(string failing)
+    public void AHubThatCannotBeReachedOrRefusesTheChart_IsSaidOnce_AndDoesNotThrowOutOfTheRender(string failing, string said, bool attached)
     {
-        var failure = new HttpRequestException("no hub here");
-        var fake = failing == "connect" ? new RecordingSubscriptionClient { ConnectFails = failure } : new RecordingSubscriptionClient { SubscribeFails = failure };
+        using var diagnostics = new DiagnosticsCapture();
+        var module = JSInterop.SetupModule("./_content/MatPlotLibNet.Blazor/mplLiveChart.js");
+        module.SetupVoid("attach", _ => true).SetVoidResult();
+        module.SetupVoid("mount", _ => true).SetVoidResult();
+        var failure = failing == "hub not mapped"
+            ? ChartReasons.HubNotMapped.RefusalAs(text => new HttpRequestException(text, null, HttpStatusCode.NotFound), "http://localhost/charts-hub")
+            : new HttpRequestException("no hub here");
+        var fake = failing == "subscribe" ? new SendingClient { SubscribeFails = failure } : new SendingClient { ConnectFails = failure };
 
         var cut = Render<MplLiveChart>(parameters => parameters.Add(p => p.ChartId, "chart-1").Add(p => p.Client, fake));
 
-        Assert.NotNull(cut.Instance);
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(diagnostics.Seen);
+            Assert.Equal(attached ? 1 : 0, module.Invocations["attach"].Count);
+        });
+        var diagnostic = Assert.Single(diagnostics.Seen);
+        Assert.Equal(said, diagnostic.Id);
+        Assert.Contains(failure.Message, diagnostic.Message, StringComparison.Ordinal);
         Assert.Empty(fake.Subscribed);
+    }
+
+    /// <summary>A page that cannot be attached to (prerendering, a circuit that is gone, a module the host did not serve) costs the
+    /// chart its gestures, not the page: the failure is said once, by the reason that names it, nothing is thrown out of the render,
+    /// no message source is followed, and the picture is left to the markup as no mount module is there to put it in place.</summary>
+    [Fact]
+    public void APageThatCannotBeAttachedTo_IsSaidOnce_AndTheChartKeepsItsMarkup()
+    {
+        using var diagnostics = new DiagnosticsCapture();
+        var module = JSInterop.SetupModule("./_content/MatPlotLibNet.Blazor/mplLiveChart.js");
+        var failure = new InvalidOperationException("no page to attach to");
+        module.SetupVoid("attach", _ => true).SetException(failure);
+        module.SetupVoid("mount", _ => true).SetVoidResult();
+        var fake = new SendingClient();
+
+        var cut = Render<MplLiveChart>(parameters => parameters.Add(p => p.ChartId, "chart-1").Add(p => p.Client, fake));
+
+        cut.WaitForAssertion(() => Assert.Single(diagnostics.Seen));
+        var diagnostic = Assert.Single(diagnostics.Seen);
+        Assert.Equal(ChartReasons.LiveChartCannotAttach.Id, diagnostic.Id);
+        Assert.Contains(failure.Message, diagnostic.Message, StringComparison.Ordinal);
+        Assert.Same(failure, diagnostic.Exception);
+        Assert.Empty(module.Invocations["mount"]);
+    }
+
+    /// <summary>A client that also sends gestures, as the Blazor client does, so the component would attach the page side.</summary>
+    private sealed class SendingClient : RecordingSubscriptionClient, IChartGestureSender
+    {
+        public Task SendGestureAsync(string method, JsonElement payload, CancellationToken ct = default) => Task.CompletedTask;
     }
 
     /// <summary>A component given another chart id (a list keyed by place, a route parameter) follows it: it watched the first

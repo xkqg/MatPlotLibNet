@@ -42,7 +42,7 @@ static string SamplesPath(string name)
 }
 
 // The few files that belong at the output root rather than in images/ -- the package icon, which
-// Directory.Build.props packs into all fifteen packages from there.
+// Directory.Build.props packs into every package from there.
 static string RepoPath(string name) => Path.Combine(OutputRoot(), name);
 
 // The pictures are kept in the repository, so every run writes the same bytes: the ids of an SVG are hashed with this salt (matplotlib's
@@ -296,6 +296,44 @@ FigureTemplates.FinancialDashboard(
     .WithSize(1200, 900)
     .SaveSvgAndPng(SamplesPath("financial_dashboard.svg"));
 Console.WriteLine("Saved financial_dashboard.svg");
+
+// --- 13b. Finance dashboard builder: dates, an overlay and two panes on one bar axis ---
+{
+    // The data is plain arithmetic (the wiki's Examples page draws the same figure from the same loop).
+    const int days = 60;
+    double[] fOpen = new double[days], fHigh = new double[days], fLow = new double[days], fClose = new double[days], fVolume = new double[days];
+    DateTime[] fDates = new DateTime[days];
+    double fPrice = 100;
+    for (int i = 0; i < days; i++)
+    {
+        double change = (i % 7 - 3) * 0.9 + (i % 3 - 1) * 0.6 + (i % 24 < 14 ? 0.7 : -0.9);
+        fOpen[i] = fPrice;
+        fPrice += change;
+        fClose[i] = fPrice;
+        fHigh[i] = Math.Max(fOpen[i], fClose[i]) + 1.2 + i % 4 * 0.3;
+        fLow[i] = Math.Min(fOpen[i], fClose[i]) - 1.2 - i % 5 * 0.3;
+        fVolume[i] = 60_000 + i % 9 * 9_000;
+        fDates[i] = new DateTime(2026, 1, 5).AddDays(i);
+    }
+
+    var bars = MatPlotLibNet.Indicators.OhlcvBars.Ohlc(fOpen, fHigh, fLow, fClose).WithVolume(fVolume);
+
+    Plt.FinanceDashboard(bars)
+        .WithTitle("ACME Corp — 60 Day")
+        .WithDates(fDates)
+        .Overlay(new MatPlotLibNet.Indicators.BollingerBands(fClose, 20))
+        .AddPane(new MatPlotLibNet.Indicators.Rsi(fClose, 14), ax => ax
+            .SetYLabel("RSI")
+            .SetYLim(0, 100)
+            .AxHLine(70, l => l.LineStyle = LineStyle.Dashed)
+            .AxHLine(30, l => l.LineStyle = LineStyle.Dashed))
+        .AddPane(new MatPlotLibNet.Indicators.Macd(fClose), ax => ax.SetYLabel("MACD"))
+        .ConfigureVolume(ax => ax.SetYTickFormatter(new EngFormatter()))
+        .Build()
+        .WithSize(1200, 1000)
+        .SaveSvgAndPng(SamplesPath("finance_dashboard.svg"));
+    Console.WriteLine("Saved finance_dashboard.svg");
+}
 
 // --- 14. New indicators: WilliamsR, OBV, CCI, ParabolicSAR ---
 Plt.Create()
@@ -2186,7 +2224,7 @@ Console.WriteLine("Saved international.svg and international.png");
 
 // --- 43. The package icon — drawn by the library it stands for ---
 //
-// 128x128 PNG at the repository root, packed into all fifteen packages by Directory.Build.props. The drawing is PackageIcon;
+// 128x128 PNG at the repository root, packed into every package by Directory.Build.props. The drawing is PackageIcon;
 // a test of the Skia suite holds the committed file to it.
 PackageIcon.Build().Transform(new PngTransform()).ToFile(RepoPath("icon.png"));
 Console.WriteLine("Saved icon.png");

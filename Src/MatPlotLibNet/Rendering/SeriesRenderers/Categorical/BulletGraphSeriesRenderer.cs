@@ -95,12 +95,7 @@ internal sealed class BulletGraphSeriesRenderer : SeriesRenderer<BulletGraphSeri
         {
             if (bands[i].Threshold < bands[i - 1].Threshold)
             {
-                ChartDiagnostics.Emit(new ChartDiagnostic(
-                    nameof(BulletGraphSeriesRenderer),
-                    string.Invariant($"Bullet graph bands are not in ascending order (band {i} threshold {bands[i].Threshold} ") +
-                    string.Invariant($"is below band {i - 1} threshold {bands[i - 1].Threshold}); the bands overpaint each other ") +
-                    "and the qualitative ranges read backwards.",
-                    null));
+                ChartDiagnostics.Emit(ChartReasons.BulletBandsNotAscending.Diagnostic(i, bands[i].Threshold, i - 1, bands[i - 1].Threshold));
                 return;
             }
         }

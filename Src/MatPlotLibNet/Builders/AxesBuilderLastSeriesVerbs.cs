@@ -18,10 +18,11 @@ public static class AxesBuilderLastSeriesVerbs
         /// <param name="format">Optional .NET format string (e.g. "F1"). When null, a value is written with up to six
         /// significant digits and no trailing zeros, as matplotlib's <c>bar_label</c> writes it by default (<c>'%g'</c>):
         /// 12500 reads <c>12500</c>, 0.5 reads <c>0.5</c>, and only a value below 1e-4 or from 1e6 takes an exponent.</param>
-        /// <remarks>Only the last <see cref="BarSeries"/> in the series list is affected. Call this method once per <see cref="BarSeries"/> immediately after adding it.</remarks>
+        /// <remarks>Only the last <see cref="BarSeries"/> in the series list is affected. Call this method once per <see cref="BarSeries"/> immediately after adding it.
+        /// When the axes holds no bar series, nothing changes and the diagnostic <c>MPL0024</c> says so.</remarks>
         public AxesBuilder WithBarLabels(string? format = null)
         {
-            if (axes.Axes.LastSeriesOf<BarSeries>() is { } bar)
+            if (axes.Axes.LastSeriesOf<BarSeries>(nameof(WithBarLabels)) is { } bar)
             {
                 bar.ShowLabels = true;
                 bar.LabelFormat = format;
@@ -36,10 +37,11 @@ public static class AxesBuilderLastSeriesVerbs
         /// size and colour; a scatter that carries any of those per-point arrays is drawn whole.
         /// </summary>
         /// <param name="maxPoints">Maximum number of points to display. Default <see cref="XYSeries.DefaultPointBudget"/>.</param>
-        /// <remarks>Only the last XY series is affected; call after each series you want to downsample. The two-stage pipeline (viewport cull → LTTB) is opt-in — series without <c>MaxDisplayPoints</c> set are rendered at full resolution.</remarks>
+        /// <remarks>Only the last XY series is affected; call after each series you want to downsample. The two-stage pipeline (viewport cull → LTTB) is opt-in — series without <c>MaxDisplayPoints</c> set are rendered at full resolution.
+        /// When the axes holds no XY series, nothing changes and the diagnostic <c>MPL0024</c> says so.</remarks>
         public AxesBuilder WithDownsampling(int maxPoints = XYSeries.DefaultPointBudget)
         {
-            if (axes.Axes.LastSeriesOf<Models.Series.XYSeries>() is { } xy)
+            if (axes.Axes.LastSeriesOf<Models.Series.XYSeries>(nameof(WithDownsampling)) is { } xy)
                 xy.MaxDisplayPoints = maxPoints;
             return axes;
         }
@@ -63,17 +65,19 @@ public static class AxesBuilderLastSeriesVerbs
             return axes.WithColorMap(map);
         }
 
-        /// <summary>Sets the colormap on the last colormappable series (heatmap, image, histogram2d, contour, surface, scatter, hierarchical).</summary>
+        /// <summary>Sets the colormap on the last colormappable series (heatmap, image, histogram2d, contour, surface, scatter, hierarchical).
+        /// When the series added last takes no colour map (a line, a bar), nothing changes and the diagnostic <c>MPL0024</c> says so.</summary>
         public AxesBuilder WithColorMap(Styling.ColorMaps.IColorMap colorMap)
         {
-            if (axes.Axes.LastSeriesIs<Models.Series.IColormappable>() is { } c) c.ColorMap = colorMap;
+            if (axes.Axes.LastSeriesIs<Models.Series.IColormappable>(nameof(WithColorMap)) is { } c) c.ColorMap = colorMap;
             return axes;
         }
 
-        /// <summary>Sets the normalizer on the last normalizable series (heatmap, image, histogram2d).</summary>
+        /// <summary>Sets the normalizer on the last normalizable series (heatmap, image, histogram2d). When the series added last takes no
+        /// normalizer, nothing changes and the diagnostic <c>MPL0024</c> says so.</summary>
         public AxesBuilder WithNormalizer(Styling.ColorMaps.INormalizer normalizer)
         {
-            if (axes.Axes.LastSeriesIs<Models.Series.INormalizable>() is { } n) n.Normalizer = normalizer;
+            if (axes.Axes.LastSeriesIs<Models.Series.INormalizable>(nameof(WithNormalizer)) is { } n) n.Normalizer = normalizer;
             return axes;
         }
 

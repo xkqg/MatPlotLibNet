@@ -18,50 +18,67 @@ namespace MatPlotLibNet.Indicators;
 public readonly record struct OhlcvBars(double[] High, double[] Low, double[] Close, double[] Open, double[] Volume)
 {
     /// <summary>Bars for an indicator that reads High, Low and Close.</summary>
-    public static OhlcvBars Hlc(double[] high, double[] low, double[] close)
+    public static OhlcvBars Hlc(double[] high, [Diagnostics.PairsWith(Partner = nameof(high))] double[] low, [Diagnostics.PairsWith(Partner = nameof(high))] double[] close)
     {
-        high.ThrowIfMisaligned(low);
-        high.ThrowIfMisaligned(close);
+        low.ThrowIfNotPairedWith(high);
+        close.ThrowIfNotPairedWith(high);
         return new(high, low, close, [], []);
     }
 
     /// <summary>Bars for an indicator that reads only High and Low.</summary>
-    public static OhlcvBars Hl(double[] high, double[] low)
+    public static OhlcvBars Hl(double[] high, [Diagnostics.PairsWith(Partner = nameof(high))] double[] low)
     {
-        high.ThrowIfMisaligned(low);
+        low.ThrowIfNotPairedWith(high);
         return new(high, low, high, [], []);
     }
 
     /// <summary>Bars for an indicator that reads High, Low and Volume.</summary>
-    public static OhlcvBars Hlv(double[] high, double[] low, double[] volume)
+    public static OhlcvBars Hlv(double[] high, [Diagnostics.PairsWith(Partner = nameof(high))] double[] low, [Diagnostics.PairsWith(Partner = nameof(high))] double[] volume)
     {
-        high.ThrowIfMisaligned(low);
-        high.ThrowIfMisaligned(volume);
+        low.ThrowIfNotPairedWith(high);
+        volume.ThrowIfNotPairedWith(high);
         return new(high, low, high, [], volume);
     }
 
     /// <summary>Bars for an indicator that reads only Close and Volume.</summary>
-    public static OhlcvBars Cv(double[] close, double[] volume)
+    public static OhlcvBars Cv(double[] close, [Diagnostics.PairsWith(Partner = nameof(close))] double[] volume)
     {
-        close.ThrowIfMisaligned(volume);
+        volume.ThrowIfNotPairedWith(close);
         return new(close, close, close, [], volume);
     }
 
     /// <summary>Bars for an indicator that reads Open, High, Low and Close.</summary>
-    public static OhlcvBars Ohlc(double[] open, double[] high, double[] low, double[] close)
+    public static OhlcvBars Ohlc(double[] open, [Diagnostics.PairsWith(Partner = nameof(open))] double[] high, [Diagnostics.PairsWith(Partner = nameof(open))] double[] low, [Diagnostics.PairsWith(Partner = nameof(open))] double[] close)
     {
-        open.ThrowIfMisaligned(high);
-        high.ThrowIfMisaligned(low);
-        high.ThrowIfMisaligned(close);
+        high.ThrowIfNotPairedWith(open);
+        low.ThrowIfNotPairedWith(open);
+        close.ThrowIfNotPairedWith(open);
         return new(high, low, close, open, []);
     }
 
     /// <summary>Bars for an indicator that reads High, Low, Close and Volume.</summary>
-    public static OhlcvBars Hlcv(double[] high, double[] low, double[] close, double[] volume)
+    public static OhlcvBars Hlcv(double[] high, [Diagnostics.PairsWith(Partner = nameof(high))] double[] low, [Diagnostics.PairsWith(Partner = nameof(high))] double[] close, [Diagnostics.PairsWith(Partner = nameof(high))] double[] volume)
     {
-        high.ThrowIfMisaligned(low);
-        high.ThrowIfMisaligned(close);
-        high.ThrowIfMisaligned(volume);
+        low.ThrowIfNotPairedWith(high);
+        close.ThrowIfNotPairedWith(high);
+        volume.ThrowIfNotPairedWith(high);
         return new(high, low, close, [], volume);
+    }
+
+    /// <summary>These bars with <paramref name="volume"/> as their volumes, every other array as it is: the five arrays a finance
+    /// dashboard (<see cref="Plt.FinanceDashboard"/>) draws, made from the four prices of <see cref="Ohlc"/> and the volumes, one
+    /// call each; a data frame gives the same value from its columns.</summary>
+    /// <param name="volume">Volume per bar, one for each bar.</param>
+    /// <returns>The bars with their volumes.</returns>
+    /// <exception cref="ArgumentException"><paramref name="volume"/> does not hold one value for each bar.</exception>
+    /// <example>
+    /// <code>
+    /// var bars = OhlcvBars.Ohlc(open, high, low, close).WithVolume(volume);
+    /// </code>
+    /// </example>
+    public OhlcvBars WithVolume(double[] volume)
+    {
+        volume.ThrowIfNotPairedWith(High);
+        return this with { Volume = volume };
     }
 }

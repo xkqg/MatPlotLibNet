@@ -18,13 +18,13 @@ public static class AxesXYVerbs
         /// <param name="x">The X-axis data values.</param>
         /// <param name="y">The Y-axis data values.</param>
         /// <returns>The newly created <see cref="LineSeries"/> for further configuration.</returns>
-        public LineSeries Plot(double[] x, double[] y) => axes.YAxes.Left[0].Plot(x, y);
+        public LineSeries Plot(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y) => axes.YAxes.Left[0].Plot(x, y);
 
         /// <summary>Adds a scatter series from the given X and Y data arrays.</summary>
         /// <param name="x">The X-axis data values.</param>
         /// <param name="y">The Y-axis data values.</param>
         /// <returns>The newly created <see cref="ScatterSeries"/> for further configuration.</returns>
-        public ScatterSeries Scatter(double[] x, double[] y) => axes.YAxes.Left[0].Scatter(x, y);
+        public ScatterSeries Scatter(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y) => axes.YAxes.Left[0].Scatter(x, y);
 
         /// <summary>Adds a stacked area (stackplot) series from the given shared X values and multiple Y datasets.</summary>
         /// <param name="x">The shared X-axis data values.</param>
@@ -32,7 +32,7 @@ public static class AxesXYVerbs
         /// <returns>The newly created <see cref="StackedAreaSeries"/> for further configuration.</returns>
         public StackedAreaSeries StackPlot(double[] x, double[][] ySets)
         {
-            foreach (var layer in ySets) x.Length.ThrowIfMisaligned(layer.Length);
+            for (int i = 0; i < ySets.Length; i++) ySets[i].Length.ThrowIfNotPairedWith(x.Length, nameof(x), string.Invariant($"layer {i} of {nameof(ySets)}"), nameof(ySets));
             return axes.AddSeries(new StackedAreaSeries(x, ySets));
         }
 
@@ -40,9 +40,9 @@ public static class AxesXYVerbs
         /// <param name="x">The X-axis data values.</param>
         /// <param name="y">The Y-axis data values.</param>
         /// <returns>The newly created <see cref="StepSeries"/> for further configuration.</returns>
-        public StepSeries Step(double[] x, double[] y)
+        public StepSeries Step(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
+            y.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new StepSeries(x, y));
         }
 
@@ -71,19 +71,19 @@ public static class AxesXYVerbs
         }
 
         /// <summary>Adds a bubble chart series from X, Y, and size arrays; a size is an area in points squared, as a scatter's is.</summary>
-        public BubbleSeries Bubble(double[] x, double[] y, double[] sizes)
+        public BubbleSeries Bubble(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] sizes)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
-            x.Length.ThrowIfMisaligned(sizes.Length);
+            y.ThrowIfNotPairedWith(x);
+            sizes.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new BubbleSeries(x, y, sizes));
         }
 
         /// <summary>Adds an error bar series from the given X, Y data and error magnitudes.</summary>
-        public ErrorBarSeries ErrorBar(double[] x, double[] y, double[] yErrorLow, double[] yErrorHigh)
+        public ErrorBarSeries ErrorBar(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] yErrorLow, [Diagnostics.PairsWith(Partner = nameof(x))] double[] yErrorHigh)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
-            x.Length.ThrowIfMisaligned(yErrorLow.Length);
-            x.Length.ThrowIfMisaligned(yErrorHigh.Length);
+            y.ThrowIfNotPairedWith(x);
+            yErrorLow.ThrowIfNotPairedWith(x);
+            yErrorHigh.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new ErrorBarSeries(x, y, yErrorLow, yErrorHigh));
         }
 
@@ -111,7 +111,7 @@ public static class AxesXYVerbs
         public RelativeRotationSeries RelativeRotation(
             double[][] assetCloses,
             double[] benchmarkCloses,
-            string[] assetLabels,
+            [Diagnostics.PairsWith(Partner = nameof(assetCloses))] string[] assetLabels,
             Action<RelativeRotationSeries>? configure = null)
         {
             var series = new RelativeRotationSeries(assetCloses, benchmarkCloses, assetLabels);
@@ -122,9 +122,9 @@ public static class AxesXYVerbs
         /// <summary>Adds a <see cref="SignalXYSeries"/> with monotonically ascending X values.</summary>
         /// <param name="x">Monotonically ascending X values. Must match the length of <paramref name="y"/>.</param>
         /// <param name="y">Y values parallel to <paramref name="x"/>.</param>
-        public SignalXYSeries SignalXY(double[] x, double[] y)
+        public SignalXYSeries SignalXY(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
+            y.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new SignalXYSeries(x, y));
         }
 
@@ -139,18 +139,18 @@ public static class AxesXYVerbs
 
         /// <summary>Adds a line series plotted against the secondary X-axis.</summary>
         /// <remarks>Implicitly calls <see cref="Axes.TwinY"/> to ensure the secondary axis exists.</remarks>
-        public LineSeries PlotXSecondary(double[] x, double[] y)
+        public LineSeries PlotXSecondary(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
+            y.ThrowIfNotPairedWith(x);
             axes.TwinY();
             return axes.AddXSecondarySeries(new LineSeries(x, y));
         }
 
         /// <summary>Adds a scatter series plotted against the secondary X-axis.</summary>
         /// <remarks>Implicitly calls <see cref="Axes.TwinY"/> to ensure the secondary axis exists.</remarks>
-        public ScatterSeries ScatterXSecondary(double[] x, double[] y)
+        public ScatterSeries ScatterXSecondary(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
+            y.ThrowIfNotPairedWith(x);
             axes.TwinY();
             return axes.AddXSecondarySeries(new ScatterSeries(x, y));
         }

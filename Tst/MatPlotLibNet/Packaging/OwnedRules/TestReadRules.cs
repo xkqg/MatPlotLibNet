@@ -232,15 +232,16 @@ internal static class TestReadRules
             "        new(\"a promise of later work\", new Regex(@\"follow-up\", RegexOptions.CultureInvariant)),",
             "        .. InternalLabelExtensions.SharedKinds,",
             "    [InlineData(\"a test or tool name\", \"verified by the Playwright harness\", true)]"] },
-        new("the sentence a verb refuses arrays of another length in is written by LengthRefusals (3.RefusalAgainst(2, \"values\"), LengthRefusals.Opening, LengthRefusals.Grid): a verb's test names the counts, the holder and the parameter, and only the tests of the check itself pin the words",
-            @"Array lengths must\smatch",
+        new("the sentence a verb refuses arrays of another length in is written by LengthRefusals (3.RefusalAgainst(2, \"values\"), LengthRefusals.Opening, LengthRefusals.Grid, LengthRefusals.Unpaired(\"x\", 3, \"y\", 2)): a verb's test names the counts, the holder and the parameter, and only the tests of the check itself pin the words",
+            @"Array lengths must\smatch|there must be one value\sof",
             "Tst/MatPlotLibNet/TestFixtures/LengthRefusals.cs", "Tst/MatPlotLibNet/TestFixtures/LengthRefusalsTests.cs",
-            "Tst/MatPlotLibNet/Extensions/ArrayLengthExtensionsTests.cs", "Tst/MatPlotLibNet/Models/Series/BarGroupExtensionsTests.cs") { Under = "Tst/", Finds = [
+            "Tst/MatPlotLibNet/Extensions/ArrayLengthExtensionsTests.cs") { Under = "Tst/", Finds = [
             "        Assert.Equal(\"Array lengths " + "must match. Got 2 and 6 in group 'Before'. (Parameter 'from')\", error.Message);",
-            "        Assert.Contains(\"Array lengths " + "must match\", refusal.Message);"], Ignores = [
+            "        Assert.Contains(\"Array lengths " + "must match\", refusal.Message);",
+            "        Assert.Equal(\"x has 3 values and y has 2; there must be one value " + "of y for each value of x. (Parameter 'y')\", ex.Message);"], Ignores = [
             "        Assert.Equal(2.RefusalAgainst(6, \"from\", \"group 'Before'\"), error.Message);",
             "        Assert.Contains(LengthRefusals.Opening, refusal.Message);",
-            "        Assert.Equal(\"x has 3 values and y has 2; there must be one y per x. (Parameter 'y')\", error.Message);"] },
+            "        Assert.Equal(LengthRefusals.Unpaired(\"x\", 3, \"y\", 2), ex.Message);"] },
         new("the labelled contour whose last line stands past the cut axis is made by ContourFigures (theme.LabelledContourPastTheAxes()): no test builds its levels, labels and cut by hand",
             @"LevelValues = \[2\.5, 5\.5, 8\.5\]",
             "Tst/MatPlotLibNet/TestFixtures/ContourFigures.cs") { Under = "Tst/", Finds = [

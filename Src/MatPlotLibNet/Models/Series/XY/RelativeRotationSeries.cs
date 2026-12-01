@@ -89,9 +89,9 @@ public sealed class RelativeRotationSeries : ChartSeries, IColormappable, IKeeps
     /// <param name="benchmarkCloses">Benchmark close price series.</param>
     /// <param name="assetLabels">Display labels — one per asset.</param>
     /// <exception cref="ArgumentException">When asset and label counts differ, or any asset length differs from benchmark.</exception>
-    public RelativeRotationSeries(double[][] assetCloses, double[] benchmarkCloses, string[] assetLabels)
+    public RelativeRotationSeries(double[][] assetCloses, double[] benchmarkCloses, [Diagnostics.PairsWith(Partner = nameof(assetCloses))] string[] assetLabels)
     {
-        assetLabels.Length.ThrowIfMisaligned(assetCloses.Length, nameof(assetLabels));
+        assetLabels.ThrowIfNotPairedWith(assetCloses);
         assetCloses.Select(asset => asset.Length).ThrowIfNotAllEqual(nameof(assetCloses), "asset", benchmarkCloses.Length);
 
         AssetCloses      = assetCloses;

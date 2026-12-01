@@ -31,7 +31,7 @@ public class BarGroupExtensionsTests
         var error = Assert.Throws<ArgumentException>(() => group.ThrowIfMisaligned(3, "from"));
 
         Assert.Equal("from", error.ParamName);
-        Assert.Equal($"Array lengths must match. Got {values} and 3 in group 'south'. (Parameter 'from')", error.Message);
+        Assert.Equal(LengthRefusals.Unpaired("categories", 3, "group 'south'", values, "from"), error.Message);
     }
 
     /// <summary>A group whose values are not there at all (<c>new BarGroup("north", null!)</c>, or <c>default</c>) is refused in
@@ -76,7 +76,7 @@ public class BarGroupExtensionsTests
 
         var error = Assert.Throws<ArgumentException>(() => groups.ThrowIfNotOneEach(3, "groups"));
 
-        Assert.Equal("Array lengths must match. Got 2 and 3 in group 'b'. (Parameter 'groups')", error.Message);
+        Assert.Equal(LengthRefusals.Unpaired("categories", 3, "group 'b'", 2, "groups"), error.Message);
     }
 
     /// <summary>Every value of every group of a list is an amount, the first one that is not named by the group, the place and its

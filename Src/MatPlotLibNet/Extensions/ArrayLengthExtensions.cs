@@ -2,34 +2,50 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using MatPlotLibNet.Diagnostics;
 
 namespace MatPlotLibNet;
 
-/// <summary>The one check a series whose data arrays must agree in length makes, worded the same way
-/// everywhere. A series is validated by the verb that constructs it (<c>Axes.Plot</c>, <c>Axes.Surface</c>,
-/// <c>Axes.Barbs</c> and every sibling check before the constructor runs), and a figure read from JSON builds each series
-/// through its verb, so a document whose arrays do not pair is refused when it is read and never reaches a draw. An array a
-/// series takes per point through a setter, after it was made, is refused by that setter through <c>ThrowIfNotOnePer</c>.
-/// <see cref="Models.Series.HexbinSeries"/>'s verb does not, so it validates itself here instead, holding a caller who
-/// constructs it directly to the same invariant. <see cref="Models.Series.RegressionSeries"/> and
-/// <see cref="Models.Series.ResidualSeries"/> deliberately do NOT use this check — see the constructor of the first for why.</summary>
+/// <summary>The checks of arrays whose lengths must agree, each worded one way everywhere. Two arrays a call takes together that pair
+/// value by value (an x and its y, categories and their values, the values of a group over the categories) are held to each other by
+/// <c>ThrowIfNotPairedWith</c>, which names both and their counts (<see cref="ChartReasons.ArraysDoNotPair"/>); a parameter so held is
+/// marked <see cref="PairsWithAttribute"/>, which steers the analyzer. A series is validated by the verb that constructs it (every verb
+/// checks before the constructor runs), and a figure read from JSON builds each series through its verb, so a document whose arrays do
+/// not pair is refused when it is read and never reaches a draw. An array a series takes per point through a setter, after it was
+/// made, is refused by that setter through <c>ThrowIfNotOnePer</c>; an array held to a count that is no array of the call (one per
+/// subplot, one edge more than the values) by the check of two lengths, <c>ThrowIfMisaligned</c>.
+/// <see cref="Models.Series.RegressionSeries"/> and <see cref="Models.Series.ResidualSeries"/> deliberately do NOT use these checks —
+/// see the constructor of the first for why.</summary>
 internal static class ArrayLengthExtensions
 {
-    extension(double[] x)
+    extension<T>(ReadOnlySpan<T> values)
     {
-        /// <summary>Throws when <paramref name="y"/>'s length differs from this array's.</summary>
-        internal void ThrowIfMisaligned(double[] y) => x.Length.ThrowIfMisaligned(y.Length);
-
-        /// <summary>Throws when <paramref name="y"/> does not hold one value for each of this array's x values, for the verbs
-        /// that name the two arrays <c>x</c> and <c>y</c> in their message: the exception says how many of each there are and
-        /// names the parameter <c>y</c>.</summary>
-        /// <param name="y">The y values, one for each x.</param>
-        /// <exception cref="ArgumentException"><paramref name="y"/> is not as long as this array.</exception>
-        internal void ThrowIfNotOneYPerX(double[] y)
+        /// <summary>Throws unless this array holds one value for each value of <paramref name="partner"/>, the array it pairs with: the
+        /// exception names both, as the caller wrote them, with their counts, names this array's parameter and holds the reason's id in
+        /// its help link. An array, a list made a span, or a span is taken as it is.</summary>
+        /// <typeparam name="TPartner">The type of the partner's values.</typeparam>
+        /// <param name="partner">The array this one pairs with (<c>x</c> for a <c>y</c>).</param>
+        /// <param name="partnerName">The partner's name; the caller's expression by default.</param>
+        /// <param name="name">This array's name, and the parameter the exception names; the caller's expression by default.</param>
+        /// <exception cref="ArgumentException">The two arrays have different lengths.</exception>
+        internal void ThrowIfNotPairedWith<TPartner>(ReadOnlySpan<TPartner> partner,
+            [CallerArgumentExpression(nameof(partner))] string partnerName = "", [CallerArgumentExpression(nameof(values))] string name = "")
         {
-            if (x.Length != y.Length)
-                throw new ArgumentException(string.Invariant($"x has {x.Length} values and y has {y.Length}; there must be one y per x."), nameof(y));
+            if (values.Length != partner.Length) throw Unpaired(partnerName, partner.Length, name, values.Length, name);
         }
+    }
+
+    extension(Numerics.Vec values)
+    {
+        /// <summary>Throws unless this vector holds one value for each value of <paramref name="partner"/>, as the check of two arrays
+        /// does (<c>ThrowIfNotPairedWith</c> on a span), for the verbs that take their coordinates as vectors.</summary>
+        /// <param name="partner">The vector this one pairs with.</param>
+        /// <param name="partnerName">The partner's name; the caller's expression by default.</param>
+        /// <param name="name">This vector's name, and the parameter the exception names; the caller's expression by default.</param>
+        /// <exception cref="ArgumentException">The two vectors have different lengths.</exception>
+        internal void ThrowIfNotPairedWith(Numerics.Vec partner,
+            [CallerArgumentExpression(nameof(partner))] string partnerName = "", [CallerArgumentExpression(nameof(values))] string name = "") =>
+            values.Data.ThrowIfNotPairedWith(partner.Data, partnerName, name);
     }
 
     extension(double[,] values)
@@ -47,20 +63,35 @@ internal static class ArrayLengthExtensions
 
     extension(int length)
     {
-        /// <summary>Throws when <paramref name="other"/> differs from this length. The same check, worded
-        /// identically, for the verbs whose two inputs are not both <c>double[]</c> (e.g. <c>string[]</c>
-        /// categories against a <c>double[]</c> of values).</summary>
+        /// <summary>Throws when <paramref name="other"/> differs from this length: an array held to a count that is no array of the
+        /// call (one callback per subplot, one edge more than the values, the width a stream started with).</summary>
         /// <param name="other">The length this one must equal.</param>
         /// <param name="paramName">The property or parameter that holds the array, named in the exception; <see langword="null"/>
         /// (the verbs that name no parameter) names none.</param>
-        /// <param name="of">What holds the array, named after the two lengths (<c>group 'south'</c>: "... Got 2 and 3 in group
-        /// 'south'."); <see langword="null"/> names nothing more.</param>
-        internal void ThrowIfMisaligned(int other, string? paramName = null, string? of = null)
+        internal void ThrowIfMisaligned(int other, string? paramName = null)
         {
             if (length != other)
-                throw new ArgumentException(Misaligned(length, other, of), paramName);
+                throw new ArgumentException(Misaligned(length, other, null), paramName);
+        }
+
+        /// <summary>Throws unless this length, of the array <paramref name="name"/>, is the length of <paramref name="partnerName"/>,
+        /// the array it pairs with value by value, in the words of <see cref="ChartReasons.ArraysDoNotPair"/>: for two arrays that are
+        /// not both at hand as spans (a group's values over the categories, two lists, two arrays of a vector), named by the caller.</summary>
+        /// <param name="partner">The length of the array this one pairs with.</param>
+        /// <param name="partnerName">The name of that array.</param>
+        /// <param name="name">The name of this array.</param>
+        /// <param name="paramName">The parameter the exception names; <paramref name="name"/> unless given (<c>groups</c> for a group).</param>
+        /// <exception cref="ArgumentException">The two lengths differ.</exception>
+        internal void ThrowIfNotPairedWith(int partner, string partnerName, string name, string? paramName = null)
+        {
+            if (length != partner) throw Unpaired(partnerName, partner, name, length, paramName ?? name);
         }
     }
+
+    /// <summary>The one refusal of two arrays that do not pair: the reason's words filled in with both names and lengths, as an
+    /// <see cref="ArgumentException"/> naming <paramref name="paramName"/>, the reason's id in its help link.</summary>
+    private static ArgumentException Unpaired(string partnerName, int partner, string name, int length, string paramName) =>
+        ChartReasons.ArraysDoNotPair.RefusalAs(text => new ArgumentException(text, paramName), partnerName, partner, name, length);
 
     extension(IEnumerable<int> lengths)
     {

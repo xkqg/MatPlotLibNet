@@ -1,6 +1,7 @@
 // Copyright (c) 2026 H.P. Gansevoort. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using MatPlotLibNet.Diagnostics;
 using MatPlotLibNet.Models;
 using MatPlotLibNet.Serialization;
 using MatPlotLibNet.Skia;
@@ -31,8 +32,8 @@ internal readonly record struct ChartSaveResult(string Path, ChartFormat FormatW
 
 /// <summary>Spec in, bytes out — one owner, two sinks. The format is resolved once, here, and the transform picked
 /// from it explicitly. The library's <c>figure.Save(path)</c> is deliberately not used: it decides the format from
-/// the file extension and writes SVG for any extension it does not recognise, so a PNG asked for under the name
-/// <c>chart.jpg</c> becomes an SVG document reported as a success.</summary>
+/// the file extension, where the tool takes it from the call, and the server answers a path whose extension is not
+/// that format with a refusal of its own that names both.</summary>
 internal sealed class ChartRendering
 {
     /// <summary>The only media type that travels inline: the other two formats go to a file.</summary>
@@ -84,13 +85,13 @@ internal sealed class ChartRendering
         return new ChartSaveResult(full, format, bytes.LongLength, _summarizer.Describe(figure));
     }
 
-    /// <summary>The extension of each format, spelled once by core (<see cref="ExportExtension"/>), the same strings
+    /// <summary>The extension of each format, spelled once by core (<see cref="SaveFormats"/>), the same strings
     /// <c>Figure.Save</c> routes on.</summary>
     private static readonly IReadOnlyDictionary<string, ChartFormat> FormatOfExtensionTable = new Dictionary<string, ChartFormat>
     {
-        [ExportExtension.Png] = ChartFormat.Png,
-        [ExportExtension.Svg] = ChartFormat.Svg,
-        [ExportExtension.Pdf] = ChartFormat.Pdf,
+        [SaveFormats.Png] = ChartFormat.Png,
+        [SaveFormats.Svg] = ChartFormat.Svg,
+        [SaveFormats.Pdf] = ChartFormat.Pdf,
     };
 
     /// <summary>The format a file extension asks for, for a message that names both.</summary>

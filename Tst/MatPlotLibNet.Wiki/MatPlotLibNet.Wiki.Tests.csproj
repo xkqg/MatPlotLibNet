@@ -13,7 +13,7 @@
     <PackageReference Include="xunit.v3" Version="4.*" />
     <!-- The compiler the wiki's blocks are compiled with. Its newest stable release, pinned: a floating range here
          would change which C# a block is judged by without any edit in this repository. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
   </ItemGroup>
 
   <!-- Every package CI builds on ubuntu, because a wiki block may use any of them and is compiled against all the
@@ -60,6 +60,12 @@
     <!-- The one place that finds the repository's root: every suite reads the folder from this file. -->
     <Compile Include="..\MatPlotLibNet\Packaging\RepositoryRoot.cs" LinkBase="Shared" />
     <Compile Include="..\MatPlotLibNet\Packaging\MountRecipe.cs" LinkBase="Shared" />
+    <!-- What a reader wants to make: the one list the README's table and the home page's table are both held to. -->
+    <Compile Include="..\MatPlotLibNet\Packaging\StartingTask.cs" LinkBase="Shared" />
+    <Compile Include="..\MatPlotLibNet\Packaging\StartingTasks.cs" LinkBase="Shared" />
+    <!-- The packages a release publishes: the wiki's pages are held to the count the repository's documents are held to. -->
+    <Compile Include="..\MatPlotLibNet\Packaging\ReleaseFiles.cs" LinkBase="Shared" />
+    <Compile Include="..\MatPlotLibNet\Rendering\SvgMarkupExtensions.cs" LinkBase="Shared" />
   </ItemGroup>
 
   <ItemGroup>

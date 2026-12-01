@@ -47,3 +47,9 @@ using System.Runtime.CompilerServices;
 // The Blazor chart component follows its animation source through the same follower as the native controls
 // (Interaction/AnimationSourceFollower); how a control follows a source is not a public API.
 [assembly: InternalsVisibleTo("MatPlotLibNet.Blazor")]
+// The Blazor suite links the tests' one capture of the diagnostics, which finds a diagnostic by its reason in the library's catalogue
+// (Diagnostics/ChartReasons); the catalogue is the library's own list, not a public API.
+[assembly: InternalsVisibleTo("MatPlotLibNet.Blazor.Tests")]
+// The Interactive page connects to the chart hub at the path the server maps it at when a program names none (Interaction/ChartHubRoute),
+// the one path the Blazor component and MapChartHub read too; where the hub is by default is not a public API.
+[assembly: InternalsVisibleTo("MatPlotLibNet.Interactive")]

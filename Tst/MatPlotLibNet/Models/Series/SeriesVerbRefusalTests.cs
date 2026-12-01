@@ -1,6 +1,7 @@
 // Copyright (c) 2026 H.P. Gansevoort. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using MatPlotLibNet.Diagnostics;
 using MatPlotLibNet.Models;
 using MatPlotLibNet.Models.Series;
 using MatPlotLibNet.Serialization;
@@ -9,7 +10,7 @@ namespace MatPlotLibNet.Tests.Models.Series;
 
 /// <summary>A verb whose arrays belong together refuses arrays that do not, when it builds the series: the figure is not
 /// made, instead of a figure that reads back and breaks when it is drawn. Every verb is called with arrays that pair
-/// (accepted) and with one array a place short (refused with the library's one wording for it); the grid verbs with a grid
+/// (accepted) and with one array a place short (refused naming its two arrays, MPL0028); the grid verbs with a grid
 /// that does not have the size its axes give.</summary>
 public class SeriesVerbRefusalTests
 {
@@ -18,12 +19,23 @@ public class SeriesVerbRefusalTests
 
     private static double[,] Grid(int rows, int columns) => new double[rows, columns];
 
-    /// <summary>The verbs with arrays of equal length, and the same verbs with the LAST array one place short.</summary>
-    public static TheoryData<string> PointVerbs =>
+    private static readonly string[] Names = ["a", "b", "c"];
+
+    /// <summary>The verbs whose arrays pair value by value, each with the array its LAST array pairs with and the name of that last
+    /// array: called with arrays of equal length, and with the last array one place short.</summary>
+    private static readonly (string Verb, string Partner, string Name)[] Pairs =
     [
-        "Scatter3D", "Plot3D", "Trisurf", "Stem3D", "Bar3D", "PlanarBar3D", "Quiver3D", "Barbs", "Tricontour", "Tripcolor",
-        "PolarPlot", "PolarScatter", "PolarBar",
+        ("Scatter3D", "x", "z"), ("Plot3D", "x", "z"), ("Trisurf", "x", "z"), ("Stem3D", "x", "z"), ("Bar3D", "x", "z"),
+        ("PlanarBar3D", "x", "z"), ("Quiver3D", "x", "w"), ("Barbs", "x", "direction"), ("Quiver", "x", "v"), ("Tricontour", "x", "z"),
+        ("Tripcolor", "x", "z"), ("PolarPlot", "r", "theta"), ("PolarScatter", "r", "theta"), ("PolarBar", "r", "theta"),
+        ("Bubble", "x", "sizes"), ("ErrorBar", "x", "yErrorHigh"), ("Candlestick", "open", "close"), ("OhlcBar", "open", "close"),
+        ("Bar", "categories", "values"), ("Barh", "categories", "values"), ("Waterfall", "categories", "values"),
+        ("Waffle", "categories", "values"), ("Radar", "categories", "values"), ("Funnel", "labels", "values"), ("Gantt", "tasks", "ends"),
     ];
+
+    public static TheoryData<string> PointVerbs => [.. Pairs.Select(pair => pair.Verb)];
+
+    public static TheoryData<string, string, string> PointVerbPairs => [.. Pairs.Select(pair => new TheoryDataRow<string, string, string>(pair.Verb, pair.Partner, pair.Name))];
 
     private static void CallPointVerb(Axes axes, string verb, bool lastOneShort)
     {
@@ -38,11 +50,23 @@ public class SeriesVerbRefusalTests
             case "PlanarBar3D": axes.PlanarBar3D(Three, Three, Last()); break;
             case "Quiver3D": axes.Quiver3D(Three, Three, Three, Three, Three, Last()); break;
             case "Barbs": axes.Barbs(Three, Three, Three, Last()); break;
+            case "Quiver": axes.Quiver(Three, Three, Three, Last()); break;
             case "Tricontour": axes.Tricontour(Three, Three, Last()); break;
             case "Tripcolor": axes.Tripcolor(Three, Three, Last()); break;
             case "PolarPlot": axes.PolarPlot(Three, Last()); break;
             case "PolarScatter": axes.PolarScatter(Three, Last()); break;
             case "PolarBar": axes.PolarBar(Three, Last()); break;
+            case "Bubble": axes.Bubble(Three, Three, Last()); break;
+            case "ErrorBar": axes.ErrorBar(Three, Three, Three, Last()); break;
+            case "Candlestick": axes.Candlestick(Three, Three, Three, Last()); break;
+            case "OhlcBar": axes.OhlcBar(Three, Three, Three, Last()); break;
+            case "Bar": axes.Bar(Names, Last()); break;
+            case "Barh": axes.Barh(Names, Last()); break;
+            case "Waterfall": axes.Waterfall(Names, Last()); break;
+            case "Waffle": axes.Waffle(Names, Last()); break;
+            case "Radar": axes.Radar(Names, Last()); break;
+            case "Funnel": axes.Funnel(Names, Last()); break;
+            case "Gantt": axes.Gantt(Names, Three, Last()); break;
             default: throw new ArgumentOutOfRangeException(nameof(verb), verb, "not a verb of this table");
         }
     }
@@ -53,14 +77,15 @@ public class SeriesVerbRefusalTests
         CallPointVerb(new Axes(), verb, lastOneShort: false);
 
     [Theory]
-    [MemberData(nameof(PointVerbs))]
-    public void ArraysThatDoNotPair_AreRefused_InTheLibrariesOneWording_AndNothingIsAdded(string verb)
+    [MemberData(nameof(PointVerbPairs))]
+    public void ArraysThatDoNotPair_AreRefused_ByTheirNames_AndNothingIsAdded(string verb, string partner, string name)
     {
         var axes = new Axes();
 
         var ex = Assert.Throws<ArgumentException>(() => CallPointVerb(axes, verb, lastOneShort: true));
 
-        Assert.Equal(3.RefusalAgainst(2), ex.Message);
+        Assert.Equal(LengthRefusals.Unpaired(partner, 3, name, 2), ex.Message);
+        Assert.Equal(ChartReasons.ArraysDoNotPair.Id, ex.HelpLink);
         Assert.Empty(axes.Series);
     }
 
@@ -129,7 +154,7 @@ public class SeriesVerbRefusalTests
 
         var ex = Assert.Throws<ArgumentException>(() => axes.StackPlot(Three, [[1.0, 2, 3], [3.0, 4]]));
 
-        Assert.Equal(3.RefusalAgainst(2), ex.Message);
+        Assert.Equal(LengthRefusals.Unpaired("x", 3, "layer 1 of ySets", 2, "ySets"), ex.Message);
         Assert.Empty(axes.Series);
     }
 
@@ -165,18 +190,19 @@ public class SeriesVerbRefusalTests
     /// <summary>A figure read from JSON builds each series through its verb, so a document whose arrays do not pair is refused
     /// when it is read, in the verb's own words, and never reaches a draw.</summary>
     [Theory]
-    [InlineData("""{"type":"surface","xData":[0,1,2],"yData":[0,1],"zGridData":[[1,2],[3,4]]}""")]
-    [InlineData("""{"type":"line3d","xData":[1,2,3],"yData":[1,2,3],"zData":[1]}""")]
-    [InlineData("""{"type":"barbs","xData":[1,2],"yData":[1,2],"speed":[1,2],"direction":[1]}""")]
-    [InlineData("""{"type":"polarline","rData":[1,2,3],"thetaData":[1,2]}""")]
-    [InlineData("""{"type":"streamplot","xData":[0,1],"yData":[0,1],"heatmapData":[[1,2],[3,4]],"vFieldData":[[1,2]]}""")]
-    [InlineData("""{"type":"pcolormesh","xData":[0,1,2],"yData":[0,1,2],"heatmapData":[[1,2,3],[4,5,6]]}""")]
-    public void ADocumentWhoseSeriesDoesNotFit_IsRefusedWhenItIsRead(string series)
+    [InlineData("""{"type":"surface","xData":[0,1,2],"yData":[0,1],"zGridData":[[1,2],[3,4]]}""", null)]
+    [InlineData("""{"type":"line3d","xData":[1,2,3],"yData":[1,2,3],"zData":[1]}""", "z")]
+    [InlineData("""{"type":"barbs","xData":[1,2],"yData":[1,2],"speed":[1,2],"direction":[1]}""", "direction")]
+    [InlineData("""{"type":"polarline","rData":[1,2,3],"thetaData":[1,2]}""", "theta")]
+    [InlineData("""{"type":"streamplot","xData":[0,1],"yData":[0,1],"heatmapData":[[1,2],[3,4]],"vFieldData":[[1,2]]}""", null)]
+    [InlineData("""{"type":"pcolormesh","xData":[0,1,2],"yData":[0,1,2],"heatmapData":[[1,2,3],[4,5,6]]}""", null)]
+    public void ADocumentWhoseSeriesDoesNotFit_IsRefusedWhenItIsRead(string series, string? unpaired)
     {
         var ex = Assert.ThrowsAny<ArgumentException>(() =>
             new ChartSerializer().FromJson($$"""{"subPlots":[{"series":[{{series}}]}]}"""));
 
-        Assert.StartsWith(LengthRefusals.Opening, ex.Message);
+        if (unpaired is null) Assert.StartsWith(LengthRefusals.Opening, ex.Message);
+        else Assert.Equal((ChartReasons.ArraysDoNotPair.Id, unpaired), (ex.HelpLink, ex.ParamName));
     }
 
     // ---- a Sankey: the links name nodes that exist -------------------------------------------------------------------------

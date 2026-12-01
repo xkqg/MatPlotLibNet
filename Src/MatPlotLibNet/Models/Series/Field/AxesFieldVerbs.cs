@@ -16,18 +16,18 @@ public static class AxesFieldVerbs
         /// <param name="x">The X-axis data values.</param>
         /// <param name="y">The Y-axis data values.</param>
         /// <returns>The newly created <see cref="StemSeries"/> for further configuration.</returns>
-        public StemSeries Stem(double[] x, double[] y)
+        public StemSeries Stem(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
+            y.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new StemSeries(x, y));
         }
 
         /// <summary>Adds a quiver (vector field) series from the given position and vector data.</summary>
-        public QuiverSeries Quiver(double[] x, double[] y, double[] u, double[] v)
+        public QuiverSeries Quiver(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] u, [Diagnostics.PairsWith(Partner = nameof(x))] double[] v)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
-            x.Length.ThrowIfMisaligned(u.Length);
-            x.Length.ThrowIfMisaligned(v.Length);
+            y.ThrowIfNotPairedWith(x);
+            u.ThrowIfNotPairedWith(x);
+            v.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new QuiverSeries(x, y, u, v));
         }
 
@@ -43,11 +43,11 @@ public static class AxesFieldVerbs
         public QuiverKeySeries QuiverKey(double x, double y, double u, string label) => axes.AddSeries(new QuiverKeySeries(x, y, u, label));
 
         /// <summary>Adds a wind barb series.</summary>
-        public BarbsSeries Barbs(Numerics.Vec x, Numerics.Vec y, Numerics.Vec speed, Numerics.Vec direction)
+        public BarbsSeries Barbs(Numerics.Vec x, [Diagnostics.PairsWith(Partner = nameof(x))] Numerics.Vec y, [Diagnostics.PairsWith(Partner = nameof(x))] Numerics.Vec speed, [Diagnostics.PairsWith(Partner = nameof(x))] Numerics.Vec direction)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
-            x.Length.ThrowIfMisaligned(speed.Length);
-            x.Length.ThrowIfMisaligned(direction.Length);
+            y.ThrowIfNotPairedWith(x);
+            speed.ThrowIfNotPairedWith(x);
+            direction.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new BarbsSeries(x, y, speed, direction));
         }
     }

@@ -168,6 +168,15 @@ public static partial class SvgMarkupExtensions
         /// <summary>The markup with its <c>clipPath</c> elements left out: what is drawn, without the outlines the marks are cut by.</summary>
         public string WithoutClipPaths() => ClipPathPattern().Replace(svg, string.Empty);
 
+        /// <summary>What the markup draws, mark by mark: every element but a group, a block of definitions and a clip path (with what it
+        /// holds), as its name, its attributes and its text, in document order. Two pictures that draw the same marks give the same list,
+        /// whatever groups stand around them.</summary>
+        public IReadOnlyList<string> DrawnMarks() =>
+        [
+            .. svg.WithoutClipPaths().AllElements().Where(element => element.Name is not ("g" or "defs"))
+                .Select(element => $"{element.Name} {string.Join(" ", element.Attributes.Select(a => $"{a.Key}={a.Value}"))} {element.Text}"),
+        ];
+
         /// <summary>The rectangles filled with <paramref name="fill"/>, as written, in document order.</summary>
         public IReadOnlyList<Rect> RectsFilled(string fill) =>
             [.. svg.Elements("rect").Where(rect => rect["fill"] == fill).Select(rect => new Rect(rect.Number("x"), rect.Number("y"), rect.Number("width"), rect.Number("height")))];

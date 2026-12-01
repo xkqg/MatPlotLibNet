@@ -25,11 +25,11 @@ internal static class PointDensity
     /// <param name="bins">Cells to a side.</param>
     /// <returns>The count of points sharing each point's cell.</returns>
     /// <exception cref="ArgumentException">The two axes carry different numbers of points.</exception>
-    internal static double[] PerPoint(double[] x, double[] y, int bins)
+    internal static double[] PerPoint(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, int bins)
     {
         ArgumentNullException.ThrowIfNull(x);
         ArgumentNullException.ThrowIfNull(y);
-        x.ThrowIfNotOneYPerX(y);
+        y.ThrowIfNotPairedWith(x);
 
         if (x.Length == 0)
         {

@@ -23,9 +23,9 @@ public static class AxesCircularVerbs
         /// <param name="categories">The categories' names.</param>
         /// <param name="values">The size of each category, one per category; only the proportions matter.</param>
         /// <returns>The newly created <see cref="WaffleSeries"/> for further configuration.</returns>
-        public WaffleSeries Waffle(string[] categories, double[] values)
+        public WaffleSeries Waffle(string[] categories, [Diagnostics.PairsWith(Partner = nameof(categories))] double[] values)
         {
-            categories.Length.ThrowIfMisaligned(values.Length);
+            values.ThrowIfNotPairedWith(categories);
             return axes.AddSeries(new WaffleSeries(categories, values));
         }
 
@@ -36,9 +36,9 @@ public static class AxesCircularVerbs
         public GaugeSeries Gauge(double value) => axes.AddSeries(new GaugeSeries(value));
 
         /// <summary>Adds a radar (spider) chart series from the given categories and values.</summary>
-        public RadarSeries Radar(string[] categories, double[] values)
+        public RadarSeries Radar(string[] categories, [Diagnostics.PairsWith(Partner = nameof(categories))] double[] values)
         {
-            categories.Length.ThrowIfMisaligned(values.Length);
+            values.ThrowIfNotPairedWith(categories);
             return axes.AddSeries(new RadarSeries(categories, values));
         }
     }

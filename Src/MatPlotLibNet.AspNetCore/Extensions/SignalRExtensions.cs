@@ -4,8 +4,10 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using MatPlotLibNet.Interaction;
 using MatPlotLibNet.Rendering;
 using MatPlotLibNet.Rendering.Svg;
 using MatPlotLibNet.Serialization;
@@ -33,7 +35,9 @@ public static class SignalRExtensions
             // elsewhere (GraphQL) puts its own in front of this one, whichever of the two is added first.
             services.AddSingleton<ChartPublisher>();
             services.TryAddSingleton<IChartPublisher>(sp => sp.GetRequiredService<ChartPublisher>());
-            services.AddSingleton<ICallerPublisher, CallerPublisher>();
+            // A tooltip goes through the turn of sends of the viewer that hovered, which the subscription ledger keeps.
+            services.AddSingleton<ICallerPublisher>(sp => new CallerPublisher(
+                sp.GetRequiredService<IHubContext<ChartHub, IChartHubClient>>(), sp.GetRequiredService<ChartSubscriptions>()));
             services.AddSingleton<FigureRegistry>();
             // The subscription ledger: ONE instance, seen by the hub (writes) and by any publisher-side lane that
             // asks "is anyone looking?" before it renders (reads, through the interface).
@@ -50,7 +54,7 @@ public static class SignalRExtensions
         /// (<c>import { mountSvg } from '/charts-hub/mount-svg.js'</c>): the same file the npm client ships.</summary>
         /// <param name="pattern">The URL pattern for the hub endpoint (defaults to "/charts-hub").</param>
         /// <returns>The endpoint route builder for chaining.</returns>
-        public IEndpointRouteBuilder MapChartHub(string pattern = "/charts-hub")
+        public IEndpointRouteBuilder MapChartHub(string pattern = ChartHubRoute.Default)
         {
             endpoints.MapHub<ChartHub>(pattern);
             endpoints.MapGet(pattern.TrimEnd('/') + "/" + MountModule, () =>

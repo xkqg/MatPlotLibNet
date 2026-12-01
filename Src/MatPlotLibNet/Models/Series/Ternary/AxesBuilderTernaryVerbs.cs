@@ -13,11 +13,11 @@ public static class AxesBuilderTernaryVerbs
     extension(AxesBuilder axes)
     {
         /// <summary>Adds a line through compositions of three parts to the axes, which becomes a ternary diagram.</summary>
-        public AxesBuilder TernaryPlot(double[] top, double[] left, double[] right, Action<TernaryLineSeries>? configure = null)
+        public AxesBuilder TernaryPlot(double[] top, [Diagnostics.PairsWith(Partner = nameof(top))] double[] left, [Diagnostics.PairsWith(Partner = nameof(top))] double[] right, Action<TernaryLineSeries>? configure = null)
             => axes.Configured(axes.Axes.TernaryPlot(top, left, right), configure);
 
         /// <summary>Adds a marker on each composition of three parts to the axes, which becomes a ternary diagram.</summary>
-        public AxesBuilder TernaryScatter(double[] top, double[] left, double[] right, Action<TernaryScatterSeries>? configure = null)
+        public AxesBuilder TernaryScatter(double[] top, [Diagnostics.PairsWith(Partner = nameof(top))] double[] left, [Diagnostics.PairsWith(Partner = nameof(top))] double[] right, Action<TernaryScatterSeries>? configure = null)
             => axes.Configured(axes.Axes.TernaryScatter(top, left, right), configure);
 
         /// <summary>Adds a Piper diagram of the given waters (in mg/L) to the axes: the cations and the anions each on a triangle, both on a diamond.</summary>

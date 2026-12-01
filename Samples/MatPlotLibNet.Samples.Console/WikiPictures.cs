@@ -150,6 +150,7 @@ internal static class WikiPictures
         yield return new("gestures_without_legend_toggle", GesturesWithoutLegendToggle());
         yield return new("two_charts_one_page", TwoChartsOnePage());
         yield return new("two_charts_one_page_costs", TwoChartsOnePageCosts());
+        yield return new("period_axis_across_zero", PeriodAxisAcrossZero());
         yield return new("legend_toggle_load", LegendToggleLoad());
         yield return new("load_panels", LoadPanels());
         yield return new("marimekko_table", MarimekkoTable());
@@ -2100,6 +2101,15 @@ internal static class WikiPictures
     // The second of the two charts of the 1.31.1 example.
     private static Figure TwoChartsOnePageCosts() =>
         Plt.Create().WithTitle("Costs").Plot([1.0, 2, 3], [3.0, 1, 2]).Build();
+
+    // The 1.32.0 example: a period axis cannot show a range that crosses 0, so it draws no ticks and the library says MPL0001.
+    private static Figure PeriodAxisAcrossZero() =>
+        Plt.Create()
+            .AddSubPlot(1, 1, 1, ax => ax
+                .Plot([-2.0, 0, 2], [1.0, 4, 9])
+                .SetXLim(-2, 2)
+                .WithAddBottomXAxis(period => period.SetXLabel("period").Link(AxisTransform.Reciprocal())))
+            .Build();
 
     private static Figure MathtextSubscriptTitle() =>
         Plt.Create().WithTitle(@"$a_\alpha$").Plot([1.0, 2, 3], [2.0, 4, 3]).Build();

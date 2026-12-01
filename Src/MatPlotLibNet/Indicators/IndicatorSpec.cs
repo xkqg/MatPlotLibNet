@@ -29,6 +29,10 @@ internal readonly record struct IndicatorSpec
     /// <summary>The label of the indicator: the legend text of its main line.</summary>
     internal string Label { get; }
 
+    /// <summary>Whether the spec says anything of the indicator: true for every spec its <c>Spec</c> factory made, false for
+    /// <see cref="None"/>.</summary>
+    internal bool Says => Label is not null;
+
     /// <summary>The labels of the indicator's lines, in the order of its outputs.</summary>
     internal ReadOnlySpan<string> Lines => _lines;
 

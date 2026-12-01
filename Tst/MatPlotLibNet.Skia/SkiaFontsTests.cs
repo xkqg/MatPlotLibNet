@@ -122,6 +122,7 @@ public sealed class SkiaFontsTests
         Assert.Equal(new RegisteredFont("DejaVu Sans", FontWeight.Bold, FontSlant.Normal), registered);
         var diagnostic = Assert.Single(capture.Seen, d => d.Message.Contains("DejaVu Sans", StringComparison.Ordinal));
         Assert.Equal("SkiaFonts", diagnostic.Source);
+        Assert.Equal("MPL0019", diagnostic.Id);
         Assert.Contains("bundled", diagnostic.Message);
     }
 
@@ -167,6 +168,7 @@ public sealed class SkiaFontsTests
         Assert.NotNull(bold.Typeface);
         var diagnostic = Assert.Single(capture.Seen, d => d.Message.Contains("No Such Family XYZ", StringComparison.Ordinal));
         Assert.Equal("SkiaFonts", diagnostic.Source);
+        Assert.Equal("MPL0020", diagnostic.Id);
         Assert.Contains(first.Typeface.FamilyName, diagnostic.Message);
     }
 

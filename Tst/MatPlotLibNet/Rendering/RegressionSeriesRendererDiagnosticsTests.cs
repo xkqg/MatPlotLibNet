@@ -30,6 +30,8 @@ public class RegressionSeriesRendererDiagnosticsTests
 
         Assert.NotNull(capture.Last);
         Assert.Equal("RegressionSeriesRenderer", capture.Last!.Value.Source);
+        Assert.Equal("MPL0005", capture.Last.Value.Id);
+        Assert.StartsWith("Regression fit failed and was skipped: ", capture.Last.Value.Message, StringComparison.Ordinal);
         Assert.NotNull(capture.Last.Value.Exception);
         Assert.Contains("<svg", svg);
     }

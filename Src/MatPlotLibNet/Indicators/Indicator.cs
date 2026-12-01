@@ -42,6 +42,11 @@ public abstract class Indicator : IIndicator, IGivenStroked
     /// <inheritdoc />
     public abstract void Apply(Axes axes);
 
+    /// <summary>The bars the indicator is given and the fewest it needs before it has a value on every line, when it is given fewer, so a
+    /// line of it is not drawn; <see langword="null"/> when it has enough, and for an indicator that does not say how many it needs (one
+    /// written outside the library). Read by the one placement of every indicator, which says the shortfall by name.</summary>
+    internal virtual BarShortfall? Shortfall => null;
+
     /// <summary>Applies the <see cref="Offset"/> to an array of X coordinates.</summary>
     protected double[] ApplyOffset(double[] x)
     {
@@ -76,7 +81,7 @@ public abstract class Indicator : IIndicator, IGivenStroked
     /// <param name="label">The label of the line; the indicator's own when null.</param>
     /// <param name="color">The color of the line; the indicator's own when null.</param>
     /// <returns>The created <see cref="LineSeries"/> for further customization.</returns>
-    protected LineSeries PlotSignalAt(Axes axes, double[] x, double[] values,
+    protected LineSeries PlotSignalAt(Axes axes, double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] values,
         string? label = null, Color? color = null)
     {
         var series = axes.Plot(x, values);
@@ -148,6 +153,11 @@ public abstract class Indicator<TResult> : Indicator where TResult : IIndicatorR
 
     /// <summary>How many bars come before the indicator has a value on every line (<see cref="IndicatorSpec.FirstValueIndex"/>).</summary>
     private protected int FirstValueIndex => _spec.FirstValueIndex;
+
+    /// <inheritdoc />
+    /// <remarks>An indicator of the library has no value while <see cref="ValueCount"/> says it has none: it needs one bar past its
+    /// <see cref="FirstValueIndex"/>. One written outside the library says nothing (its spec is <see cref="IndicatorSpec.None"/>).</remarks>
+    internal sealed override BarShortfall? Shortfall => _spec.Says && ValueCount == 0 ? new BarShortfall(BarsIn, FirstValueIndex + 1) : null;
 
     /// <summary>How many values the indicator has over its bars: one for each bar from <see cref="FirstValueIndex"/> on, and none when
     /// it has no more bars than that. An indicator writes as many as this says, so with no value it gives nothing: no indicator tests

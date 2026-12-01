@@ -29,16 +29,16 @@ internal static class Correlation
     /// <exception cref="ArgumentNullException"><paramref name="x"/> or <paramref name="y"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="x"/> is empty, <paramref name="y"/> differs from it in length, or
     /// <paramref name="options"/> asks for as many lags as the signals have samples or more.</exception>
-    internal static Correlogram Cross(double[] x, double[] y, CorrelationOptions options) =>
+    internal static Correlogram Cross(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, CorrelationOptions options) =>
         Of(x, y, options, nameof(x), nameof(y));
 
-    private static Correlogram Of(double[] x, double[] y, CorrelationOptions options, string xName, string yName)
+    private static Correlogram Of(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, CorrelationOptions options, string xName, string yName)
     {
         ArgumentNullException.ThrowIfNull(x, xName);
         ArgumentNullException.ThrowIfNull(y, yName);
         x.ThrowIfEmpty("The signal holds no samples; a correlation is worked out from at least two.", xName);
 
-        y.Length.ThrowIfMisaligned(x.Length, yName);
+        y.Length.ThrowIfNotPairedWith(x.Length, xName, yName);
 
         int maxLags = options.MaxLags;
         x.Length.ThrowIfFewerThan(maxLags + 1L, nameof(options), new("The signal", "sample", "a correlation of MaxLags lags either side", "set a smaller MaxLags"));

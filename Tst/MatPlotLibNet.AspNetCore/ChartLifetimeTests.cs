@@ -4,14 +4,11 @@
 using MatPlotLibNet.Interaction;
 using MatPlotLibNet.Models;
 using MatPlotLibNet.Models.Streaming;
-using Microsoft.AspNetCore.SignalR;
-using NSubstitute;
 
 namespace MatPlotLibNet.AspNetCore.Tests;
 
 /// <summary>When a chart ends, everything held for it ends: its session (a streaming one included), and what the publisher
-/// keeps of the last picture it sent. A chart ends when it is unregistered; what the publisher keeps of it is also let go of
-/// when its last viewer leaves.</summary>
+/// keeps of the pictures it sent. A chart ends when it is unregistered; what is kept for a viewer goes with the viewer.</summary>
 public sealed class ChartLifetimeTests
 {
     private static Figure NewFigure() => Plt.Create().Plot([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]).Build();
@@ -72,48 +69,4 @@ public sealed class ChartLifetimeTests
         sf.RequestRender();
         Assert.True(registry.Publish("c", new ZoomEvent("c", 0, 0, 1, 0, 1)));
     }
-
-    private static ChartHub Hub(FigureRegistry registry, ChartSubscriptions subscriptions, string connection)
-    {
-        var caller = Substitute.For<HubCallerContext>();
-        caller.ConnectionId.Returns(connection);
-        return new ChartHub(registry, subscriptions)
-        {
-            Context = caller,
-            Groups = Substitute.For<IGroupManager>(),
-            Clients = Substitute.For<IHubCallerClients<IChartHubClient>>(),
-        };
-    }
-
-    [Fact]
-    public async Task TheLastViewerUnsubscribing_TellsThePublisherToForgetThePicture()
-    {
-        var publisher = new KeepingChartPublisher();
-        var registry = new FigureRegistry(publisher);
-        var subscriptions = new ChartSubscriptions();
-        subscriptions.Subscribe("c", "a");
-        subscriptions.Subscribe("c", "b");
-
-        await Hub(registry, subscriptions, "a").Unsubscribe("c");
-        Assert.Empty(publisher.Forgotten);
-
-        await Hub(registry, subscriptions, "b").Unsubscribe("c");
-        Assert.Equal(["c"], publisher.Forgotten);
-    }
-
-    [Fact]
-    public async Task TheLastViewerDisconnecting_TellsThePublisherToForgetThePicture()
-    {
-        var publisher = new KeepingChartPublisher();
-        var registry = new FigureRegistry(publisher);
-        var subscriptions = new ChartSubscriptions();
-        subscriptions.Subscribe("lonely", "a");
-        subscriptions.Subscribe("shared", "a");
-        subscriptions.Subscribe("shared", "b");
-
-        await Hub(registry, subscriptions, "a").OnDisconnectedAsync(null);
-
-        Assert.Equal(["lonely"], publisher.Forgotten);
-    }
 }
-

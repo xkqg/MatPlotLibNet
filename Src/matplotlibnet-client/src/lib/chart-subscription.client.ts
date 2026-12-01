@@ -8,6 +8,25 @@ import { SvgPartsDocument, type SvgParts } from './svg-parts-document';
 type UpdateHandler = (chartId: string, payload: string) => void;
 
 /**
+ * The reason a connect to a server that answers but maps no chart hub is refused: the id and the words of `HubNotMapped` in the
+ * library's catalogue of reasons, which `ScriptClientsContractTests` holds this to; `{0}` is the hub's address.
+ */
+const HUB_NOT_MAPPED = { id: 'MPL0027', format: 'No chart hub is mapped at {0}: the server answered, but not as a hub. Map it on the server with app.MapChartHub(), or connect to the path it is mapped at.' };
+
+/**
+ * The failure of a start, as the client throws it. A server that maps no hub at the address answers SignalR's negotiation with 404,
+ * which SignalR throws in words that name neither the address nor the call: that one case is refused with the reason, the SignalR
+ * error kept as its cause. Every other failure (no server, a refused handshake) is thrown as SignalR raises it.
+ */
+function startFailure(error: unknown, hubUrl: string): unknown {
+  const negotiation = error as { errorType?: unknown; message?: unknown };
+  if (negotiation?.errorType !== 'FailedToNegotiateWithServerError' || !String(negotiation.message).includes("Status code '404'")) return error;
+  const refusal = new Error(HUB_NOT_MAPPED.format.replace('{0}', hubUrl), { cause: error });
+  refusal.name = HUB_NOT_MAPPED.id;
+  return refusal;
+}
+
+/**
  * TypeScript implementation of the IChartSubscriptionClient pattern.
  * Mirrors the C# ChartSubscriptionClient in MatPlotLibNet.Blazor, rule for rule.
  * Connects to a MatPlotLibNet ChartHub via SignalR for real-time chart updates.
@@ -95,7 +114,9 @@ export class ChartSubscriptionClient {
     // A reconnect is a new connection to the server, with none of the groups the old one joined.
     connection.onreconnected(() => this.rejoin(connection));
 
-    await connection.start();
+    await connection.start().catch((error: unknown) => {
+      throw startFailure(error, hubUrl);
+    });
     if (this.disposed || this.connection !== connection) {
       // Disposed, or connected elsewhere, while this was starting: the connection is let go of, not kept.
       await connection.stop().catch(() => undefined);

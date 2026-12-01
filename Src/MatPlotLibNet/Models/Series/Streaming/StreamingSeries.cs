@@ -46,9 +46,9 @@ public abstract class StreamingSeries : ChartSeries, IStreamingSeries, IVersione
     public void AppendPoint(double x, double y) => _points.Append(new StreamingPoint(x, y));
 
     /// <inheritdoc />
-    public void AppendPoints(ReadOnlySpan<double> x, ReadOnlySpan<double> y)
+    public void AppendPoints(ReadOnlySpan<double> x, [Diagnostics.PairsWith(Partner = nameof(x))] ReadOnlySpan<double> y)
     {
-        x.Length.ThrowIfMisaligned(y.Length);
+        y.ThrowIfNotPairedWith(x);
 
         // Paired up here, once, so the buffer never holds half a batch.
         var points = new StreamingPoint[x.Length];

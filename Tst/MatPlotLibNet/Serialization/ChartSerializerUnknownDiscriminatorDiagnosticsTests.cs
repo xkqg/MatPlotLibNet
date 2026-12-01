@@ -40,6 +40,7 @@ public class ChartSerializerUnknownDiscriminatorDiagnosticsTests
         Assert.Equal("ChartSerializer", capture.Last!.Value.Source);
         Assert.Contains("__bogus_kind__", capture.Last.Value.Message);
         Assert.Null(capture.Last.Value.Exception);
+        Assert.Equal("MPL0010", capture.Last.Value.Id);
     }
 
     /// <summary>A secondary-axis series with no "type" field at all (dto.Type is null, not merely unrecognised) —
@@ -88,6 +89,7 @@ public class ChartSerializerUnknownDiscriminatorDiagnosticsTests
         Assert.NotNull(capture.Last);
         Assert.Equal("ChartSerializer", capture.Last!.Value.Source);
         Assert.Contains("__bogus_kind__", capture.Last.Value.Message);
+        Assert.Equal("MPL0010", capture.Last.Value.Id);
     }
 
     /// <summary>A tick locator, tick formatter, normaliser or colour map of a kind this build does not know (JSON from a
@@ -109,6 +111,6 @@ public class ChartSerializerUnknownDiscriminatorDiagnosticsTests
         Assert.Null(axes.XAxis.TickFormatter);
         Assert.Null((axes.Series[0] as MatPlotLibNet.Models.Series.HeatmapSeries)?.Normalizer);
         Assert.Null((axes.Series[0] as MatPlotLibNet.Models.Series.HeatmapSeries)?.ColorMap);
-        Assert.Contains(capture.Seen, d => d.Source == "ChartSerializer" && d.Message.Contains(what, StringComparison.Ordinal));
+        Assert.Contains(capture.Seen, d => d.Source == "ChartSerializer" && d.Id == "MPL0011" && d.Message.Contains(what, StringComparison.Ordinal));
     }
 }

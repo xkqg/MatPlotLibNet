@@ -31,6 +31,9 @@ Each cell stands where its column and row put it in data coordinates, one unit w
 with the axes: `.SetXLim(2, 6)` shows columns 2 to 5 across the whole plot, a limit set high to low turns the grid
 round, and a zoom moves the cells with the axes like every other series.
 
+`WithColorMap` and `WithNormalizer` change the series added last. When that series takes no colour map (a line, a bar), the chart is
+left as it was and the library says so with the diagnostic `MPL0024` ([Diagnostics](diagnostics.md)), naming the verb and the series.
+
 ## Colormap comparison
 
 MatPlotLibNet ships 148 colormaps (74 base maps, each with an auto-registered reversed `_r` variant). A map that has matplotlib's name is matplotlib's own table, so `plasma`, `Blues` or `jet` gives a value the colour matplotlib gives it. Here are four popular ones side by side:

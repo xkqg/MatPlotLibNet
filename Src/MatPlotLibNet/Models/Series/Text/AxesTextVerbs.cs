@@ -20,8 +20,9 @@ public static class AxesTextVerbs
         /// <returns>The newly created <see cref="WordCloudSeries"/> for further configuration.</returns>
         /// <exception cref="ArgumentException">The words and weights differ in length, a weight is not a finite number above zero,
         /// or a word is empty or appears twice; the message names the word or its position.</exception>
-        public WordCloudSeries WordCloud(string[] words, double[] weights)
+        public WordCloudSeries WordCloud(string[] words, [Diagnostics.PairsWith(Partner = nameof(words))] double[] weights)
         {
+            weights.ThrowIfNotPairedWith(words);
             WordCloudLayout.Refuse(new WordCloudSpec(words, weights, new Range1D(12, 60), new Font()));
             return axes.AddSeries(new WordCloudSeries(words, weights));
         }

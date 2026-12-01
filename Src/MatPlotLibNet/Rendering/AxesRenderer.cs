@@ -2,6 +2,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Globalization;
+using MatPlotLibNet.Diagnostics;
 using MatPlotLibNet.Models;
 using MatPlotLibNet.Models.Series;
 using MatPlotLibNet.Rendering.ColorBarRendering;
@@ -184,6 +185,20 @@ public abstract class AxesRenderer : Layout.IAxesBands, ILayerHost
     /// other axes; an inset's zoom indicator then reads the transform (<see cref="Rendering.ChartRenderer.DrawnView.Placement"/>), and a 3-D axes has
     /// neither.</summary>
     internal virtual IDataPlacement? DrawnPlacement => null;
+
+    /// <summary>The series of the axes that hold data but place none of it (<see cref="ChartSeries.PlacesNoValueOf"/>), from the extent
+    /// this draw holds for each: none here, where the axes ranges nothing by its series' values (a polar, a ternary axes), so each kind
+    /// says it from its values. A renderer whose draw ranges its series says it from that range.</summary>
+    internal virtual ChartSeries[] PlacingNoValue => Axes.Series.PlacingNoValue(new DataRangeContribution[Axes.Series.Count]);
+
+    /// <summary>Says, for each series of <see cref="PlacingNoValue"/>, that it places no value
+    /// (<see cref="ChartReasons.SeriesPlacesNoValue"/>): the one place the reason is said, for every axes, once a draw, after the axes is
+    /// drawn (<c>ChartRenderer</c>).</summary>
+    internal void SayWhatPlacesNoValue()
+    {
+        foreach (var series in PlacingNoValue)
+            ChartDiagnostics.Emit(ChartReasons.SeriesPlacesNoValue.Diagnostic(series.GetType().Name));
+    }
 
     /// <summary>The transform <see cref="Render"/> draws the primary series with for the axes as they are now, computed
     /// without drawing or measuring anything: the plot area, the range after autoscale, margins and limits, and the

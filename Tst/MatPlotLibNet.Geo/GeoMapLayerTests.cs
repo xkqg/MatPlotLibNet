@@ -90,7 +90,7 @@ public class GeoMapLayerTests
     public void ALayerWhoseArraysDoNotPair_IsRefused_AndLeavesTheAxesAsItWas()
     {
         var ex = Assert.Throws<ArgumentException>(() => Build(ax => ax.Points([0.0, 1.0], [0.0])));
-        Assert.Equal(2.RefusalAgainst(1), ex.Message);
+        Assert.Equal(LengthRefusals.Unpaired("latitudes", 2, "longitudes", 1), ex.Message);
 
         var figure = Build(ax =>
         {

@@ -7,6 +7,39 @@ description: "Draw financial charts in C#: candlesticks, OHLC bars, volume panel
 
 > **Install:** `dotnet add package MatPlotLibNet`
 
+## Financial dashboard
+
+`Plt.FinanceDashboard(bars)` lays out the candles, the volume beneath them and one panel for each indicator you add with
+`AddPane`, all on one bar axis: a pan or a zoom of the price panel moves every other panel with it. `Overlay` draws an indicator over
+the candles. `WithDates` names the bars on that axis by their dates (`yyyy-MM-dd` unless you give a format), one label for each bar,
+and the bars stand side by side with no gap for a weekend. `Build()` hands back the `FigureBuilder`, so you size, theme and save the
+figure as any other.
+
+```csharp
+var bars = MatPlotLibNet.Indicators.OhlcvBars.Ohlc(open, high, low, close).WithVolume(volume);
+
+Plt.FinanceDashboard(bars)
+    .WithTitle("ACME Corp — 60 Day")
+    .WithDates(dates)
+    .Overlay(new MatPlotLibNet.Indicators.BollingerBands(close, 20))
+    .AddPane(new MatPlotLibNet.Indicators.Rsi(close, 14), ax => ax
+        .SetYLabel("RSI")
+        .SetYLim(0, 100)
+        .AxHLine(70, l => l.LineStyle = LineStyle.Dashed)
+        .AxHLine(30, l => l.LineStyle = LineStyle.Dashed))
+    .AddPane(new MatPlotLibNet.Indicators.Macd(close), ax => ax.SetYLabel("MACD"))
+    .ConfigureVolume(ax => ax.SetYTickFormatter(new EngFormatter()))
+    .Build()
+    .WithSize(1200, 1000)
+    .Save("finance_dashboard.svg");
+```
+
+![The candles of sixty days with Bollinger Bands over them, the volume beneath, then an RSI panel and a MACD panel, all on one date axis](../../images/finance_dashboard.png)
+
+The bars need their opens and their volumes: `OhlcvBars.Ohlc(...)` makes the four prices and `WithVolume` adds the volumes,
+refusing them when there is not one volume for each bar. A data frame gives the same value through
+`df.Ohlc("open", "high", "low", "close").WithVolume(df.Values("volume"))`.
+
 ## Financial dashboard template
 
 The built-in `FigureTemplates.FinancialDashboard` creates a 3-panel layout. The top panel shows the price with Bollinger Bands. The middle panel shows volume. The bottom panel shows an oscillator, such as RSI or CCI.
@@ -65,6 +98,10 @@ Plt.Create()
 ```
 
 ![Technical indicators](../../images/phase_f_indicators.png)
+
+An indicator given fewer bars than it needs before every line of it has a value (a 20-bar average over 15 bars) leaves out the lines
+it has no value for, and says so with the diagnostic `MPL0023` ([Diagnostics](diagnostics.md)), naming the indicator, the bars it
+was given and the bars it needs.
 
 ### Anchored VWAP and volume profile
 

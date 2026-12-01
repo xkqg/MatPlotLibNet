@@ -35,7 +35,7 @@ public sealed class RangeFoldRuleTests
 
     private static Cube Range3D(Axes axes)
     {
-        var box = axes.ComputeCubeRange(Theme.Default);
+        var box = axes.ComputeCubeRange(Theme.Default).Box;
         return new(box.X.Lo, box.X.Hi, box.Y.Lo, box.Y.Hi, box.Z.Lo, box.Z.Hi);
     }
 
@@ -312,7 +312,7 @@ public sealed class RangeFoldRuleTests
     {
         var axes = ThreeD(new Bar3DSeries(new double[] { 1, 2, 3 }, new double[] { 0.5, 1, 1.5 }, new double[] { 2, 4, 3 }));
 
-        var z = axes.ComputeCubeRange(Theme.Default).Z;
+        var z = axes.ComputeCubeRange(Theme.Default).Box.Z;
 
         AssertRange(Drawn(0, 4, 0), z.Lo, z.Hi);
     }
@@ -336,7 +336,7 @@ public sealed class RangeFoldRuleTests
         var withDistance = ThreeD(new Line3DSeries(new double[] { 0, 1 }, new double[] { 0, 1 }, new double[] { 2, 6 }));
         withDistance.CameraDistance = 9;
 
-        AssertRange(Drawn(2, 6, 0), withDistance.ComputeCubeRange(Theme.Default).Z.Lo, withDistance.ComputeCubeRange(Theme.Default).Z.Hi);
+        AssertRange(Drawn(2, 6, 0), withDistance.ComputeCubeRange(Theme.Default).Box.Z.Lo, withDistance.ComputeCubeRange(Theme.Default).Box.Z.Hi);
     }
 
     /// <summary>X and Y of a 3-D box take the theme's stage-1 margin, as matplotlib's Axes3D pads them by axes.xmargin and
@@ -347,8 +347,8 @@ public sealed class RangeFoldRuleTests
     {
         var axes = ThreeD(new Line3DSeries(new double[] { 0, 1 }, new double[] { 0, 2 }, new double[] { 0, 1 }));
 
-        var classic = axes.ComputeCubeRange(Theme.MatplotlibClassic);
-        var v2 = axes.ComputeCubeRange(Theme.MatplotlibV2);
+        var classic = axes.ComputeCubeRange(Theme.MatplotlibClassic).Box;
+        var v2 = axes.ComputeCubeRange(Theme.MatplotlibV2).Box;
 
         AssertRange(Drawn(0, 1, 0), classic.X.Lo, classic.X.Hi);
         AssertRange(Drawn(0, 2, 0), classic.Y.Lo, classic.Y.Hi);
@@ -366,7 +366,7 @@ public sealed class RangeFoldRuleTests
     {
         var axes = ThreeD(new Line3DSeries(new double[] { 0, 3.8 }, new double[] { -0.986, 1 }, new double[] { 0, 2 * Math.PI }));
 
-        var classic = axes.ComputeCubeRange(Theme.MatplotlibClassic);
+        var classic = axes.ComputeCubeRange(Theme.MatplotlibClassic).Box;
 
         AssertRange(Drawn(0, 4, 0), classic.X.Lo, classic.X.Hi);
         AssertRange(Drawn(-1, 1, 0), classic.Y.Lo, classic.Y.Hi);
@@ -429,8 +429,8 @@ public sealed class RangeFoldRuleTests
         axes.ZAxis.Min = 0;
         axes.ZAxis.Max = 6.5;
 
-        var v2 = axes.ComputeCubeRange(Theme.MatplotlibV2);
-        var classic = axes.ComputeCubeRange(Theme.MatplotlibClassic);
+        var v2 = axes.ComputeCubeRange(Theme.MatplotlibV2).Box;
+        var classic = axes.ComputeCubeRange(Theme.MatplotlibClassic).Box;
 
         AssertRange(Drawn(0, 3.8, 0.05), v2.X.Lo, v2.X.Hi);
         AssertRange(new Interval(0, 6.5), classic.Z.Lo, classic.Z.Hi);
@@ -448,9 +448,9 @@ public sealed class RangeFoldRuleTests
         var set = ThreeD(new Scatter3DSeries(new double[] { 0, 1 }, new double[] { 0, 1 }, new double[] { 0, 1 }));
         set.ZAxis.Margin = 0;
 
-        var z = scatter.ComputeCubeRange(Theme.MatplotlibV2).Z;
-        var lineZ = line.ComputeCubeRange(Theme.MatplotlibV2).Z;
-        var setZ = set.ComputeCubeRange(Theme.MatplotlibV2).Z;
+        var z = scatter.ComputeCubeRange(Theme.MatplotlibV2).Box.Z;
+        var lineZ = line.ComputeCubeRange(Theme.MatplotlibV2).Box.Z;
+        var setZ = set.ComputeCubeRange(Theme.MatplotlibV2).Box.Z;
 
         AssertRange(Drawn(0, 1, 0.05), z.Lo, z.Hi);
         AssertRange(Drawn(0, 1, 0), lineZ.Lo, lineZ.Hi);
@@ -466,8 +466,8 @@ public sealed class RangeFoldRuleTests
         var onY = ThreeD(new Line3DSeries(new double[] { 0, 1 }, new double[] { 0, 1 }, new double[] { 0, 1 }));
         onY.YAxis.Margin = 0.2;
 
-        var v2 = axes.ComputeCubeRange(Theme.MatplotlibV2);
-        var v2OnY = onY.ComputeCubeRange(Theme.MatplotlibV2);
+        var v2 = axes.ComputeCubeRange(Theme.MatplotlibV2).Box;
+        var v2OnY = onY.ComputeCubeRange(Theme.MatplotlibV2).Box;
 
         AssertRange(Drawn(0, 1, 0.1), v2.X.Lo, v2.X.Hi);
         AssertRange(Drawn(0, 1, 0.05), v2.Y.Lo, v2.Y.Hi);

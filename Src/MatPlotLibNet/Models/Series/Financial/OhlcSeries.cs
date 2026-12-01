@@ -21,6 +21,13 @@ public abstract class OhlcSeries : ChartSeries, IPriceSeries
     /// <summary>The closing price of each bar.</summary>
     public double[] Close { get; }
 
+    /// <inheritdoc />
+    private protected override bool? HoldsData => Close.Length > 0;
+
+    /// <inheritdoc />
+    /// <remarks>False: an empty chart of candles still ranges its slots along X, under every theme.</remarks>
+    internal override bool HoldsNoData => false;
+
     /// <summary>An optional label for each bar, such as its date: it names the bar in the series' data table and, for
     /// candlesticks, labels the category axis. <see langword="null"/> leaves the bars numbered.</summary>
     public string[]? DateLabels { get; set => Change(ref field, value); }

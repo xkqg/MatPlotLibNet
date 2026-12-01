@@ -71,6 +71,10 @@ jobs:
           dotnet run --project Tst/MatPlotLibNet.DataFrame/MatPlotLibNet.DataFrame.Tests.csproj --no-build --configuration Release
           dotnet run --project Tst/MatPlotLibNet.Mcp/MatPlotLibNet.Mcp.Tests.csproj --no-build --configuration Release
           dotnet run --project Tst/MatPlotLibNet.Verso/MatPlotLibNet.Verso.Tests.csproj --no-build --configuration Release
+          # A project made from each template with dotnet new, restored from the packages this job just built and nothing else of
+          # MatPlotLibNet, then built with every warning an error; the console one is run and its PNG read. The WPF one is set aside on
+          # this runner by design and is run by the windows-heads job. Not in the coverage job: the package holds files, no assembly.
+          dotnet run --project Tst/MatPlotLibNet.Templates/MatPlotLibNet.Templates.Tests.csproj --no-build --configuration Release
           # The MAUI package needs a workload, but its suite compiles the package's sources into a plain net10.0
           # assembly and needs none, so it runs here beside the others (and again against the real build by the Windows job).
           dotnet run --project Tst/MatPlotLibNet.Maui/MatPlotLibNet.Maui.Tests.csproj --no-build --configuration Release
@@ -155,6 +159,10 @@ jobs:
 
       - name: Test Uno
         run: dotnet run --project Tst/MatPlotLibNet.Uno/MatPlotLibNet.Uno.Tests.csproj --configuration Release
+
+      # All four templates here, the WPF one included: it is made and built against the WPF package this job packed.
+      - name: Test the templates
+        run: dotnet run --project Tst/MatPlotLibNet.Templates/MatPlotLibNet.Templates.Tests.csproj --configuration Release
 
   coverage:
     runs-on: ubuntu-latest

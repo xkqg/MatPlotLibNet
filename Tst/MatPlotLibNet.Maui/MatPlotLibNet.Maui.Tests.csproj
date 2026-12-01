@@ -41,6 +41,7 @@
     <Compile Include="..\MatPlotLibNet\TestFixtures\ServerInteractionProbe.cs" LinkBase="Shared" />
     <Compile Include="..\MatPlotLibNet\TestFixtures\AnimationSourceReadback.cs" LinkBase="Shared" />
     <Compile Include="..\MatPlotLibNet\TestFixtures\DiagnosticsCapture.cs" LinkBase="Shared" />
+    <Compile Include="..\MatPlotLibNet\Diagnostics\ChartDiagnosticsGlobalStateCollection.cs" LinkBase="Shared" />
     <Compile Include="..\MatPlotLibNet\TestFixtures\ContourFigures.cs" LinkBase="Shared" />
   </ItemGroup>
 

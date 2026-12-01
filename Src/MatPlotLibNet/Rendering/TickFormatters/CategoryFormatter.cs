@@ -51,11 +51,11 @@ public sealed class CategoryFormatter : ITickFormatter, IJsonDescribed<TickForma
     ///     .ToSvg();
     /// </code>
     /// </example>
-    public CategoryFormatter(string[] labels, double[] positions)
+    public CategoryFormatter(string[] labels, [Diagnostics.PairsWith(Partner = nameof(labels))] double[] positions)
     {
         ArgumentNullException.ThrowIfNull(labels);
         ArgumentNullException.ThrowIfNull(positions);
-        positions.Length.ThrowIfMisaligned(labels.Length, nameof(positions));
+        positions.ThrowIfNotPairedWith(labels);
 
         _labels    = labels;
         _positions = positions;

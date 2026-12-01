@@ -22,6 +22,9 @@ public abstract class GridSeries3D : ChartSeries, I3DGridSeries
     protected GridSeries3D(double[] x, double[] y, double[,] z) { X = x; Y = y; Z = z; }
 
     /// <inheritdoc />
+    private protected override bool? HoldsData => X.Length > 0 && Y.Length > 0;
+
+    /// <inheritdoc />
     public override DataRangeContribution ComputeDataRange(IAxesContext context) => default;
 
     /// <inheritdoc />

@@ -152,4 +152,26 @@ internal sealed class FigureRanges(Figure figure)
         _inset = new KeptInset(axes, range);
         return range;
     }
+
+    /// <summary>The cube of each subplot the figure held when the draw began, in <see cref="Figure.SubPlots"/> order, once it has been
+    /// asked for; made when the first 3-D subplot is asked for, so a draw without one allocates nothing for it.</summary>
+    private CubeRange?[]? _cubes;
+
+    /// <summary>The cube a 3-D <paramref name="axes"/> is drawn over in this draw, and which of its series place no value
+    /// (<c>AxesRangeExtensions.ComputeCubeRange</c>): worked out the first time the draw asks for it, then read by the scene and the legend
+    /// of that subplot, so each series is asked for its extent once a draw. An inset is worked out each time it is asked.</summary>
+    /// <param name="axes">The 3-D axes: a subplot of the figure, or an inset.</param>
+    /// <returns>The cube.</returns>
+    internal CubeRange CubeOf(Axes axes)
+    {
+        var subPlots = figure.SubPlots;
+        int held = Math.Min(subPlots.Count, _ranges.Length);
+        for (int i = 0; i < held; i++)
+        {
+            if (ReferenceEquals(subPlots[i], axes))
+                return (_cubes ??= new CubeRange?[_ranges.Length])[i] ??= axes.ComputeCubeRange(figure.Theme);
+        }
+
+        return axes.ComputeCubeRange(figure.Theme);
+    }
 }

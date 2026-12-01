@@ -132,6 +132,13 @@ Over SignalR, a viewer that subscribes with `SubscribeToParts` is sent only the 
 part of the seven, not the whole document, and a 3-D surface turned beside three panels sends the surface, which is most of the
 document. When nothing changed, nothing is sent at all.
 
+Each viewer is sent in its own turn, and a publish returns once its picture is handed to every viewer: with one viewer whose every
+send takes 5 ms, a publish of the trend lasts 60.78 µs (`TrendBeatPublishWithASlowViewer`), beside 58.87 µs for its draw alone, and
+that viewer is sent the newest picture when its send before has ended. The price is that a viewer that does not patch is written its
+own message: 43.27 µs and 76.39 KB per such viewer and frame for the trend (`TrendSvgMessageForOneViewer`), where a send to the chart's
+group wrote one for all of them. On a real server (`--slow-viewer 200 2000`), with one of two viewers' network stopped, the other
+receives 200 of 200 frames, half of them within 0.5 ms, nothing waits, and the server still draws once per frame.
+
 ### The same in a native control
 
 The WPF, Avalonia and Uno controls keep a recording of every subplot they painted and replay it when nothing it draws

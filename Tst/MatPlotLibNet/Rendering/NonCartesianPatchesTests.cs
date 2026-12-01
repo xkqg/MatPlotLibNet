@@ -122,7 +122,7 @@ public class NonCartesianPatchesTests
     /// <summary>The projection the 3-D renderer draws <paramref name="axes"/> through.</summary>
     private static Projection3D ProjectionOf(Axes axes)
     {
-        var box = axes.ComputeCubeRange(Theme.Default);
+        var box = axes.ComputeCubeRange(Theme.Default).Box;
         return new Projection3D(axes.Elevation, axes.Azimuth, Area, box.X.Lo, box.X.Hi, box.Y.Lo, box.Y.Hi, box.Z.Lo, box.Z.Hi,
             axes.CameraDistance);
     }
@@ -265,10 +265,10 @@ public class NonCartesianPatchesTests
     {
         var axes = new Axes { CoordinateSystem = CoordinateSystem.ThreeD };
         axes.Plot3D([0.0, 1.0], [0.0, 1.0], [0.0, 1.0]);
-        var before = axes.ComputeCubeRange(Theme.Default);
+        var before = axes.ComputeCubeRange(Theme.Default).Box;
         axes.AddPatch(new Rectangle(new(2, 2), 3, 3) { Z = 4, ZDir = ZDirection.X });
 
-        Assert.Equal(before, axes.ComputeCubeRange(Theme.Default));
+        Assert.Equal(before, axes.ComputeCubeRange(Theme.Default).Box);
     }
 
     [Fact]

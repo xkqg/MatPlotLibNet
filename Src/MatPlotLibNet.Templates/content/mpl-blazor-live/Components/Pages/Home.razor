@@ -1,0 +1,8 @@
+@page "/"
+@inject LiveChart Chart
+
+<h1>My live chart</h1>
+
+<p>Open this page in a second window: both show the same chart, and both move when a point arrives.</p>
+
+<MplLiveChart ChartId="@LiveChart.Id" InitialFigure="Chart.Stream.Figure" />

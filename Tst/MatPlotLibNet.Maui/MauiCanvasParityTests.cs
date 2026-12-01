@@ -18,6 +18,7 @@ namespace MatPlotLibNet.Maui.Tests;
 /// word, and the width of a label was guessed at 0.6 of the font size, which is not the width the layout had assumed. Each of
 /// them has a primitive in <see cref="ICanvas"/> to be drawn with: a pattern paint, a gradient paint, curves, and the
 /// library's own text metrics.</summary>
+[Collection("ChartDiagnosticsGlobalState")] // a fact listens to the process-wide diagnostics
 public class MauiCanvasParityTests
 {
     private static MplColor Blue => MplColor.FromHex("#4C72B0");

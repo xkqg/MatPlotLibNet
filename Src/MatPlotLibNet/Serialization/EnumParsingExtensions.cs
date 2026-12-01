@@ -58,10 +58,7 @@ internal static class EnumParsingExtensions
                 return member;
             }
 
-            ChartDiagnostics.Emit(new ChartDiagnostic(
-                nameof(ChartSerializer),
-                $"Unknown {typeof(T).Name} '{value}' was ignored during deserialization; the setting keeps the value it has without it.",
-                null));
+            ChartDiagnostics.Emit(ChartReasons.UnknownEnumMember.Diagnostic(typeof(T).Name, value));
             return null;
         }
     }

@@ -16,14 +16,15 @@ internal static class BarGroupExtensions
         /// <c>ThrowIfMisaligned</c> on a single group). Whether the list is empty is for each verb to say, in its own words.</summary>
         /// <param name="count">How many places (categories, x positions, columns) each group's values are drawn over.</param>
         /// <param name="paramName">The caller's parameter that holds the groups, named in the exception.</param>
-        /// <param name="places">What the places are called in the message: <c>categories</c> unless the verb draws its groups
-        /// over something else.</param>
+        /// <param name="partner">The parameter that holds the places, named in the message: <c>categories</c> unless the verb draws its
+        /// groups over something else.</param>
+        /// <param name="places">What the places are called where a group carries no values; <paramref name="partner"/> unless given.</param>
         /// <exception cref="ArgumentException">A group carries no values at all, or more or fewer than there are places.</exception>
-        internal void ThrowIfNotOneEach(int count, string paramName, string places = "categories")
+        internal void ThrowIfNotOneEach(int count, string paramName, string partner = "categories", string? places = null)
         {
             foreach (var group in groups)
             {
-                group.ThrowIfMisaligned(count, paramName, places);
+                group.ThrowIfMisaligned(count, paramName, partner, places);
             }
         }
 
@@ -47,20 +48,21 @@ internal static class BarGroupExtensions
         /// categories would leave a category without a bar, or draw a value under the wrong name.</summary>
         /// <param name="count">How many places (categories, or x positions) the group's values are drawn over.</param>
         /// <param name="paramName">The caller's parameter that holds the group, named in the exception.</param>
-        /// <param name="places">What the places are called in the message: <c>categories</c> unless the verb draws its groups
-        /// over something else.</param>
+        /// <param name="partner">The parameter that holds the places, named in the message: <c>categories</c> unless the verb draws its
+        /// groups over something else.</param>
+        /// <param name="places">What the places are called where the group carries no values; <paramref name="partner"/> unless given.</param>
         /// <exception cref="ArgumentException">The group carries no values at all (its array is <see langword="null"/>; the message
-        /// names the group and the count), or more or fewer values than there are places (refused by the one length check,
-        /// <see cref="ArrayLengthExtensions"/>, in its words).</exception>
-        internal void ThrowIfMisaligned(int count, string paramName, string places = "categories")
+        /// names the group and the count), or more or fewer values than there are places (refused as two arrays that do not pair,
+        /// <see cref="ArrayLengthExtensions"/>, naming the partner and the group).</exception>
+        internal void ThrowIfMisaligned(int count, string paramName, string partner = "categories", string? places = null)
         {
             if (group.Values is null)
             {
                 throw new ArgumentException(
-                    string.Invariant($"Group '{group.Label}' carries no values; there are {count} {places}."), paramName);
+                    string.Invariant($"Group '{group.Label}' carries no values; there are {count} {places ?? partner}."), paramName);
             }
 
-            group.Values.Length.ThrowIfMisaligned(count, paramName, $"group '{group.Label}'");
+            group.Values.Length.ThrowIfNotPairedWith(count, partner, $"group '{group.Label}'", paramName);
         }
     }
 }

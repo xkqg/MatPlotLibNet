@@ -69,7 +69,7 @@ public sealed class SignalSeries : XYSeries, XY.IMonotonicXY, IHasColor, ISeries
         _materializedX ??= Enumerable.Range(0, YData.Length).Select(XAt).ToArray();
 
     /// <inheritdoc />
-    internal override bool HoldsNoData => YData.Length == 0;
+    private protected override bool? HoldsData => YData.Length > 0;
 
     /// <inheritdoc />
     public override DataRangeContribution ComputeDataRange(IAxesContext context)

@@ -56,7 +56,11 @@ public sealed class RugplotSeries : ChartSeries, IHasColor, IHasAlpha, IAsksOfAx
     }
 
     /// <inheritdoc />
-    internal override bool HoldsNoData => Data.Length == 0;
+    private protected override bool? HoldsData => Data.Length > 0;
+
+    /// <inheritdoc />
+    /// <remarks>The observations stand along X; Y is the rugs' height, which seaborn's themes leave out of the range.</remarks>
+    private protected override bool PlacesAValueOf(DataRangeContribution extent) => extent.XMin is not null;
 
     /// <inheritdoc />
     /// <remarks>seaborn's <c>rugplot</c> returns before it touches the axes when it is handed no data: they keep (0, 1).</remarks>

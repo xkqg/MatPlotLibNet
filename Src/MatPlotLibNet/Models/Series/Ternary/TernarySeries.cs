@@ -38,6 +38,13 @@ public abstract class TernarySeries : ChartSeries, IHoverTarget
     }
 
     /// <inheritdoc />
+    private protected override bool? HoldsData => Top.Length > 0;
+
+    /// <inheritdoc />
+    /// <remarks>From the parts: the triangle of a ternary axes is fixed, so it ranges nothing by them.</remarks>
+    private protected override bool PlacesAValueOf(DataRangeContribution extent) => Top.DrawableRange() is not null && Left.DrawableRange() is not null && Right.DrawableRange() is not null;
+
+    /// <inheritdoc />
     public override DataRangeContribution ComputeDataRange(IAxesContext context) => default;
 
     /// <inheritdoc />
@@ -89,10 +96,10 @@ public abstract class TernarySeries : ChartSeries, IHoverTarget
     /// <param name="left">The part at the bottom left corner, for each sample.</param>
     /// <param name="right">The part at the bottom right corner, for each sample.</param>
     /// <exception cref="ArgumentException">The lengths differ, or a sample cannot be placed; the message names the row.</exception>
-    internal static void RefuseUnplaceable(double[] top, double[] left, double[] right)
+    internal static void RefuseUnplaceable(double[] top, [Diagnostics.PairsWith(Partner = nameof(top))] double[] left, [Diagnostics.PairsWith(Partner = nameof(top))] double[] right)
     {
-        top.ThrowIfMisaligned(left);
-        top.ThrowIfMisaligned(right);
+        left.ThrowIfNotPairedWith(top);
+        right.ThrowIfNotPairedWith(top);
         for (int row = 0; row < top.Length; row++)
         {
             try

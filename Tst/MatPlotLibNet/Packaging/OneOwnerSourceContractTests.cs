@@ -18,7 +18,7 @@ public class OneOwnerSourceContractTests
     /// <summary>Every rule of every area.</summary>
     private static readonly OwnedRule[] Rules =
     [
-        .. BuilderRules.All, .. ColourRules.All, .. DocumentationRules.All, .. GeoRules.All, .. GeometryRules.All, .. IndicatorRules.All, .. InteractionRules.All, .. LineAndShapeRules.All,
+        .. BuilderRules.All, .. ColourRules.All, .. DiagnosticRules.All, .. DocumentationRules.All, .. GeoRules.All, .. GeometryRules.All, .. IndicatorRules.All, .. InteractionRules.All, .. LineAndShapeRules.All,
         .. MathTextRules.All, .. NumericsRules.All, .. RangeRules.All, .. RefusalRules.All, .. RenderingRules.All, .. RestingValueRules.All,
         .. ScriptAndSvgRules.All, .. SerializationRules.All, .. SeriesRules.All, .. SurfaceRules.All, .. TestCodeRules.All, .. TestReadRules.All, .. TextRules.All,
         .. ThemeRules.All, .. ThreeDRules.All, .. TickAndScaleRules.All,

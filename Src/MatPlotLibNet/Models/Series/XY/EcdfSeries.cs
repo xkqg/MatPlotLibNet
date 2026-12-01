@@ -58,7 +58,7 @@ public sealed class EcdfSeries : ChartSeries, IHasColor, ISeriesKind<EcdfSeries>
     /// <inheritdoc />
     /// <remarks>matplotlib's <c>ecdf</c> refuses a sample of no value; under the matplotlib themes an ECDF of none asks for its axes as
     /// the other matplotlib functions do and adds nothing.</remarks>
-    internal override bool HoldsNoData => Data.Length == 0;
+    private protected override bool? HoldsData => Data.Length > 0;
 
     /// <inheritdoc />
     /// <remarks>Over the drawable values; with none at all (no data) 0..1, and with data none of which can be drawn no X

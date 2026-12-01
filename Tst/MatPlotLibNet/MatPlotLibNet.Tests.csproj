@@ -16,13 +16,16 @@
     <PackageReference Include="Jint" Version="4.*" />
     <!-- The compiler reads the type of every value that becomes text in the packages' sources (NumberTextContractTests): the
          same version the wiki suite compiles the wiki's samples with. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\Src\MatPlotLibNet\MatPlotLibNet.csproj" />
     <ProjectReference Include="..\..\Src\MatPlotLibNet.Geo\MatPlotLibNet.Geo.csproj" />
     <ProjectReference Include="..\..\Samples\MatPlotLibNet.Playground\MatPlotLibNet.Playground.csproj" />
+    <!-- The analyzer the core package carries: its rules are tested here, where the core's are, so the coverage collector records
+         the assembly this suite loads (ReleasePackagingContractTests). -->
+    <ProjectReference Include="..\..\Src\MatPlotLibNet.Analyzers\MatPlotLibNet.Analyzers.csproj" />
   </ItemGroup>
 
   <ItemGroup>

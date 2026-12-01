@@ -22,11 +22,11 @@ public static class AxesBuilderGridVerbs
             => axes.Configured(axes.Axes.Image(data), configure);
 
         /// <summary>Adds a 2D histogram (density) series to the axes.</summary>
-        public AxesBuilder Histogram2D(double[] x, double[] y, int bins = Histogram2DSeries.RestingBins, Action<Histogram2DSeries>? configure = null)
+        public AxesBuilder Histogram2D(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, int bins = Histogram2DSeries.RestingBins, Action<Histogram2DSeries>? configure = null)
             => axes.Configured(axes.Axes.Histogram2D(x, y, bins), configure);
 
         /// <summary>Adds a hexagonal binning series to the axes.</summary>
-        public AxesBuilder Hexbin(double[] x, double[] y, Action<HexbinSeries>? configure = null)
+        public AxesBuilder Hexbin(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<HexbinSeries>? configure = null)
             => axes.Configured(axes.Axes.Hexbin(x, y), configure);
 
         /// <summary>Adds a contour series to the axes.</summary>
@@ -59,11 +59,11 @@ public static class AxesBuilderGridVerbs
             => axes.Configured(axes.Axes.Spectrogram(signal, sampleRate), configure);
 
         /// <summary>Adds a contour series on an unstructured triangular mesh to the axes.</summary>
-        public AxesBuilder Tricontour(double[] x, double[] y, double[] z, Action<TricontourSeries>? configure = null)
+        public AxesBuilder Tricontour(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z, Action<TricontourSeries>? configure = null)
             => axes.Configured(axes.Axes.Tricontour(x, y, z), configure);
 
         /// <summary>Adds a pseudocolor series on a triangular mesh to the axes.</summary>
-        public AxesBuilder Tripcolor(double[] x, double[] y, double[] z, Action<TripcolorSeries>? configure = null)
+        public AxesBuilder Tripcolor(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z, Action<TripcolorSeries>? configure = null)
             => axes.Configured(axes.Axes.Tripcolor(x, y, z), configure);
     }
 }

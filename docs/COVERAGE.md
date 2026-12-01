@@ -2,6 +2,15 @@
 
 MatPlotLibNet enforces **≥90% line coverage AND ≥90% branch coverage on every public class**. The CI build fails if any class drops below its threshold or regresses against the committed baseline.
 
+**Status (v1.32.0, a library that is easier to start with: the README begins from what you want to make, project templates, and a diagnostic that says why a chart draws nothing):** **1,773/1,773 classes at
+≥90/90**, strict gate PASS with no regressions (`PASS: All 1773 classes meet 90/90 threshold + no regressions`). Total project
+coverage: **99.9L / 99.2B**; **32,563 tests, 0 failures** across the 12 measured suites; the Linux run of the same gate, collected in a
+container on both the noble and the resolute image and checked on the host, passes with the same total. The wiki, fidelity, WPF, Uno,
+templates and benchmark-program suites, the browser suite and the TypeScript packages' suites run beside the gate and are not measured
+by it. The gate counts 20 more classes than it did at 1.31.1. Three classes read short on the first run, each a path the release had
+added without a test (the default of an indicator that does not say how many bars it needs and the colour an indicator gives its
+line, the range of a fill of no values, a live chart that cannot attach to its page); each got a test in the class that owns it.
+
 **Status (v1.31.1, several charts on one page, one chart for several viewers, components and threads):** **1,753/1,753 classes at
 ≥90/90**, strict gate PASS with no regressions (`PASS: All 1753 classes meet 90/90 threshold + no regressions`). Total project
 coverage: **99.9L / 99.2B**; **32,257 tests, 0 failures** across the 12 measured suites; the Linux run of the same gate, collected in
@@ -250,6 +259,8 @@ Then either:
 `tools/coverage/baseline.cobertura.xml` is a snapshot of "what coverage looks like right now". It's committed to git so every PR is checked against it. After merging a PR that legitimately raises coverage, the baseline is regenerated automatically by the CI release flow (or manually via `-SetBaseline`).
 
 Per-class baselines protect against subtle quality erosion — e.g., someone deletes a test, the class drops from 98% to 91%, the threshold is still met (90%), but quality silently regressed. Baseline gating catches that.
+
+A class is known by its assembly and its name (`MatPlotLibNet.Analyzers|MatPlotLibNet.Diagnostics.ChartReasons`): a source file compiled into two assemblies, as the core's catalogue of reasons is into the analyzer the core package carries, is two classes of one name, each held to its own baseline.
 
 ## Test types we run
 

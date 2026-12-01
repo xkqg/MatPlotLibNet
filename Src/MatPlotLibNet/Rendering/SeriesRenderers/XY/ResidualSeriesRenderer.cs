@@ -48,10 +48,7 @@ internal sealed class ResidualSeriesRenderer : SeriesRenderer<ResidualSeries>
             // normal-equations solver degrades to a degenerate-but-valid fit for singular matrices).
             // Skip this series' render, but tell someone.
             if (reportFailure)
-                ChartDiagnostics.Emit(new ChartDiagnostic(
-                    nameof(ResidualSeriesRenderer),
-                    $"Residual fit failed and was skipped: {ex.Message}",
-                    ex));
+                ChartDiagnostics.Emit(ChartReasons.ComputationSkipped.DiagnosticBy(nameof(ResidualSeriesRenderer), "Residual fit", ex.Message) with { Exception = ex });
             return null;
         }
 

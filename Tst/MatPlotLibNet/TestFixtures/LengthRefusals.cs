@@ -5,7 +5,7 @@ using MatPlotLibNet.Models.Series;
 
 namespace MatPlotLibNet.Tests;
 
-/// <summary>The sentence a verb refuses arrays of another length in, written once for the tests that name a refusal: a test says which
+/// <summary>The sentences a verb refuses arrays of another length in, written once for the tests that name a refusal: a test says which
 /// counts, which holder and which parameter the verb names, and this says it in the library's words. The library's own tests
 /// (<c>ArrayLengthExtensionsTests</c>, <c>BarGroupExtensionsTests</c>) pin the sentence itself.</summary>
 public static class LengthRefusals
@@ -39,12 +39,23 @@ public static class LengthRefusals
         var toError = Assert.Throws<ArgumentException>(() => verb(from, longTo));
 
         Assert.Equal("from", fromError.ParamName);
-        Assert.Equal(2.RefusalAgainst(categories, "from", $"group '{from.Label}'"), fromError.Message);
+        Assert.Equal(Unpaired("categories", categories, $"group '{from.Label}'", 2, "from"), fromError.Message);
         Assert.Equal("to", toError.ParamName);
-        Assert.Equal((categories + 1).RefusalAgainst(categories, "to", $"group '{to.Label}'"), toError.Message);
+        Assert.Equal(Unpaired("categories", categories, $"group '{to.Label}'", categories + 1, "to"), toError.Message);
         Assert.Equal("from", Assert.Throws<ArgumentException>(() => verb(default, to)).ParamName);
         Assert.Equal("to", Assert.Throws<ArgumentException>(() => verb(from, new BarGroup(to.Label, null!))).ParamName);
     }
+
+    /// <summary>The message of the refusal of two arrays that pair value by value, <paramref name="partner"/> of
+    /// <paramref name="partnerLength"/> values and <paramref name="name"/> of <paramref name="length"/>: it names the parameter
+    /// <paramref name="paramName"/>, <paramref name="name"/> unless given.</summary>
+    /// <param name="partner">The array the other pairs with (<c>x</c>).</param>
+    /// <param name="partnerLength">How many values it has.</param>
+    /// <param name="name">The array that must hold one value for each of the partner's (<c>y</c>).</param>
+    /// <param name="length">How many values it has.</param>
+    /// <param name="paramName">The parameter the exception names, when it is not <paramref name="name"/> (<c>groups</c> for a group).</param>
+    public static string Unpaired(string partner, int partnerLength, string name, int length, string? paramName = null) =>
+        $"{partner} has {partnerLength} values and {name} has {length}; there must be one value of {name} for each value of {partner}. (Parameter '{paramName ?? name}')";
 
     /// <summary>The message of the refusal of a grid of values whose shape the axes do not give.</summary>
     /// <param name="rows">How many rows the values have.</param>

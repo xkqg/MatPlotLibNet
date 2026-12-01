@@ -29,8 +29,7 @@ internal record AxisTransformDto
     /// <exception cref="ArgumentOutOfRangeException">A number the transform cannot map with.</exception>
     internal virtual AxisTransform? Restore()
     {
-        ChartDiagnostics.Emit(new ChartDiagnostic(nameof(ChartSerializer),
-            "An axis link of a kind this build does not know was skipped during deserialization; the axis stays unlinked.", null));
+        ChartDiagnostics.Emit(ChartReasons.UnknownPartKind.Diagnostic("An axis link", "; the axis stays unlinked"));
         return null;
     }
 }

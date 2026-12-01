@@ -94,6 +94,9 @@ public abstract class WedgeSeries : ChartSeries, IEdgedPatch
     internal double SweepOf(int index, double total, Theme theme) => (CounterClockwiseUnder(theme) ? 1 : -1) * Sizes[index] / total * 2 * Math.PI;
 
     /// <inheritdoc />
+    private protected override double[]? DrawnValues => Sizes;
+
+    /// <inheritdoc />
     /// <remarks>None: a chart of slices draws without axes and asks no range of them.</remarks>
     public override DataRangeContribution ComputeDataRange(IAxesContext context) => default;
 

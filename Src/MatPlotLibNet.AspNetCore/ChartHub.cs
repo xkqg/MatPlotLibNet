@@ -30,8 +30,7 @@ public sealed class ChartHub : Hub<IChartHubClient>
     private void Route(FigureInteractionEvent evt)
     {
         if (!_registry.Publish(evt.ChartId, evt.StampedBy(Context.ConnectionId, _subscriptions.ViewerNameOf(evt.ChartId, Context.ConnectionId))))
-            ChartDiagnostics.Emit(new ChartDiagnostic(nameof(ChartHub),
-                $"A {evt.GetType().Name} for the chart '{evt.ChartId}' went nowhere: no chart is registered under that id, or it is ending.", null));
+            ChartDiagnostics.Emit(ChartReasons.ChartRoutedNowhere.Diagnostic(evt.GetType().Name, evt.ChartId));
     }
 
     /// <summary>Subscribes the calling client to updates for the specified chart.</summary>
@@ -48,7 +47,7 @@ public sealed class ChartHub : Hub<IChartHubClient>
     {
         _subscriptions.Unsubscribe(chartId, Context.ConnectionId);
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, chartId);
-        await LeftAsync(chartId);
+        Left(chartId);
     }
 
     /// <summary>The one way the calling connection joins a chart: the ledger records the viewer, then the connection joins the
@@ -60,13 +59,14 @@ public sealed class ChartHub : Hub<IChartHubClient>
         return Groups.AddToGroupAsync(Context.ConnectionId, chartId);
     }
 
-    /// <summary>What follows the calling connection leaving a chart, however it left: the others are told, so its pointer does not
-    /// stay where it was, and a chart its last viewer has left is told to the registry, so the publisher lets go of the picture it
-    /// kept to send each viewer only what changed.</summary>
-    private async Task LeftAsync(string chartId)
+    /// <summary>What follows the calling connection leaving a chart, however it left: each other viewer is told in its own turn, so
+    /// its pointer does not stay where it was. The telling is never dropped and waits on nobody; what was kept for the viewer that
+    /// left went with its join.</summary>
+    private void Left(string chartId)
     {
-        await Clients.OthersInGroup(chartId).ViewerLeft(chartId, Context.ConnectionId);
-        if (!_subscriptions.HasSubscribers(chartId)) await _registry.ViewersLeftAsync(chartId);
+        string left = Context.ConnectionId;
+        foreach (var viewer in _subscriptions.OthersOf(chartId, left))
+            viewer.TellAlways(Clients, client => client.ViewerLeft(chartId, left));
     }
 
     /// <summary>A closed browser never calls Unsubscribe: the connection leaves every chart it joined here, so
@@ -76,7 +76,7 @@ public sealed class ChartHub : Hub<IChartHubClient>
         var charts = _subscriptions.ChartsOf(Context.ConnectionId);
         _subscriptions.Disconnected(Context.ConnectionId);
 
-        foreach (var chartId in charts) await LeftAsync(chartId);
+        foreach (var chartId in charts) Left(chartId);
 
         await base.OnDisconnectedAsync(exception);
     }
@@ -124,15 +124,22 @@ public sealed class ChartHub : Hub<IChartHubClient>
     /// <summary>Client-to-server: add a Fibonacci retracement to the axes.</summary>
     public void OnAddFibonacciRetracement(AddFibonacciRetracementEvent evt) => Route(evt);
 
-    /// <summary>Client-to-server: where this viewer's pointer is, relayed at once to the other viewers of the chart. It does
-    /// not go through the session that applies the gestures: a pointer moves far more often than anything else, and a
-    /// slow handler must not hold the cursors up, nor the cursors the handler. Nothing is coalesced here; the page sends a
-    /// position when the last one is old enough. A message from a connection that is not in the chart is ignored.</summary>
-    public Task OnCursor(CursorEventPayload payload) =>
-        _subscriptions.ViewerNameOf(payload.ChartId, Context.ConnectionId) is { } name
-            ? Clients.OthersInGroup(payload.ChartId).ReceiveCursor(
-                payload.ChartId, Context.ConnectionId, name, payload.AxesIndex, payload.X, payload.Y)
-            : Task.CompletedTask;
+    /// <summary>Client-to-server: where this viewer's pointer is, handed at once to each other viewer of the chart, which is sent it
+    /// in its own turn. It does not go through the session that applies the gestures: a pointer moves far more often than anything
+    /// else, and a slow handler must not hold the cursors up, nor the cursors the handler. The call returns without waiting on any
+    /// viewer, so the next call of this connection (a zoom) is never held up behind a viewer whose network stopped; a viewer behind
+    /// is sent the newest position of each pointer, not every one. The page sends a position when the last one is old enough. A
+    /// message from a connection that is not in the chart is ignored.</summary>
+    public Task OnCursor(CursorEventPayload payload)
+    {
+        string from = Context.ConnectionId;
+        if (_subscriptions.ViewerNameOf(payload.ChartId, from) is { } name)
+            foreach (var viewer in _subscriptions.OthersOf(payload.ChartId, from))
+                viewer.Tell(ViewerMessageKey.CursorOf(from), Clients,
+                    client => client.ReceiveCursor(payload.ChartId, from, name, payload.AxesIndex, payload.X, payload.Y));
+
+        return Task.CompletedTask;
+    }
 
     /// <summary>Client-to-server: hover event. The client supplies the data-space
     /// point via <see cref="HoverEventPayload"/>; the hub stamps

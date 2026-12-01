@@ -1,19 +1,23 @@
 // Copyright (c) 2026 H.P. Gansevoort. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using MatPlotLibNet.Diagnostics;
 using MatPlotLibNet.Models;
 using MatPlotLibNet.Models.Series;
 using MatPlotLibNet.Numerics;
 using MatPlotLibNet.Rendering;
 using MatPlotLibNet.Serialization;
 using MatPlotLibNet.Styling;
+using MatPlotLibNet.Tests.Rendering;
 using MatPlotLibNet.Tests.Serialization;
 
 namespace MatPlotLibNet.Tests.Models.Series;
 
 /// <summary>Verifies common <see cref="ISeries"/> behavior across all series types: one case per type the library ships, the instance
 /// read from the one roster, <see cref="DrawnSeriesFixtures"/>, which <see cref="SeriesDrawnPropertiesRoundTripTests"/> holds to every
-/// shipped type.</summary>
+/// shipped type. A series of nothing but NaN is heard on the process-wide event, so the class is one of the
+/// <c>ChartDiagnosticsGlobalState</c> collection.</summary>
+[Collection("ChartDiagnosticsGlobalState")]
 public class AllSeriesTests
 {
     /// <summary>Verifies that exactly one series kind draws its own label (and so is never a legend entry): the stat
@@ -124,6 +128,63 @@ public class AllSeriesTests
             (nameof(range.StickyYMin), range.StickyYMin), (nameof(range.StickyYMax), range.StickyYMax),
             (nameof(range.StickyZMin), range.StickyZMin), (nameof(range.StickyZMax), range.StickyZMax),
         }.Where(member => member.Value.HasValue).Select(member => (member.Name, member.Value!.Value));
+
+    /// <summary>A series of nothing but NaN (<see cref="DrawnSeriesFixtures.NothingButNaN"/>) that places none of its values says so by
+    /// its kind, once a draw for each such series and not while it is hidden (MPL0025), on every axes: 2-D, 3-D, polar, ternary, and
+    /// drawn without axes. It places none when the NaN changed its picture and either nothing of it is drawn (read off the picture: drawn,
+    /// it draws the marks it draws hidden) or its range lost an end its values gave it. One
+    /// that still draws and ranges (a heatmap's empty cells, a radar's frame) and every series of the roster as made say nothing. A kind
+    /// that refuses a value that is no number (a chord's flows, a word's weight) says why by refusing it.</summary>
+    [Theory]
+    [MemberData(nameof(DrawnSeriesFixtures.TypeNames), MemberType = typeof(DrawnSeriesFixtures))]
+    public void ASeriesOfNothingButNaN_OfWhichNothingIsDrawn_SaysSo_OnceADraw(string type)
+    {
+        var series = DrawnSeriesFixtures.NothingButNaN(type);
+        var twin = DrawnSeriesFixtures.NothingButNaN(type);
+        string expected = ChartReasons.SeriesPlacesNoValue.Diagnostic(type).Message;
+
+        Assert.Empty(PlacesNoValueSaid(() => Alone(DrawnSeriesFixtures.Instance(type)).ToSvg()));
+        List<string> said;
+        try
+        {
+            said = PlacesNoValueSaid(() => Together(series, twin).ToSvg());
+        }
+        catch (ArgumentOutOfRangeException refused)
+        {
+            Assert.Contains("must be finite", refused.Message, StringComparison.Ordinal);
+            return;
+        }
+
+        var context = new TestAxesContext();
+        var made = DrawnSeriesFixtures.Instance(type).ComputeDataRange(context);
+        var missing = DrawnSeriesFixtures.NothingButNaN(type).ComputeDataRange(context);
+        bool rangesNothing = (made.XMin is not null && missing.XMin is null) || (made.YMin is not null && missing.YMin is null);
+        bool changed = Alone(DrawnSeriesFixtures.Instance(type)).ToSvg() != Alone(DrawnSeriesFixtures.NothingButNaN(type)).ToSvg();
+        bool placesNoValue = changed && (rangesNothing || DrawsNothing(DrawnSeriesFixtures.NothingButNaN(type)));
+        Assert.Equal(placesNoValue ? [expected, expected] : [], said);
+        series.Visible = twin.Visible = false;
+        Assert.Empty(PlacesNoValueSaid(() => Together(series, twin).ToSvg()));
+    }
+
+    /// <summary>Whether nothing of <paramref name="series"/> is drawn: alone on its axes it draws the marks it draws hidden.</summary>
+    private static bool DrawsNothing(ISeries series)
+    {
+        var shown = Alone(series).ToSvg().DrawnMarks();
+        series.Visible = false;
+        return shown.SequenceEqual(Alone(series).ToSvg().DrawnMarks());
+    }
+
+    /// <summary>What the library said, while <paramref name="work"/> ran, of a series that places no value.</summary>
+    private static List<string> PlacesNoValueSaid(Action work) =>
+        [.. DiagnosticsCapture.During(work).Where(d => d.Id == ChartReasons.SeriesPlacesNoValue.Id).Select(d => d.Message)];
+
+    /// <summary>A figure of one axes that holds <paramref name="series"/> alone.</summary>
+    private static Figure Alone(ISeries series) =>
+        Plt.Create().WithSize(400, 300).AddSubPlot(1, 1, 1, ax => ax.AddSeries(series)).Build();
+
+    /// <summary>A figure of one axes that holds <paramref name="first"/> and <paramref name="second"/>.</summary>
+    private static Figure Together(ISeries first, ISeries second) =>
+        Plt.Create().WithSize(400, 300).AddSubPlot(1, 1, 1, ax => ax.AddSeries(first).AddSeries(second)).Build();
 
     /// <summary>Every series alone, with finite data, draws through the whole pipeline and writes no NaN or Infinity into its SVG (the
     /// scripts, which test <c>isNaN</c>, left out).</summary>

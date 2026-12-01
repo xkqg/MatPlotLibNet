@@ -59,6 +59,22 @@ public sealed class RepositoryTreeTests : IDisposable
         Assert.True(listed.Count == 0, $"the walk of '{top}' listed:\n" + string.Join('\n', listed));
     }
 
+    /// <summary>The projects the template package hands to <c>dotnet new</c> are a user's code, not the library's: no walk of the repository
+    /// reads them as source, as a project or as a document. The walk skips a folder by its name, so the template content is the one folder
+    /// of that name in the repository, and the skip can hide nothing else.</summary>
+    [Fact]
+    public void TheWalksOfTheRepository_NeverReadTheTemplateContent_TheOneFolderOfItsName()
+    {
+        const string content = "Src/MatPlotLibNet.Templates/" + RepositoryTree.TemplateContent;
+        var unskipped = TreeWalk.Of(RepositoryRoot.Folder, [.. RepositoryTree.SkippedDocumentFolders.Where(name => name != RepositoryTree.TemplateContent)]);
+
+        Assert.Contains(unskipped.Files, file => file.StartsWith(content + "/", StringComparison.Ordinal) && file.EndsWith(".cs", StringComparison.Ordinal));
+        Assert.Equal([content], unskipped.Folders.Where(folder => Path.GetFileName(folder) == RepositoryTree.TemplateContent));
+        string[] read = [.. RepositoryTree.SourceFiles().Concat(RepositoryTree.Documents()).Concat(RepositoryTree.BuildFiles())
+            .Select(file => file.Path).Where(path => path.StartsWith(content + "/", StringComparison.Ordinal))];
+        Assert.True(read.Length == 0, "the walks read the template content as the repository's own:\n" + string.Join('\n', read));
+    }
+
     [Fact]
     public void EachListOfFiles_IsReadOnce()
     {

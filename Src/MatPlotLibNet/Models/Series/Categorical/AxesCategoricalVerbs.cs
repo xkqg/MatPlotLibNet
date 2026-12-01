@@ -16,9 +16,9 @@ public static class AxesCategoricalVerbs
         /// <param name="categories">The category labels for each bar.</param>
         /// <param name="values">The numeric values for each bar.</param>
         /// <returns>The newly created <see cref="BarSeries"/> for further configuration.</returns>
-        public BarSeries Bar(string[] categories, double[] values)
+        public BarSeries Bar(string[] categories, [Diagnostics.PairsWith(Partner = nameof(categories))] double[] values)
         {
-            categories.Length.ThrowIfMisaligned(values.Length);
+            values.ThrowIfNotPairedWith(categories);
             return axes.AddSeries(new BarSeries(categories, values));
         }
 
@@ -26,9 +26,9 @@ public static class AxesCategoricalVerbs
         /// <param name="categories">The category labels for each bar.</param>
         /// <param name="values">The numeric values for each bar.</param>
         /// <returns>The newly created <see cref="BarSeries"/> with horizontal orientation.</returns>
-        public BarSeries Barh(string[] categories, double[] values)
+        public BarSeries Barh(string[] categories, [Diagnostics.PairsWith(Partner = nameof(categories))] double[] values)
         {
-            categories.Length.ThrowIfMisaligned(values.Length);
+            values.ThrowIfNotPairedWith(categories);
             return axes.AddSeries(new BarSeries(categories, values) { Orientation = BarOrientation.Horizontal });
         }
 
@@ -39,16 +39,16 @@ public static class AxesCategoricalVerbs
         public HistogramSeries Hist(double[] data, int bins = HistogramSeries.RestingBins) => axes.AddSeries(new HistogramSeries(data) { Bins = bins });
 
         /// <summary>Adds a waterfall chart showing cumulative positive and negative changes.</summary>
-        public WaterfallSeries Waterfall(string[] categories, double[] values)
+        public WaterfallSeries Waterfall(string[] categories, [Diagnostics.PairsWith(Partner = nameof(categories))] double[] values)
         {
-            categories.Length.ThrowIfMisaligned(values.Length);
+            values.ThrowIfNotPairedWith(categories);
             return axes.AddSeries(new WaterfallSeries(categories, values));
         }
 
         /// <summary>Adds a funnel chart showing progressive reduction through stages.</summary>
-        public FunnelSeries Funnel(string[] labels, double[] values)
+        public FunnelSeries Funnel(string[] labels, [Diagnostics.PairsWith(Partner = nameof(labels))] double[] values)
         {
-            labels.Length.ThrowIfMisaligned(values.Length);
+            values.ThrowIfNotPairedWith(labels);
             return axes.AddSeries(new FunnelSeries(labels, values));
         }
 
@@ -69,10 +69,10 @@ public static class AxesCategoricalVerbs
         public StateTimelineSeries StateTimeline(IReadOnlyList<StateSegment> segments) => axes.AddSeries(new StateTimelineSeries(segments));
 
         /// <summary>Adds a Gantt chart showing task durations on a timeline.</summary>
-        public GanttSeries Gantt(string[] tasks, double[] starts, double[] ends)
+        public GanttSeries Gantt(string[] tasks, [Diagnostics.PairsWith(Partner = nameof(tasks))] double[] starts, [Diagnostics.PairsWith(Partner = nameof(tasks))] double[] ends)
         {
-            tasks.Length.ThrowIfMisaligned(starts.Length);
-            tasks.Length.ThrowIfMisaligned(ends.Length);
+            starts.ThrowIfNotPairedWith(tasks);
+            ends.ThrowIfNotPairedWith(tasks);
             return axes.AddSeries(new GanttSeries(tasks, starts, ends));
         }
 

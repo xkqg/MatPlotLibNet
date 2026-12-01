@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The analyzer the core package carries under analyzers/dotnet/cs: it says at compile time what the library would say at run
+       time, in the words and under the ids of the one catalogue of reasons. A compiler host loads an analyzer built for
+       netstandard2.0 (Visual Studio runs the compiler on .NET Framework), so this project cannot reference the core, which targets
+       net10.0 and net8.0; it compiles the catalogue by link instead. It is no package of its own: the core packs its assembly. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <!-- The rules for code that runs inside the compiler (RS1035: no file system, no clock, no environment). -->
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <!-- The version of the package that carries the analyzer, read from the one place it is written, the core's project file, and never
+         written here: a compiler host keeps an analyzer it loaded by its assembly's identity, so one that kept a version from release to
+         release could be served from that cache after an update. The assembly and file versions follow from it, as the core's do. -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\MatPlotLibNet\MatPlotLibNet.csproj')), '(?s)^.*?&lt;Version&gt;\s*([^&lt;\s]+)\s*&lt;/Version&gt;.*$', '$1'))</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Pinned at 4.8.0, the compiler of the .NET 8 SDK (the 8.0.1xx band): the core package serves net8.0, and a compiler older
+         than the Roslyn an analyzer is built on skips it with CS8032, so a newer floor would leave every project on that SDK
+         without the rules. DependencyMajorContractTests holds the pin to that reason. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The one catalogue of what the library says, written in the core and compiled here as well: no copy, so a text or an id is
+         changed in one place. The file holds nothing netstandard2.0 lacks (no record, no init, no interpolation). -->
+    <Compile Include="..\MatPlotLibNet\Diagnostics\ChartReasons.cs" Link="Diagnostics\ChartReasons.cs" />
+    <!-- The marker the analyzer finds on a parameter of the compiled library, compiled here for its name only. -->
+    <Compile Include="..\MatPlotLibNet\Diagnostics\PairsWithAttribute.cs" Link="Diagnostics\PairsWithAttribute.cs" />
+    <!-- The one table of the formats a save knows, read by the format rule as the save reads it, and the marker on the path a save
+         reads the format from, compiled here for its name only. -->
+    <Compile Include="..\MatPlotLibNet\Diagnostics\SaveFormats.cs" Link="Diagnostics\SaveFormats.cs" />
+    <Compile Include="..\MatPlotLibNet\Diagnostics\FormatFromExtensionAttribute.cs" Link="Diagnostics\FormatFromExtensionAttribute.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The release tracking of the rules (RS2008): each rule is listed under the release it ships in, and a rule that changes its id,
+         category or severity without a line here fails the build. A rule stays in Unshipped until its release is made. -->
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+  </ItemGroup>
+
+</Project>

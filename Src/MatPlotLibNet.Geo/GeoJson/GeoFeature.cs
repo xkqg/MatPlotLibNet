@@ -5,9 +5,35 @@ namespace MatPlotLibNet.Geo.GeoJson;
 
 /// <summary>A single geographic feature parsed from GeoJSON.</summary>
 /// <param name="Geometry">The feature's geometry (polygon, line, etc.).</param>
-/// <param name="Properties">Key-value properties from the GeoJSON feature.</param>
+/// <param name="Properties">Key-value properties from the GeoJSON feature. A feature the package hands out (a built-in set of
+/// <see cref="Data.NaturalEarth110m"/>, the features of a map) is a copy with properties of its own: an edit of them changes no
+/// other caller's features and no other map.</param>
 public sealed record GeoFeature(GeoGeometry Geometry, Dictionary<string, string> Properties)
 {
+    /// <summary>A copy of this feature for a caller to keep: properties of its own over the geometry, which no caller can change
+    /// and every copy shares.</summary>
+    /// <returns>The copy.</returns>
+    internal GeoFeature Copy() => new(Geometry, new Dictionary<string, string>(Properties, Properties.Comparer));
+
+    /// <summary>Whether this feature holds what <paramref name="original"/> holds: its very geometry (read once and shared by every
+    /// copy, so a copy of the feature is recognised and a feature made over a look-alike geometry is not) and the same properties in
+    /// the same order, as GeoJSON writes them. A copy keeps the order, so the walk compares each pair once, without a lookup.</summary>
+    /// <param name="original">The feature a set holds.</param>
+    /// <returns><see langword="true"/> for the feature or an unedited copy of it.</returns>
+    internal bool HoldsWhat(GeoFeature original)
+    {
+        if (!ReferenceEquals(Geometry, original.Geometry) || Properties.Count != original.Properties.Count) return false;
+        using var held = original.Properties.GetEnumerator();
+        foreach (var (key, value) in Properties)
+        {
+            held.MoveNext();
+            if (!string.Equals(key, held.Current.Key, StringComparison.Ordinal) || !string.Equals(value, held.Current.Value, StringComparison.Ordinal))
+                return false;
+        }
+
+        return true;
+    }
+
     /// <summary>The number a property holds. Properties are text; this reads one as a number, invariantly (a point is the decimal
     /// separator whatever the culture of the process), as GeoJSON writes numbers.</summary>
     /// <param name="property">The name of the property.</param>

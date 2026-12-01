@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Src/">
     <Project Path="Src/MatPlotLibNet/MatPlotLibNet.csproj" />
+    <Project Path="Src/MatPlotLibNet.Analyzers/MatPlotLibNet.Analyzers.csproj" />
     <Project Path="Src/MatPlotLibNet.Skia/MatPlotLibNet.Skia.csproj" />
     <Project Path="Src/MatPlotLibNet.Blazor/MatPlotLibNet.Blazor.csproj" />
     <Project Path="Src/MatPlotLibNet.Maui/MatPlotLibNet.Maui.csproj" />
@@ -15,10 +16,12 @@
     <Project Path="Src/MatPlotLibNet.DataFrame/MatPlotLibNet.DataFrame.csproj" />
     <Project Path="Src/MatPlotLibNet.Mcp/MatPlotLibNet.Mcp.csproj" />
     <Project Path="Src/MatPlotLibNet.Verso/MatPlotLibNet.Verso.csproj" />
+    <Project Path="Src/MatPlotLibNet.Templates/MatPlotLibNet.Templates.csproj" />
   </Folder>
   <Folder Name="/Tst/">
     <Project Path="Tst/MatPlotLibNet/MatPlotLibNet.Tests.csproj" />
     <Project Path="Tst/MatPlotLibNet.Verso/MatPlotLibNet.Verso.Tests.csproj" />
+    <Project Path="Tst/MatPlotLibNet.Templates/MatPlotLibNet.Templates.Tests.csproj" />
     <Project Path="Tst/MatPlotLibNet.Geo/MatPlotLibNet.Geo.Tests.csproj" />
     <Project Path="Tst/MatPlotLibNet.Skia/MatPlotLibNet.Skia.Tests.csproj" />
     <Project Path="Tst/MatPlotLibNet.Blazor/MatPlotLibNet.Blazor.Tests.csproj" />

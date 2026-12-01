@@ -89,4 +89,15 @@ if (args.Length > 0 && args[0] == "--theme-rows-bytes")
     return;
 }
 
+// `--slow-viewer [frames] [points]` serves one chart on Kestrel to a fast viewer and one that stops reading, publishes a frame
+// every 20 ms, and prints what the fast viewer received and when, the publishes left pending, and which hub sends wait on the
+// stalled one.
+if (args.Length > 0 && args[0] == "--slow-viewer")
+{
+    var slowFrames = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 200;
+    var slowPoints = args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : 2000;
+    Console.WriteLine(await new MatPlotLibNet.Benchmarks.Publishing.SlowViewerRun(slowFrames, slowPoints).ExecuteAsync());
+    return;
+}
+
 BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 H.P. Gansevoort. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using MatPlotLibNet.Diagnostics;
+
 namespace MatPlotLibNet;
 
 /// <summary>How the figure leaves the builder: built and written as SVG, as JSON or to a file, and whether its SVG resizes with the
@@ -23,6 +25,6 @@ public static class FigureBuilderExportVerbs
         public string ToJson(bool indented = false) => figure.Build().ToJson(indented);
 
         /// <summary>Builds the figure and saves it to a file. Format auto-detected from extension.</summary>
-        public void Save(string path) => figure.Build().Save(path);
+        public void Save([FormatFromExtension] string path) => figure.Build().Save(path);
     }
 }

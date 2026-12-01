@@ -31,4 +31,11 @@ public abstract class PolarSeries : ChartSeries, IPolarSeries
     /// matplotlib's polar axes does); a missing or infinite radius is left out, as it is not drawn. None when no radius can be
     /// placed.</remarks>
     internal override RadialExtent? RadialExtent => R.DrawableRange() is { } reach ? new RadialExtent(reach.Lo, reach.Hi, Sticky: false) : null;
+
+    /// <inheritdoc />
+    private protected override bool? HoldsData => R.Length > 0;
+
+    /// <inheritdoc />
+    /// <remarks>From its reach (<see cref="RadialExtent"/>): a polar axes ranges no extent of a series.</remarks>
+    private protected override bool PlacesAValueOf(DataRangeContribution extent) => RadialExtent is not null;
 }

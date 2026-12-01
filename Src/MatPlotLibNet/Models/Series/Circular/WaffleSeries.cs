@@ -85,6 +85,9 @@ public sealed class WaffleSeries : ChartSeries, ISeriesKind<WaffleSeries>
     internal override IReadOnlyList<LegendPart> LegendPartsUnder(Theme theme) => Categories.AsLegendParts(Colors);
 
     /// <inheritdoc />
+    private protected override double[]? DrawnValues => Values;
+
+    /// <inheritdoc />
     public override DataRangeContribution ComputeDataRange(IAxesContext context) => default;
 
     static string ISeriesKind<WaffleSeries>.Kind => "waffle";

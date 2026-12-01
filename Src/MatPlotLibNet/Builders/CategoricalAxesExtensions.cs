@@ -48,13 +48,13 @@ public static class CategoricalAxesExtensions
         ///     .ToSvg();
         /// </code>
         /// </example>
-        public AxesBuilder Lollipop(string[] categories, double[] values,
+        public AxesBuilder Lollipop(string[] categories, [Diagnostics.PairsWith(Partner = nameof(categories))] double[] values,
             Action<StemSeries>? configure = null)
         {
             ArgumentNullException.ThrowIfNull(axes);
             ArgumentNullException.ThrowIfNull(categories);
             ArgumentNullException.ThrowIfNull(values);
-            values.Length.ThrowIfMisaligned(categories.Length, nameof(values));
+            values.ThrowIfNotPairedWith(categories);
 
             return axes
                 .Stem(CategorySlot.Centres(categories.Length), values, configure)
@@ -176,13 +176,13 @@ public static class CategoricalAxesExtensions
         ///     .ToSvg();
         /// </code>
         /// </example>
-        public AxesBuilder Pareto(string[] categories, double[] counts,
+        public AxesBuilder Pareto(string[] categories, [Diagnostics.PairsWith(Partner = nameof(categories))] double[] counts,
             Action<ParetoParts>? configure = null)
         {
             ArgumentNullException.ThrowIfNull(axes);
             ArgumentNullException.ThrowIfNull(categories);
             ArgumentNullException.ThrowIfNull(counts);
-            counts.Length.ThrowIfMisaligned(categories.Length, nameof(counts));
+            counts.ThrowIfNotPairedWith(categories);
             counts.ThrowIfAnyNotAmount(nameof(counts), categories, static (category, i) => $"The count of '{category[i]}'");
 
             // The categories from the largest count to the smallest (ties in the order given, a missing count last) and the running

@@ -1,0 +1,8 @@
+<Window x:Class="MplWpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mpl="clr-namespace:MatPlotLibNet.Wpf;assembly=MatPlotLibNet.Wpf"
+        Title="My chart" Height="480" Width="720">
+    <!-- The chart zooms with the wheel, pans with a drag and goes back to where it started with the Home key. -->
+    <mpl:MplChartControl x:Name="Chart" IsInteractive="True" />
+</Window>

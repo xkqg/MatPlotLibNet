@@ -25,8 +25,8 @@ internal static class ChartPublisherKeepingExtensions
             return null;
         }
 
-        /// <summary>Lets go of whatever the publisher keeps for a chart that ended or that nobody views any more. A publisher of
-        /// the caller's keeps nothing, so nothing is done.</summary>
+        /// <summary>Lets go of whatever the publisher keeps for a chart that ended. A publisher of the caller's keeps nothing, so
+        /// nothing is done.</summary>
         /// <param name="chartId">The identifier of the chart.</param>
         internal Task ForgetAsync(string chartId) =>
             publisher is IKeepingChartPublisher keeping ? keeping.ForgetAsync(chartId) : Task.CompletedTask;

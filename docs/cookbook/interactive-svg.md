@@ -134,7 +134,9 @@ sealed class ViewerLog : IChartEventHandler
 ```
 
 A handler that throws costs its own event only. Viewers of one chart are named ("Viewer 1", "Viewer 2") by the hub, and
-`EnableViewerCursors()` on `WithServerInteraction` shows each viewer's pointer to the others.
+`EnableViewerCursors()` on `WithServerInteraction` shows each viewer's pointer to the others. Each viewer is sent in its own turn, so
+one whose network stops holds up no other viewer and no gesture; when it reads again it gets the newest picture and pointers, not every
+one it missed.
 
 ## Linking the charts of a page
 

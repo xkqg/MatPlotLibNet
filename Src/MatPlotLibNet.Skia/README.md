@@ -33,6 +33,9 @@ figure.Transform(new PngTransform()).ToStream(stream);
 byte[] bytes = figure.Transform(new PdfTransform()).ToBytes();
 ```
 
+`figure.Save("chart.png")` and `figure.Save("chart.pdf")` write a PNG and a PDF as soon as your project references this package:
+the first such save loads it, so no member of it has to be called first.
+
 ## Resolution, title and author
 
 A figure is laid out in units of one pixel at 96 dpi, and a PNG is drawn with `dpi / 96` pixels for each unit. A figure

@@ -1,6 +1,8 @@
 ﻿// Copyright (c) 2026 H.P. Gansevoort. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using MatPlotLibNet.Diagnostics;
+
 namespace MatPlotLibNet.Interaction;
 
 /// <summary>Creates a platform-neutral event sink <c>Action&lt;FigureInteractionEvent&gt;</c>
@@ -24,8 +26,7 @@ public static class SignalREventSink
         {
             if (string.IsNullOrEmpty(evt.ChartId))
             {
-                Diagnostics.ChartDiagnostics.Emit(new Diagnostics.ChartDiagnostic(nameof(SignalREventSink),
-                    $"A {evt.GetType().Name} was not sent: the figure has no chart id, so no server could place it. Give the figure the id it is registered under.", null));
+                ChartDiagnostics.Emit(ChartReasons.GestureWithoutChartId.Diagnostic(evt.GetType().Name));
                 return;
             }
 

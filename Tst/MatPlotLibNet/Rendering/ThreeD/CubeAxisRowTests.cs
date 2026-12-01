@@ -20,7 +20,7 @@ public sealed class CubeAxisRowTests
 
     private static readonly Rect Square = new(100, 50, 400, 400);
 
-    private static Box3D Cube(Axes axes) => axes.ComputeCubeRange(Theme.Default);
+    private static Box3D Cube(Axes axes) => axes.ComputeCubeRange(Theme.Default).Box;
 
     private static Axes PointsAxes()
     {
@@ -298,6 +298,6 @@ public sealed class CubeAxisRowTests
         string[] labels = [.. svg.Elements("text").Select(text => text.Text).Where(text => text.StartsWith('x')).Order(StringComparer.Ordinal)];
 
         Assert.Equal(["x-1", "x-2", "x0", "x1", "x2"], labels);
-        Assert.Equal(new Range1D(-2, 2), figure.SubPlots[0].ComputeCubeRange(figure.Theme).Z);
+        Assert.Equal(new Range1D(-2, 2), figure.SubPlots[0].ComputeCubeRange(figure.Theme).Box.Z);
     }
 }

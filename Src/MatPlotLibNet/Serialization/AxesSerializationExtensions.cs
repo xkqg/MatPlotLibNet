@@ -28,12 +28,9 @@ internal static class AxesSerializationExtensions
             var read = SeriesRegistry.Read(type, target, dto);
             if (read?.Series is { } created) return created;
 
-            ChartDiagnostics.Emit(new ChartDiagnostic(
-                nameof(ChartSerializer),
-                read is { Why: var why }
-                    ? $"The '{type}' series was skipped during deserialization: its data is unreadable: {why}."
-                    : $"Unknown series discriminator '{type}' was skipped during deserialization.",
-                null));
+            ChartDiagnostics.Emit(read is { Why: var why }
+                ? ChartReasons.UnreadableSeries.Diagnostic(type, why)
+                : ChartReasons.UnknownSeriesKind.Diagnostic(type));
             return null;
         }
 

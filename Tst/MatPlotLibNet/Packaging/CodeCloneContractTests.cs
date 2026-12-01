@@ -270,7 +270,7 @@ public class CodeCloneContractTests
         new(@"^(?:(?:public|internal|private|protected) )?(?:(?:sealed|abstract|static|readonly|partial|ref) )*(?:class|struct|interface|record(?: struct| class)?) I(?:<[^>]*>)?(?:\([^)]*\))?(?: : .+)?$", RegexOptions.CultureInvariant),
         new(@"^(?:public|internal|private|protected) (?:(?:override|virtual|abstract|static|required|new) )*[\w<>?\[\], .]+ I \{ get(?:;| =>)(?:[^{}]|\{[^{}]*\})*\}(?: = [^;]+;)?$", RegexOptions.CultureInvariant),
         new(@"^(?:public|internal|private|protected) (?:(?:override|virtual|static|new) )*[\w<>?\[\], .]+ I => (?:S|N|I(?:\.I)*(?:\([^()]*\))?);$", RegexOptions.CultureInvariant),
-        new(@"^(?:public|internal|private|protected) (?:(?:override|virtual|abstract|static|sealed|new|async) )*(?:[\w<>?\[\], .]+ )?I(?:<[^>]*>)?\([^()]*\)(?: where .+)?(?: =>)?$", RegexOptions.CultureInvariant),
+        new(@"^(?:public|internal|private|protected) (?:(?:override|virtual|abstract|static|sealed|new|async) )*(?:[\w<>?\[\], .]+ )?I(?:<[^>]*>)?\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)(?: where .+)?(?: =>)?$", RegexOptions.CultureInvariant),
         new(@"^: (?:base|this)\(.*\)$", RegexOptions.CultureInvariant),
         new(@"^var I = I\.I\((?:I\.I(?: \?\? \[\])?(?:, )?)+\);$", RegexOptions.CultureInvariant),
         new(@"^internal static I I\([^()]*\) => I\.I\(S(?:, [^()]*)?\);$", RegexOptions.CultureInvariant),

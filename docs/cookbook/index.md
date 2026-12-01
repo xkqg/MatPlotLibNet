@@ -55,3 +55,5 @@ This cookbook contains code examples with their rendered output. Every example u
 | [Verso notebooks](verso.md) | A chart inside a notebook cell: end the cell on a figure or a builder, how tall a chart may be, what a failed render says |
 | [Accessibility](accessibility.md) | The data table beside the chart (`ToDataTables()` → HTML/markdown/CSV), color-blind safe palette, high-contrast theme, ARIA semantics, keyboard navigation |
 | [International text](international-text.md) | Arabic and Hebrew out of the box, registering a font file for other scripts (`SkiaFonts.Register`), the `MATPLOTLIBNET_FONTS` variable for the MCP server, what kerning changed |
+| [Diagnostics](diagnostics.md) | What a chart skipped instead of throwing (`ChartDiagnostics.Emitted`), the id each message carries, a refusal's id in its `HelpLink`, every message by its id |
+| [Starting a project](starting-a-project.md) | `dotnet new install MatPlotLibNet.Templates`, then a console program that saves SVG and PNG, a WPF window, a Blazor page, or a Blazor page with a live chart, each a project that builds as it is |

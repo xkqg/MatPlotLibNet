@@ -2,6 +2,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using MatPlotLibNet.Diagnostics;
 using MatPlotLibNet.Models;
 using MatPlotLibNet.Transforms;
 
@@ -23,10 +24,11 @@ public static class FigureSkiaExtensions
     private static readonly SkiaGlyphPathProvider Outlines = new(ShapedTextStore.Shared);
 
     /// <summary>
-    /// Module initializer — runs once on assembly load. Registers `.png` and `.pdf` with the
-    /// global `FigureExtensions.TransformRegistry` (over the refusals core seeds there) so that
-    /// <c>figure.Save("chart.png")</c> routes through the Skia backend once this assembly is loaded. `.gif` is not
-    /// registered: an animation is saved from its builder with <c>SaveGif</c>.
+    /// Module initializer — runs once, before the first use of anything of this assembly. Registers `.png` and `.pdf` with the
+    /// global `FigureExtensions.TransformRegistry` (over the transforms core seeds there for them) so that
+    /// <c>figure.Save("chart.png")</c> routes through the Skia backend. A program that references the package and uses
+    /// nothing of it still gets them: the first such save loads this assembly by its name and runs this initializer.
+    /// `.gif` is not registered: an animation is saved from its builder with <c>SaveGif</c>.
     /// Also installs the Skia-backed text measurement and glyph outlines on <see cref="MatPlotLibNet.FontMetricsDefault"/> and
     /// <see cref="MatPlotLibNet.GlyphPathProviderDefault"/>; both read one store of shapings, so a text is shaped once.
     /// Calling it again installs the same exporters, metrics and outlines over the same shapings, and keeps every font
@@ -38,8 +40,8 @@ public static class FigureSkiaExtensions
     [ModuleInitializer]
     public static void Initialize()
     {
-        global::MatPlotLibNet.FigureExtensions.RegisterTransform(ExportExtension.Png, Png);
-        global::MatPlotLibNet.FigureExtensions.RegisterTransform(ExportExtension.Pdf, Pdf);
+        global::MatPlotLibNet.FigureExtensions.RegisterTransform(SaveFormats.Png, Png);
+        global::MatPlotLibNet.FigureExtensions.RegisterTransform(SaveFormats.Pdf, Pdf);
         global::MatPlotLibNet.FontMetricsDefault.Current = Metrics;
         global::MatPlotLibNet.GlyphPathProviderDefault.Current = Outlines;
     }

@@ -14,11 +14,11 @@ public static class AxesBuilderFieldVerbs
     extension(AxesBuilder axes)
     {
         /// <summary>Adds a stem series to the axes.</summary>
-        public AxesBuilder Stem(double[] x, double[] y, Action<StemSeries>? configure = null)
+        public AxesBuilder Stem(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<StemSeries>? configure = null)
             => axes.Configured(axes.Axes.Stem(x, y), configure);
 
         /// <summary>Adds a quiver (vector field) series to the axes.</summary>
-        public AxesBuilder Quiver(double[] x, double[] y, double[] u, double[] v, Action<QuiverSeries>? configure = null)
+        public AxesBuilder Quiver(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] u, [Diagnostics.PairsWith(Partner = nameof(x))] double[] v, Action<QuiverSeries>? configure = null)
             => axes.Configured(axes.Axes.Quiver(x, y, u, v), configure);
 
         /// <summary>Adds a streamplot (vector field streamlines) series to the axes.</summary>
@@ -30,7 +30,7 @@ public static class AxesBuilderFieldVerbs
             => axes.Configured(axes.Axes.QuiverKey(x, y, u, label), configure);
 
         /// <summary>Adds a wind barb series to the axes.</summary>
-        public AxesBuilder Barbs(double[] x, double[] y, double[] speed, double[] direction, Action<BarbsSeries>? configure = null)
+        public AxesBuilder Barbs(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] speed, [Diagnostics.PairsWith(Partner = nameof(x))] double[] direction, Action<BarbsSeries>? configure = null)
             => axes.Configured(axes.Axes.Barbs(x, y, speed, direction), configure);
     }
 }

@@ -23,48 +23,62 @@ public static class NaturalEarth110m
     private static Lazy<List<GeoFeature>> _countries = Loaded("countries.geojson");
     private static Lazy<List<GeoFeature>> _boundaryLines = Loaded("boundary_lines_land.geojson");
 
-    /// <summary>A set read from its embedded resource the first time it is asked for, by one caller however many ask at once: every
-    /// caller is handed a list of its own over the one set of features, which a map names its built-in set by.</summary>
+    /// <summary>A set read from its embedded resource the first time it is asked for, by one caller however many ask at once. The
+    /// package draws and names it as it holds it; a caller is handed copies (<see cref="GeoFeatureListExtensions"/>).</summary>
     private static Lazy<List<GeoFeature>> Loaded(string resource) =>
         new(() => LoadResource(resource), LazyThreadSafetyMode.ExecutionAndPublication);
 
-    /// <summary>The id of the built-in set <paramref name="features"/> is, when it holds that set's features, every one in order;
-    /// otherwise <see langword="null"/> (a filtered or a made set is not a built-in one). A set that was never loaded is no list a map holds,
-    /// so none is loaded to ask.</summary>
+    /// <summary>The id of the built-in set <paramref name="features"/> is, when it holds what that set holds, every feature in order:
+    /// the set itself or an unedited copy of it; otherwise <see langword="null"/> (a filtered, an edited or a made set is not a built-in
+    /// one, and is written as its features so nothing of it is lost). A set that was never loaded is no list a map holds, so none is
+    /// loaded to ask.</summary>
     /// <param name="features">A feature list a map holds.</param>
     /// <returns>The id of the built-in set, or <see langword="null"/> when the list is not one.</returns>
-    internal static string? SourceOf(List<GeoFeature> features) =>
+    internal static string? SourceOf(IReadOnlyList<GeoFeature> features) =>
         IsTheListOf(_countries, features) ? CountriesSource
         : IsTheListOf(_coastlines, features) ? CoastlinesSource
         : IsTheListOf(_boundaryLines, features) ? BoundaryLinesSource
         : null;
 
-    private static bool IsTheListOf(Lazy<List<GeoFeature>> set, List<GeoFeature> features) =>
-        set.IsValueCreated && features.Count == set.Value.Count && features.SequenceEqual(set.Value, ReferenceEqualityComparer.Instance);
+    private static bool IsTheListOf(Lazy<List<GeoFeature>> set, IReadOnlyList<GeoFeature> features) =>
+        set.IsValueCreated && features.HoldWhat(set.Value);
 
-    /// <summary>The built-in set of the given id; <see langword="null"/> for an id this package does not know.</summary>
+    /// <summary>The built-in set of the given id, as the package holds it, for a map read back from JSON to draw; <see langword="null"/>
+    /// for an id this package does not know.</summary>
     /// <param name="source">The id of a built-in set.</param>
     /// <returns>The set, or <see langword="null"/> for an id this package does not know.</returns>
-    internal static List<GeoFeature>? OfSource(string source) => source switch
+    internal static IReadOnlyList<GeoFeature>? OfSource(string source) => source switch
     {
-        CountriesSource => Countries(),
-        CoastlinesSource => Coastlines(),
-        BoundaryLinesSource => BoundaryLines(),
+        CountriesSource => HeldCountries,
+        CoastlinesSource => HeldCoastlines,
+        BoundaryLinesSource => HeldBoundaryLines,
         _ => null,
     };
 
+    /// <summary>The countries as the package holds them, for its own verbs to read and draw; handed to no caller.</summary>
+    internal static IReadOnlyList<GeoFeature> HeldCountries => _countries.Value;
+
+    /// <summary>The coastlines as the package holds them, for its own verbs to draw; handed to no caller.</summary>
+    internal static IReadOnlyList<GeoFeature> HeldCoastlines => _coastlines.Value;
+
+    /// <summary>The boundary lines as the package holds them, for its own verbs to draw; handed to no caller.</summary>
+    internal static IReadOnlyList<GeoFeature> HeldBoundaryLines => _boundaryLines.Value;
+
     /// <summary>Loads coastline features (line geometries).</summary>
-    /// <returns>The coastlines, read once: a list of the caller's own, which the caller may filter in place.</returns>
-    public static List<GeoFeature> Coastlines() => [.. _coastlines.Value];
+    /// <returns>The coastlines, read once and handed out as a copy: a list and features of the caller's own, which the caller may
+    /// filter in place and edit; the next caller and every map see the set as it was read.</returns>
+    public static List<GeoFeature> Coastlines() => HeldCoastlines.HandedOut();
 
     /// <summary>Loads the boundaries between countries on land (line geometries): Natural Earth's <c>admin_0_boundary_lines_land</c>,
     /// what cartopy draws as its <c>BORDERS</c> feature. A coast is no boundary; the coastlines draw it.</summary>
-    /// <returns>The boundary lines, read once: a list of the caller's own, which the caller may filter in place.</returns>
-    public static List<GeoFeature> BoundaryLines() => [.. _boundaryLines.Value];
+    /// <returns>The boundary lines, read once and handed out as a copy: a list and features of the caller's own, which the caller
+    /// may filter in place and edit; the next caller and every map see the set as it was read.</returns>
+    public static List<GeoFeature> BoundaryLines() => HeldBoundaryLines.HandedOut();
 
     /// <summary>Loads country boundary features (polygon geometries).</summary>
-    /// <returns>The countries, read once: a list of the caller's own, which the caller may filter in place.</returns>
-    public static List<GeoFeature> Countries() => [.. _countries.Value];
+    /// <returns>The countries, read once and handed out as a copy: a list and features of the caller's own, which the caller may
+    /// filter in place and edit; the next caller and every map see the set as it was read.</returns>
+    public static List<GeoFeature> Countries() => HeldCountries.HandedOut();
 
     private static List<GeoFeature> LoadResource(string name)
     {

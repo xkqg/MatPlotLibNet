@@ -100,7 +100,7 @@ public sealed class ScatterMarginTests
     public void Classic_AThreeDScatterPadsXAndYByFivePercent()
     {
         var cube = ThreeD(new Scatter3DSeries(new double[] { 0, 1 }, new double[] { 0, 2 }, new double[] { 0, 1 }))
-            .ComputeCubeRange(Theme.MatplotlibClassic);
+            .ComputeCubeRange(Theme.MatplotlibClassic).Box;
 
         new Range1D(-0.2 - 1.4 / 48, 1.2 + 1.4 / 48).AssertCloseTo(new Range1D(cube.X.Lo, cube.X.Hi), 1e-9);
         new Range1D(-0.5 - 3.0 / 48, 2.5 + 3.0 / 48).AssertCloseTo(new Range1D(cube.Y.Lo, cube.Y.Hi), 1e-9);
@@ -113,7 +113,7 @@ public sealed class ScatterMarginTests
     {
         var cube = ThreeD(new Scatter3DSeries(Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>()),
                 new Line3DSeries(new double[] { 0, 1 }, new double[] { 0, 1 }, new double[] { 0, 1 }))
-            .ComputeCubeRange(Theme.MatplotlibClassic);
+            .ComputeCubeRange(Theme.MatplotlibClassic).Box;
 
         new Range1D(-1.0 / 48, 1 + 1.0 / 48).AssertCloseTo(new Range1D(cube.X.Lo, cube.X.Hi), 1e-9);
         new Range1D(-1.0 / 48, 1 + 1.0 / 48).AssertCloseTo(new Range1D(cube.Z.Lo, cube.Z.Hi), 1e-9);

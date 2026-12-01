@@ -292,7 +292,7 @@ public class ChartServerTests : IAsyncDisposable
         //  Verifies that the generated HTML includes the chart ID in the script section.
         new DrawnToken("Generate_ContainsChartIdInScript", Page, $"\"{TestChartId}\""),
         //  The page reaches the hub on the origin it was served from: by the hub's path, never by a host of its own.
-        new DrawnToken("Generate_ReachesTheHubByItsPath", Page, $".withUrl(\"{ChartServer.HubPath}\")"),
+        new DrawnToken("Generate_ReachesTheHubByItsPath", Page, ".withUrl(\"/charts-hub\")"),
         //  Verifies that the generated HTML includes a reference to the SignalR JavaScript file.
         new DrawnToken("Generate_ContainsSignalRScriptReference", Page, "/js/signalr.min.js"),
         //  Verifies that the generated HTML contains a Subscribe call for real-time updates.

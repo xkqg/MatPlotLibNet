@@ -19,9 +19,9 @@ internal static class YAxisSlotXYVerbs
         /// <param name="y">The Y-axis data values, in the units of this axis.</param>
         /// <returns>The newly created <see cref="LineSeries"/>.</returns>
         /// <exception cref="ArgumentException"><paramref name="x"/> and <paramref name="y"/> differ in length.</exception>
-        internal LineSeries Plot(double[] x, double[] y)
+        internal LineSeries Plot(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
+            y.ThrowIfNotPairedWith(x);
             return slot.AddSeries(new LineSeries(x, y));
         }
 
@@ -30,9 +30,9 @@ internal static class YAxisSlotXYVerbs
         /// <param name="y">The Y-axis data values, in the units of this axis.</param>
         /// <returns>The newly created <see cref="ScatterSeries"/>.</returns>
         /// <exception cref="ArgumentException"><paramref name="x"/> and <paramref name="y"/> differ in length.</exception>
-        internal ScatterSeries Scatter(double[] x, double[] y)
+        internal ScatterSeries Scatter(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
+            y.ThrowIfNotPairedWith(x);
             return slot.AddSeries(new ScatterSeries(x, y));
         }
     }

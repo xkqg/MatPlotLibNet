@@ -41,6 +41,7 @@ public class SmallMultiplesBuilderTests
         var figure = Five().Build().Build();
 
         Assert.Equal(5, figure.SubPlots.Count);
+        Assert.All(figure.SubPlots, panel => Assert.Null(panel.ShareXWith));   // no window, nothing to link them by
     }
 
     /// <summary>Five panels at four per row wrap BALANCED — 3+2, never 4+1 — the ops tile row's own rule.</summary>

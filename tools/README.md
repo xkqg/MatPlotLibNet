@@ -56,9 +56,10 @@ published by a person, so `publish.yml` (`release: published`) starts by itself;
 there and creates none. A tag pushed alone from the command line gets its release from `release.yml`, made with the built-in token,
 and GitHub starts no workflow from an event a bot token raised: then dispatch `publish.yml` by hand with its `tag` input. A publish
 that failed half-way is run again (its failed jobs, or a dispatch for the same tag): every push passes `--skip-duplicate`, so the
-packages already on nuget.org are skipped and only the missing ones go out. Its three jobs (`publish-core`, `publish-platform`, `publish-uno`) first refuse a tag that is not the version the packages
-carry, then push through NuGet trusted publishing (`NuGet/login`, no stored key). `publish-mcp-registry.yml` is manual on purpose: run it once
-nuget.org has indexed the new version, or the registry cannot resolve the package.
+packages already on nuget.org are skipped and only the missing ones go out. Its three publishing jobs (`publish-core`, `publish-platform`, `publish-uno`) first refuse a tag that is not the version the packages
+carry, then push through NuGet trusted publishing (`NuGet/login`, no stored key). Its last job calls `publish-mcp-registry.yml`
+with the version, which waits until nuget.org lists it and then lists the MCP server in the registry; dispatch that workflow by hand
+to list a version again.
 
 ## The matplotlib references of the Fidelity suite
 

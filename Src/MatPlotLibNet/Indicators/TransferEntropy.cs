@@ -44,7 +44,7 @@ public sealed class TransferEntropy : Indicator<SignalResult>
     /// <param name="bins">Histogram bin count per series. Default <see cref="DefaultBins"/>. Must be ≥ 2.</param>
     /// <param name="lag">Source lag τ: the triple uses <c>x_{t-τ+1}</c>. Default <see cref="DefaultLag"/>
     /// (<c>x_t</c> predicts <c>y_{t+1}</c>). Must be ≥ 1. Length must be ≥ <c>lag + 2</c>.</param>
-    public TransferEntropy(double[] source, double[] target, int bins = DefaultBins, int lag = DefaultLag)
+    public TransferEntropy(double[] source, [Diagnostics.PairsWith(Partner = nameof(source))] double[] target, int bins = DefaultBins, int lag = DefaultLag)
         : this(source, target, new TransferEntropyOptions(TransferEntropyEstimator.Binned, Bins: bins, Lag: lag)) { }
 
     /// <summary>Creates a new transfer-entropy indicator measuring <c>TE(source → target)</c> as the options say.</summary>
@@ -55,11 +55,11 @@ public sealed class TransferEntropy : Indicator<SignalResult>
     /// <see cref="TransferEntropyOptions.Lag"/> or (binned) <see cref="TransferEntropyOptions.Bins"/> is below its minimum; the
     /// <see cref="TransferEntropyOptions.Condition"/> differs in length or goes with the binned estimate; or the series are too short
     /// to form the samples the estimate needs.</exception>
-    public TransferEntropy(double[] source, double[] target, TransferEntropyOptions options) : base(Spec(options))
+    public TransferEntropy(double[] source, [Diagnostics.PairsWith(Partner = nameof(source))] double[] target, TransferEntropyOptions options) : base(Spec(options))
     {
         if (source is null) throw new ArgumentException("source is required.", nameof(source));
         if (target is null) throw new ArgumentException("target is required.", nameof(target));
-        target.Length.ThrowIfMisaligned(source.Length, nameof(target));
+        target.ThrowIfNotPairedWith(source);
 
         if (options.Estimator == TransferEntropyEstimator.Kraskov)
         {
@@ -106,6 +106,10 @@ public sealed class TransferEntropy : Indicator<SignalResult>
 
         return IndicatorSpec.Of((options.Window ?? 1) - 1, label);
     }
+
+    /// <inheritdoc />
+    /// <remarks>The source and the target are one bar for one bar; the constructor refuses them otherwise.</remarks>
+    private protected override int BarsIn => _target.Length;
 
     /// <inheritdoc />
     /// <remarks>One value for the whole series; with a <see cref="TransferEntropyOptions.Window"/>, one for each bar: the entropy of the

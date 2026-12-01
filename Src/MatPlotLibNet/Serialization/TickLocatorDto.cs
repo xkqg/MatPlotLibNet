@@ -24,8 +24,7 @@ internal record TickLocatorDto
     /// <summary>The locator this description names, or <see langword="null"/> for a kind this build does not know.</summary>
     internal virtual ITickLocator? Restore()
     {
-        ChartDiagnostics.Emit(new ChartDiagnostic(nameof(ChartSerializer),
-            "A tick locator of a kind this build does not know was skipped during deserialization; the axis keeps its own ticks.", null));
+        ChartDiagnostics.Emit(ChartReasons.UnknownPartKind.Diagnostic("A tick locator", "; the axis keeps its own ticks"));
         return null;
     }
 }

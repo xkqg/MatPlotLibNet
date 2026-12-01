@@ -109,8 +109,7 @@ internal record PatchDto
     /// kind this build does not know reads as, so it adds nothing and says so.</summary>
     /// <param name="axes">The axes being read.</param>
     internal virtual void AddTo(Axes axes) =>
-        ChartDiagnostics.Emit(new ChartDiagnostic(nameof(ChartSerializer),
-            "A patch of a kind this build does not know was skipped during deserialization.", null));
+        ChartDiagnostics.Emit(ChartReasons.UnknownPartKind.Diagnostic("A patch", ""));
 
     /// <summary>Sets the style this record carries on <paramref name="patch"/>, a patch just made from the geometry: a field that is
     /// present replaces the patch's value, an absent edge colour, edge width, dash, opacity, z-order, visibility, z and direction leave

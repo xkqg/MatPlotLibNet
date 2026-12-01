@@ -207,7 +207,7 @@ public class NearestPointFinderTests
         // finder's own Math.Min stays as the second line of defence for a series assembled by hand.
         var ex = Assert.Throws<ArgumentException>(() => Plt.Create().Plot([2.0, 5.0, 8.0], [1.0, 3.0]).Build());
 
-        Assert.Contains(LengthRefusals.Opening, ex.Message, StringComparison.Ordinal);
+        Assert.Equal(LengthRefusals.Unpaired("x", 3, "y", 2), ex.Message);
     }
 
     /// <summary>NearestPointFinder.Find — degenerate Y range arm. The existing

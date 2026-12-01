@@ -12,7 +12,9 @@ namespace MatPlotLibNet;
 /// <c>Build()</c>, <c>ToSvg()</c>, or <c>Save(path)</c>.</remarks>
 public static class FigureTemplates
 {
-    /// <summary>Creates a 3-panel financial dashboard: price (60%), volume (15%), oscillator (25%) with shared X axis.</summary>
+    /// <summary>Creates a 3-panel financial dashboard: price (60%), volume (15%), oscillator (25%) with shared X axis. It is the
+    /// layout <see cref="Plt.FinanceDashboard"/> composes, with one pane named Oscillator; the builder adds a pane for each indicator
+    /// and names the bars by their dates.</summary>
     /// <param name="open">Open prices.</param>
     /// <param name="high">High prices.</param>
     /// <param name="low">Low prices.</param>
@@ -28,12 +30,12 @@ public static class FigureTemplates
         Action<AxesBuilder>? configurePricePanel = null,
         Action<AxesBuilder>? configureVolumePanel = null,
         Action<AxesBuilder>? configureOscillatorPanel = null) =>
-        new FinancialDashboardFigure(open, high, low, close, volume)
+        new FinancialDashboardFigure(new Indicators.OhlcvBars(high, low, close, open, volume))
         {
             Title = title,
             ConfigurePrice = configurePricePanel,
             ConfigureVolume = configureVolumePanel,
-            ConfigureOscillator = configureOscillatorPanel,
+            Panes = [FinancialDashboardFigure.Oscillator(configureOscillatorPanel)],
         }.Build();
 
     /// <summary>Creates a clean single-panel scientific-paper figure:

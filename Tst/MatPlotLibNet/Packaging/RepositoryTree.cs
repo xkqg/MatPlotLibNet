@@ -9,11 +9,16 @@ namespace MatPlotLibNet.Tests.Packaging;
 /// <summary>The source tree of the repository a test is run from: the C# files of the library and of its tests, and its documents.</summary>
 internal static class RepositoryTree
 {
-    private static readonly string[] SkippedFolders = ["node_modules", "bin", "obj", "dist", ".git"];
+    /// <summary>The folder of the template package that holds the projects <c>dotnet new</c> writes out. They are the code of a user's new
+    /// project, written to be copied (no licence header of the library, a project file of their own), not source, projects or documents of
+    /// the repository, so no walk enters it.</summary>
+    internal const string TemplateContent = "content";
+
+    private static readonly string[] SkippedFolders = ["node_modules", "bin", "obj", "dist", ".git", TemplateContent];
 
     // Beside the build output, the folders of a working copy that hold no document of the repository: the coverage reports, the
     // records of the work (ignored by git), the site docfx writes, the benchmarks' reports, the editor's and the tools' own settings.
-    private static readonly string[] SkippedDocumentFolders = [.. SkippedFolders, "out", ".path-manifests", "_site", ".vscode", ".claude", "TestResults", "BenchmarkDotNet.Artifacts"];
+    internal static readonly string[] SkippedDocumentFolders = [.. SkippedFolders, "out", ".path-manifests", "_site", ".vscode", ".claude", "TestResults", "BenchmarkDotNet.Artifacts"];
 
     private static readonly ConcurrentDictionary<string, Lazy<TreeWalk>> Walks = new(StringComparer.Ordinal);
 
@@ -25,6 +30,21 @@ internal static class RepositoryTree
         [.. Files("", "*.csproj"), .. Files("", "Directory.Build.*"), .. Files(".github/workflows", "*.yml")]);
 
     private static readonly Lazy<SourceFile[]> CurrentState = new(() => [.. Documents().Where(file => file.Path != "CHANGELOG.md")]);
+
+    private static readonly Lazy<SourceFile[]> Templates = new(() =>
+    {
+        const string content = "Src/MatPlotLibNet.Templates/" + TemplateContent;
+        var walk = TreeWalk.Of(Path.Combine(RepositoryRoot.Folder, "Src", "MatPlotLibNet.Templates", TemplateContent), SkippedFolders);
+        return [.. walk.Files.Select(path => FileAt(content + "/" + path))];
+    });
+
+    /// <summary>Every file of every project template, build output left out, each with its path from the root: the one reader of the
+    /// folder the walks skip. The first folder below <c>content</c> is the template, and its name is the name <c>dotnet new</c> knows it by.</summary>
+    internal static IReadOnlyList<SourceFile> TemplateFiles() => Templates.Value;
+
+    /// <summary>The folder a template's file is in below the template package's content folder, which is the template's own name.</summary>
+    internal static string TemplateOf(SourceFile file) =>
+        file.Path["Src/MatPlotLibNet.Templates/content/".Length..].Split('/')[0];
 
     /// <summary>Every <c>.cs</c> file under <c>Src</c>, build output left out, each with its path from the root.</summary>
     internal static IReadOnlyList<SourceFile> SourceFiles() => Files("Src", "*.cs");

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 H.P. Gansevoort. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using MatPlotLibNet.Diagnostics;
 using MatPlotLibNet.Indicators;
 using MatPlotLibNet.Models.Series;
 using MatPlotLibNet.Models;
@@ -131,7 +132,9 @@ public static class AxesBuilderIndicatorVerbs
             : throw new InvalidOperationException("No price data found. Add a series with Y data before calling indicator shortcuts.");
 
         /// <summary>Places <paramref name="indicator"/> on this axes: at the centres of the bar slots where the axes slots bars
-        /// (its <c>SlotsBars</c>), configured by the caller, then applied.</summary>
+        /// (its <c>SlotsBars</c>), configured by the caller, then applied; an indicator given fewer bars than it needs for its first
+        /// value (<see cref="Indicator.Shortfall"/>) says so by name (<see cref="ChartReasons.IndicatorTooFewBars"/>), once a
+        /// placement.</summary>
         /// <typeparam name="T">The indicator's type, so the caller configures it as what it is.</typeparam>
         /// <param name="indicator">The indicator.</param>
         /// <param name="configure">The caller's configuration, run after the placement so an offset it sets wins.</param>
@@ -140,6 +143,8 @@ public static class AxesBuilderIndicatorVerbs
             if (axes.SlotsBars) indicator.Offset = CategorySlot.CentreOffset;
             configure?.Invoke(indicator);
             indicator.Apply(axes);
+            if (indicator.Shortfall is { } shortfall)
+                ChartDiagnostics.Emit(ChartReasons.IndicatorTooFewBars.Diagnostic(indicator.GetType().Name, shortfall.Given, shortfall.Needed));
         }
     }
 }

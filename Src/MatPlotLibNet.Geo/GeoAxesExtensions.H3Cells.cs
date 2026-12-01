@@ -49,9 +49,9 @@ public static partial class GeoAxesExtensions
     /// <exception cref="ArgumentException">The arrays differ in length.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The index has no such resolution.</exception>
     /// <param name="latitudes">The value it works on.</param>
-    internal static H3CellMap BinnedIntoH3Cells(double[] latitudes, double[] longitudes, int resolution)
+    internal static H3CellMap BinnedIntoH3Cells(double[] latitudes, [Diagnostics.PairsWith(Partner = nameof(latitudes))] double[] longitudes, int resolution)
     {
-        latitudes.Length.ThrowIfMisaligned(longitudes.Length);
+        longitudes.ThrowIfNotPairedWith(latitudes);
         resolution.ThrowIfNotIn(H3CoarsestResolution, H3FinestResolution, nameof(resolution));
 
         var slotOf = new Dictionary<H3Index, int>();

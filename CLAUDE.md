@@ -49,17 +49,17 @@ on its own; only a tag pushed alone from the command line needs `publish.yml` di
 
 ## The solution views, and why a green build can still be red
 
-- `MatPlotLibNet.slnx` — the working set: the 15 packages, 17 test projects (incl. `Wpf`, `Uno`, `Maui` and `Fidelity`), 7 samples, the
-  benchmarks. It does **not** hold the four npm binding folders in `Src/`, nor `Samples/MatPlotLibNet.Playground`, `.Samples.AspNetCore`
+- `MatPlotLibNet.slnx` — the working set: the 15 packages and the frozen Notebooks, the analyzer the core package carries (`Src/MatPlotLibNet.Analyzers`,
+  netstandard2.0, no package of its own), 19 test projects (incl. `Wpf`, `Uno`, `Maui`, `Fidelity` and `Templates`), 7 samples, the benchmarks. It does **not** hold the four npm binding folders in `Src/`, nor `Samples/MatPlotLibNet.Playground`, `.Samples.AspNetCore`
   or `.Samples.Wpf` (no build verdict from slnx or CI.slnf; Playground still gets one, because `MatPlotLibNet.Tests.csproj` references it
   and Pages publishes it).
-- `MatPlotLibNet.NoMaui.slnf` — the slnx minus the Maui head (39 projects): the one build of everything a box without the maui workload
+- `MatPlotLibNet.NoMaui.slnf` — the slnx minus the Maui head (43 projects): the one build of everything a box without the maui workload
   can build. `tools/prepush.ps1` builds it, and `ReleasePackagingContractTests` holds it to the slnx with `ReleaseFiles.NeedsWorkload` as the
   one list of what is left out. The bare slnx build needs the workload and otherwise stops at NETSDK1147 before it compiles a project, so a
   filter on that error reads a tree with errors as clean.
-- `MatPlotLibNet.CI.slnf` — a **subset** (26 projects: 11 packages, their 11 suites, the wiki, Fidelity, Maui and benchmark-program
-  suites). CI builds this and runs **15** suites on ubuntu. The Wpf, Uno and Maui *packages* are outside it (Windows or a workload): the
-  `windows-heads` job of `ci.yml` builds them on every push with the steps `publish.yml` uses and runs their suites. The frozen Notebooks is
+- `MatPlotLibNet.CI.slnf` — a **subset** (30 projects: 12 of the packages, the analyzer, the suites of 12 of them, the browser, wiki, Fidelity, Maui and
+  benchmark-program suites). CI builds this and runs **17** suites on ubuntu. The Wpf, Uno and Maui *packages* are outside it (Windows or a workload): the
+  `windows-heads` job of `ci.yml` builds them on every push with the steps `publish.yml` uses and runs their suites, and runs the `Templates` suite again with its WPF row, which ubuntu sets aside. The frozen Notebooks is
   outside the CI filter and both workflows.
 - **The wiki is compiled by a test.** `Tst/MatPlotLibNet.Wiki` compiles every `csharp` block of the wiki against the packages as built
   (warnings fail it) and reads the wiki **beside the repository** (clone command: CONTRIBUTING.md); it fails with that command when the
@@ -91,6 +91,8 @@ Plt.Create()  ->  FigureBuilder        figure-level: WithTitle, WithTheme, WithS
 Plt.Mosaic("AB\nCD") -> MosaicFigureBuilder   panels by letter; the figure underneath is reached
                                               through .Configure(fig => ...), NOT by chaining
 Plt.OpsDashboard()   -> OpsDashboardBuilder   tiles + timelines + one shared time window
+Plt.FinanceDashboard(bars) -> FinanceDashboardBuilder   candles + volume + a pane per indicator, one shared bar axis;
+                                              Build() hands back the FigureBuilder (layout: FinancialDashboardFigure)
 ```
 
 `FigureBuilder` carries convenience overloads of many series verbs that forward to a single implicit axes, so `Plt.Create().Plot(x, y)`

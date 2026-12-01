@@ -106,6 +106,29 @@ public static class DrawnSeriesFixtures
     /// <exception cref="ArgumentException">No series type under the contract has that name.</exception>
     public static ISeries Instance(string typeName) => TheSeries(Build(typeName, everyPropertySet: false));
 
+    /// <summary>The series <see cref="Instance"/> makes, with every number of its data NaN: each value of every array of numbers it
+    /// shows (one per point, per row of sets, per cell of a grid, per coordinate) is set to NaN where it stands, so the series holds as
+    /// many values as before and none of them is a number. A kind whose data are no numbers (words, a tree, segments) is left as made.</summary>
+    /// <param name="typeName">The name of a type of <see cref="DrawnTypes"/>.</param>
+    /// <returns>The series.</returns>
+    public static ISeries NothingButNaN(string typeName)
+    {
+        var series = Instance(typeName);
+        foreach (var property in series.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (property.GetIndexParameters().Length > 0) continue;
+            switch (property.GetValue(series))
+            {
+                case double[] values: Array.Fill(values, double.NaN); break;
+                case double[][] sets: foreach (var set in sets) Array.Fill(set, double.NaN); break;
+                case double[,] grid: for (int r = 0; r < grid.GetLength(0); r++) for (int c = 0; c < grid.GetLength(1); c++) grid[r, c] = double.NaN; break;
+                case MatPlotLibNet.Numerics.Vec vec: Array.Fill(vec.Data, double.NaN); break;
+            }
+        }
+
+        return series;
+    }
+
     /// <summary>The series types a secondary axis holds.</summary>
     public static IReadOnlyList<Type> SecondaryTypes { get; } = [typeof(LineSeries), typeof(ScatterSeries)];
 

@@ -19,8 +19,8 @@ internal interface IKeepingChartPublisher : IChartPublisher
     /// <returns>The plain SVG that was published, or <see langword="null"/> when the publisher does not say.</returns>
     internal Task<string?> PublishSvgAndHandOnAsync(string chartId, Figure figure, CancellationToken ct);
 
-    /// <summary>Lets go of whatever the publisher keeps for a chart that ended (it was unregistered) or that nobody views any
-    /// more (its last viewer left). A publish of the chart after it starts afresh: every viewer is sent the whole picture.</summary>
+    /// <summary>Lets go of whatever the publisher keeps for a chart that ended (it was unregistered). A publish of the chart after it
+    /// starts afresh: every viewer is sent the whole picture.</summary>
     /// <param name="chartId">The identifier of the chart.</param>
     internal Task ForgetAsync(string chartId);
 }

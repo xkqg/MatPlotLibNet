@@ -84,3 +84,7 @@
   href: mcp.md
 - name: Verso notebooks
   href: verso.md
+- name: Diagnostics
+  href: diagnostics.md
+- name: Starting a project
+  href: starting-a-project.md

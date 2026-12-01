@@ -22,7 +22,7 @@ public class ReleaseVersionContractTests
     public void AFrozenPackage_KeepsTheVersionItWasFrozenAt()
     {
         // Frozen means the number stops moving. If it ever equals the live version again, either somebody bumped
-        // it along with the rest out of habit, or it was never really frozen — and both read as "all fifteen agree"
+        // it along with the rest out of habit, or it was never really frozen — and both read as "all of them agree"
         // to every other test in this file.
         var moved = PackableProjects()
             .Where(p => Frozen.ContainsKey(p.Path))
@@ -118,12 +118,45 @@ public class ReleaseVersionContractTests
         var overriding = LivePackages()
             .Where(p => !IsToolPackage(p.Xml))
             .Where(p => PackageValidationSwitches.Any(name => p.Xml.Descendants(name).Any()))
+            .Where(p => !(FirstRelease.ContainsKey(p.Path) && SkipsOnlyTheBaseline(p.Xml)))
             .Select(p => p.Path)
             .ToArray();
 
         Assert.True(overriding.Length == 0,
             "These packages set their own package-validation switches instead of inheriting the shared ones: "
             + string.Join(", ", overriding));
+    }
+
+    /// <summary>Whether a project's one package-validation switch is <c>DisablePackageBaselineValidation</c>: the package is still
+    /// validated, and only the comparison with a previous release is left out.</summary>
+    private static bool SkipsOnlyTheBaseline(XDocument csproj) =>
+        PackageValidationSwitches.Where(name => csproj.Descendants(name).Any()).SequenceEqual(["DisablePackageBaselineValidation"])
+        && csproj.Descendants("DisablePackageBaselineValidation").All(n => n.Value.Trim() == "true");
+
+    [Fact]
+    public void APackageOnItsFirstRelease_SkipsOnlyTheBaseline_AndOnlyForTheReleaseBeingMade()
+    {
+        // A package that never shipped has no previous release, and the baseline download fails restore with NU1101 (measured on the
+        // template package). It leaves out the comparison and nothing else, for one release: once the version has moved past its first,
+        // nuget.org holds a release of it, and a row kept longer would let that release be broken unseen.
+        var live = LivePackages().ToDictionary(p => p.Path, p => p.Xml, StringComparer.Ordinal);
+
+        var unknown = FirstRelease.Keys.Where(path => !live.ContainsKey(path)).ToArray();
+        var moved = FirstRelease.Where(row => row.Value.Version != LiveVersion())
+            .Select(row => $"{row.Key} first shipped at {row.Value.Version}").ToArray();
+        var comparing = FirstRelease.Keys.Where(live.ContainsKey).Where(path => !SkipsOnlyTheBaseline(live[path])).ToArray();
+        var unlisted = live.Where(p => p.Value.Descendants("DisablePackageBaselineValidation").Any() && !FirstRelease.ContainsKey(p.Key))
+            .Select(p => p.Key).ToArray();
+
+        Assert.True(unknown.Length == 0, "ReleaseFiles.FirstRelease names projects that are no live package: " + string.Join(", ", unknown));
+        Assert.True(moved.Length == 0,
+            $"The packages carry {LiveVersion()}, so these have a release to be compared with; delete their row in ReleaseFiles.FirstRelease "
+            + "and their DisablePackageBaselineValidation: " + string.Join(", ", moved));
+        Assert.True(comparing.Length == 0,
+            "These packages are on their first release and do not set DisablePackageBaselineValidation (and no other switch), so restore "
+            + "looks for a previous release that does not exist: " + string.Join(", ", comparing));
+        Assert.True(unlisted.Length == 0,
+            "These packages skip the comparison with their previous release and are not in ReleaseFiles.FirstRelease: " + string.Join(", ", unlisted));
     }
 
     [Fact]

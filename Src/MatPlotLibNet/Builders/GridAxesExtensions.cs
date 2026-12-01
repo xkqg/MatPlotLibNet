@@ -68,7 +68,7 @@ public static class GridAxesExtensions
         ///     .ToSvg();
         /// </code>
         /// </example>
-        public AxesBuilder CalendarHeatmap(DateTime[] dates, double[] values,
+        public AxesBuilder CalendarHeatmap(DateTime[] dates, [Diagnostics.PairsWith(Partner = nameof(dates))] double[] values,
             DayOfWeek firstDayOfWeek = DayOfWeek.Monday, Action<HeatmapSeries>? configure = null)
         {
             ArgumentNullException.ThrowIfNull(axes);
@@ -126,13 +126,13 @@ public static class GridAxesExtensions
         ///     .ToSvg();
         /// </code>
         /// </example>
-        public AxesBuilder CalendarEvents(DateTime[] dates, string[] kinds,
+        public AxesBuilder CalendarEvents(DateTime[] dates, [Diagnostics.PairsWith(Partner = nameof(dates))] string[] kinds,
             DayOfWeek firstDayOfWeek = DayOfWeek.Monday, Action<CalendarEventsParts>? configure = null)
         {
             ArgumentNullException.ThrowIfNull(axes);
             ArgumentNullException.ThrowIfNull(dates);
             ArgumentNullException.ThrowIfNull(kinds);
-            kinds.Length.ThrowIfMisaligned(dates.Length, nameof(kinds));
+            kinds.ThrowIfNotPairedWith(dates);
 
             // Every refusal comes from laying out the grid, before the axes are touched.
             var grid = CalendarGrid.Of(dates, new double[dates.Length], firstDayOfWeek);
@@ -484,13 +484,13 @@ public static class GridAxesExtensions
         /// <exception cref="ArgumentException"><paramref name="dates"/> is empty, or <paramref name="values"/> does not carry
         /// one value per date.</exception>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="firstDayOfWeek"/> is not a day of the week.</exception>
-        internal static CalendarGrid Of(DateTime[] dates, double[] values, DayOfWeek firstDayOfWeek)
+        internal static CalendarGrid Of(DateTime[] dates, [Diagnostics.PairsWith(Partner = nameof(dates))] double[] values, DayOfWeek firstDayOfWeek)
         {
             ArgumentNullException.ThrowIfNull(dates);
             dates.ThrowIfEmpty("No dates were given; a calendar draws one cell per day.");
 
             ArgumentNullException.ThrowIfNull(values);
-            values.Length.ThrowIfMisaligned(dates.Length, nameof(values));
+            values.ThrowIfNotPairedWith(dates);
             firstDayOfWeek.ThrowIfNotDefined(nameof(firstDayOfWeek), "A week starts on one of the seven days of the week.");
 
             var grid = new CalendarGrid(dates.Min().Date, dates.Max().Date, firstDayOfWeek);

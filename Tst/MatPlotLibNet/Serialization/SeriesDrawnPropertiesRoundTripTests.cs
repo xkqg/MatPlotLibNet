@@ -176,6 +176,7 @@ public class SeriesDrawnPropertiesRoundTripTests
         var refusal = Assert.Throws<ArgumentException>(() => Serializer.FromJson(json));
 
         Assert.Equal(blamed, refusal.ParamName);
-        Assert.StartsWith(length.RefusalAgainst(2), refusal.Message);
+        // Positions set on the series are held to its values as an array set per point; categories given with the values pair with them.
+        Assert.StartsWith(blamed == "categories" ? LengthRefusals.Unpaired("values", 2, "categories", length) : length.RefusalAgainst(2), refusal.Message);
     }
 }

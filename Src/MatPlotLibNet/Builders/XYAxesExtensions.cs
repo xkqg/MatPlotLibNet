@@ -76,7 +76,7 @@ public static class XYAxesExtensions
             ranks.ThrowIfEmpty("No groups were given; a bump chart draws one line per group.");
 
             // Everything is checked before the first line is added, so a refused call leaves the axes as it was.
-            ranks.ThrowIfNotOneEach(x.Length, nameof(ranks), "x values");
+            ranks.ThrowIfNotOneEach(x.Length, nameof(ranks), nameof(x), "x values");
 
             ranks.ThrowIfAnyNotAmount(nameof(ranks), x, static (of, i) => $"The rank of '{of.Label}' at x = {of.Places[i].InvariantText()}", least: 1);
 
@@ -150,7 +150,7 @@ public static class XYAxesExtensions
         ///     .ToSvg();
         /// </code>
         /// </example>
-        public AxesBuilder ControlChart(double[] x, double[] values, ControlLimits? limits = null,
+        public AxesBuilder ControlChart(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] values, ControlLimits? limits = null,
             Action<ControlChartParts>? configure = null)
         {
             ArgumentNullException.ThrowIfNull(axes);
@@ -316,7 +316,7 @@ public static class XYAxesExtensions
             baseline.ThrowIfNotDefined(nameof(baseline), "The baseline is not one of the StackedBaseline values.");
 
             // Everything is checked before the first area is added, so a refused call leaves the axes as it was.
-            layers.ThrowIfNotOneEach(x.Length, nameof(layers), "x values");
+            layers.ThrowIfNotOneEach(x.Length, nameof(layers), nameof(x), "x values");
 
             layers.ThrowIfAnyNotAmount(nameof(layers), x, static (of, i) => $"The value of '{of.Label}' at x = {of.Places[i].InvariantText()}");
 
@@ -372,12 +372,12 @@ public static class XYAxesExtensions
         ///     .ToSvg();
         /// </code>
         /// </example>
-        public AxesBuilder ConnectedScatter(double[] x, double[] y, Action<ConnectedScatterParts>? configure = null)
+        public AxesBuilder ConnectedScatter(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, Action<ConnectedScatterParts>? configure = null)
         {
             ArgumentNullException.ThrowIfNull(axes);
             ArgumentNullException.ThrowIfNull(x);
             ArgumentNullException.ThrowIfNull(y);
-            x.ThrowIfNotOneYPerX(y);
+            y.ThrowIfNotPairedWith(x);
 
             // The step from each point to the next, in data units; a quiver at a scale of one lands its head on the next point.
             int steps = Math.Max(0, x.Length - 1);
@@ -434,12 +434,12 @@ public static class XYAxesExtensions
         ///     .ToSvg();
         /// </code>
         /// </example>
-        public AxesBuilder Horizon(double[] x, double[] y, int bands = 3, Action<HorizonParts>? configure = null)
+        public AxesBuilder Horizon(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, int bands = 3, Action<HorizonParts>? configure = null)
         {
             ArgumentNullException.ThrowIfNull(axes);
             ArgumentNullException.ThrowIfNull(x);
             ArgumentNullException.ThrowIfNull(y);
-            x.ThrowIfNotOneYPerX(y);
+            y.ThrowIfNotPairedWith(x);
 
             bands.ThrowIfBelow(1, nameof(bands), "The bands of a horizon chart");
 
@@ -710,12 +710,12 @@ public static class XYAxesExtensions
         ///     .ToSvg();
         /// </code>
         /// </example>
-        public AxesBuilder Triplot(double[] x, double[] y, int[]? triangles = null, Action<LineSeries>? configure = null)
+        public AxesBuilder Triplot(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, int[]? triangles = null, Action<LineSeries>? configure = null)
         {
             ArgumentNullException.ThrowIfNull(axes);
             ArgumentNullException.ThrowIfNull(x);
             ArgumentNullException.ThrowIfNull(y);
-            x.ThrowIfNotOneYPerX(y);
+            y.ThrowIfNotPairedWith(x);
 
             // Everything is checked before the line is added, so a refused call leaves the axes as it was.
             if (triangles is not null)

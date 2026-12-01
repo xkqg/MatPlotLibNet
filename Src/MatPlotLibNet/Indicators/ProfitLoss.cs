@@ -46,6 +46,9 @@ public sealed class ProfitLoss : Indicator<SignalResult>
     public override SignalResult Compute() => new(_returns);
 
     /// <inheritdoc />
+    private protected override int BarsIn => _returns.Length;
+
+    /// <inheritdoc />
     public override void Apply(Axes axes)
     {
         var categories = _labels ?? new string[_returns.Length];

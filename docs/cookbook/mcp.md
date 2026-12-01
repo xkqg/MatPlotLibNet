@@ -209,7 +209,7 @@ server validates the document before it renders, and the error message names the
 | `"color": "reddish"` | `'reddish' … is not a colour the library knows: use a CSS4 colour name or #RRGGBB.` |
 | `"type": "circel"` on a patch | `'circel' at $.subPlots[0].patches[0].type is not an accepted value; accepted: rectangle, polygon, arrow, circle, ellipse, wedge, arc.` |
 | `"type": "linnear"` on a link | `'linnear' at $.subPlots[0].secondaryXAxis.link.type is not an accepted value; accepted: linear, reciprocal, logarithm, power.` |
-| `xData` of 3, `yData` of 1 | `The 'line' series at $.subPlots[0].series[0] was refused: Array lengths must match. Got 3 and 1.` |
+| `xData` of 3, `yData` of 1 | `The 'line' series at $.subPlots[0].series[0] was refused: x has 3 values and y has 1; there must be one value of y for each value of x. (Parameter 'y')` |
 | a `surface` of 2 rows over 3 `yData` and 3 `xData` | `The 'surface' series at $.subPlots[0].series[0] was refused: Array lengths must match. The values have 2 rows and 3 columns; the axes give 3 y and 3 x values.` |
 | no `width` | rendered at the library default, 800×600 |
 | `"width": 16000` | `'width' must be between 1 and 4000 … the picture goes into a context window.` |

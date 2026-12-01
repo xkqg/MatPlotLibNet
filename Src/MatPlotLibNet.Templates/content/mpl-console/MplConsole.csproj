@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!-- MatPlotLibNet draws and saves SVG. MatPlotLibNet.Skia adds PNG, PDF and GIF: with the package here, Save("chart.png") works and your code never names it. -->
+  <ItemGroup>
+    <PackageReference Include="MatPlotLibNet" Version="1.32.0" />
+    <PackageReference Include="MatPlotLibNet.Skia" Version="1.32.0" />
+  </ItemGroup>
+
+  <!-- The native libraries the PNG needs on Linux. The Skia packages bring them for Windows and macOS and leave Linux to the program that
+       hosts them: without these two the first Save("chart.png") dies on Linux with "Unable to load shared library 'libSkiaSharp'". The
+       system packages libfontconfig1 and libfreetype6 go with them. Windows and macOS ignore the files. -->
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.*" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="8.3.1.5" />
+  </ItemGroup>
+
+</Project>

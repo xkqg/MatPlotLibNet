@@ -73,6 +73,9 @@ public sealed class Histogram2DSeries : ChartSeries, IColorBarDataProvider, ICol
         BinExtent() is null ? mapping.RangeOf((Range1D?)null) : mapping.RangeOf(ComputeBinCounts());
 
     /// <inheritdoc />
+    private protected override bool? HoldsData => X.Length > 0 && Y.Length > 0;
+
+    /// <inheritdoc />
     /// <remarks>The mesh its bins make (over the points that can be placed), its edges sticky as
     /// matplotlib's <c>pcolormesh</c> makes them (<c>Axes._update_pcolor_lims</c>), so a margin stops at the mesh.</remarks>
     public override DataRangeContribution ComputeDataRange(IAxesContext context)

@@ -28,51 +28,51 @@ public static class AxesThreeDVerbs
         }
 
         /// <summary>Adds a 3D scatter series and sets coordinate system to ThreeD.</summary>
-        public Scatter3DSeries Scatter3D(double[] x, double[] y, double[] z)
+        public Scatter3DSeries Scatter3D(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
-            x.Length.ThrowIfMisaligned(z.Length);
+            y.ThrowIfNotPairedWith(x);
+            z.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new Scatter3DSeries(x, y, z));
         }
 
         /// <summary>Adds a 3D stem series and sets coordinate system to ThreeD.</summary>
-        public Stem3DSeries Stem3D(Numerics.Vec x, Numerics.Vec y, Numerics.Vec z)
+        public Stem3DSeries Stem3D(Numerics.Vec x, [Diagnostics.PairsWith(Partner = nameof(x))] Numerics.Vec y, [Diagnostics.PairsWith(Partner = nameof(x))] Numerics.Vec z)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
-            x.Length.ThrowIfMisaligned(z.Length);
+            y.ThrowIfNotPairedWith(x);
+            z.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new Stem3DSeries(x, y, z));
         }
 
         /// <summary>Adds a 3D bar series and sets coordinate system to ThreeD.</summary>
-        public Bar3DSeries Bar3D(Numerics.Vec x, Numerics.Vec y, Numerics.Vec z)
+        public Bar3DSeries Bar3D(Numerics.Vec x, [Diagnostics.PairsWith(Partner = nameof(x))] Numerics.Vec y, [Diagnostics.PairsWith(Partner = nameof(x))] Numerics.Vec z)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
-            x.Length.ThrowIfMisaligned(z.Length);
+            y.ThrowIfNotPairedWith(x);
+            z.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new Bar3DSeries(x, y, z));
         }
 
         /// <summary>Adds a planar 3D bar series (flat translucent rectangles in Y-planes —
         /// matplotlib's "2D bars in different planes" pattern) and sets coordinate system to ThreeD.</summary>
-        public PlanarBar3DSeries PlanarBar3D(Numerics.Vec x, Numerics.Vec y, Numerics.Vec z)
+        public PlanarBar3DSeries PlanarBar3D(Numerics.Vec x, [Diagnostics.PairsWith(Partner = nameof(x))] Numerics.Vec y, [Diagnostics.PairsWith(Partner = nameof(x))] Numerics.Vec z)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
-            x.Length.ThrowIfMisaligned(z.Length);
+            y.ThrowIfNotPairedWith(x);
+            z.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new PlanarBar3DSeries(x, y, z));
         }
 
         /// <summary>Adds a 3D line (polyline) series and sets coordinate system to ThreeD.</summary>
-        public Line3DSeries Plot3D(double[] x, double[] y, double[] z)
+        public Line3DSeries Plot3D(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
-            x.Length.ThrowIfMisaligned(z.Length);
+            y.ThrowIfNotPairedWith(x);
+            z.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new Line3DSeries(x, y, z));
         }
 
         /// <summary>Adds a triangulated surface series and sets coordinate system to ThreeD.</summary>
-        public Trisurf3DSeries Trisurf(double[] x, double[] y, double[] z)
+        public Trisurf3DSeries Trisurf(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
-            x.Length.ThrowIfMisaligned(z.Length);
+            y.ThrowIfNotPairedWith(x);
+            z.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new Trisurf3DSeries(x, y, z));
         }
 
@@ -84,13 +84,13 @@ public static class AxesThreeDVerbs
         }
 
         /// <summary>Adds a 3D quiver (vector field) series and sets coordinate system to ThreeD.</summary>
-        public Quiver3DSeries Quiver3D(double[] x, double[] y, double[] z, double[] u, double[] v, double[] w)
+        public Quiver3DSeries Quiver3D(double[] x, [Diagnostics.PairsWith(Partner = nameof(x))] double[] y, [Diagnostics.PairsWith(Partner = nameof(x))] double[] z, [Diagnostics.PairsWith(Partner = nameof(x))] double[] u, [Diagnostics.PairsWith(Partner = nameof(x))] double[] v, [Diagnostics.PairsWith(Partner = nameof(x))] double[] w)
         {
-            x.Length.ThrowIfMisaligned(y.Length);
-            x.Length.ThrowIfMisaligned(z.Length);
-            x.Length.ThrowIfMisaligned(u.Length);
-            x.Length.ThrowIfMisaligned(v.Length);
-            x.Length.ThrowIfMisaligned(w.Length);
+            y.ThrowIfNotPairedWith(x);
+            z.ThrowIfNotPairedWith(x);
+            u.ThrowIfNotPairedWith(x);
+            v.ThrowIfNotPairedWith(x);
+            w.ThrowIfNotPairedWith(x);
             return axes.AddSeries(new Quiver3DSeries(x, y, z, u, v, w));
         }
 

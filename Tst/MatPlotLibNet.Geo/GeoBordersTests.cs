@@ -27,14 +27,19 @@ public class GeoBordersTests
 
         Assert.Equal(331, lines.Count);
         Assert.All(lines, line => Assert.False(line.Geometry.Kind.IsArea));
-        Assert.Same(lines[0], NaturalEarth110m.BoundaryLines()[0]);
+        Assert.Same(lines[0].Geometry, NaturalEarth110m.BoundaryLines()[0].Geometry);
+        Assert.NotSame(lines[0], NaturalEarth110m.BoundaryLines()[0]);
         Assert.NotSame(lines, NaturalEarth110m.BoundaryLines());
     }
 
     [Fact]
     public void Borders_DrawTheLandBoundaries()
     {
-        Assert.Equal(NaturalEarth110m.BoundaryLines(), Borders().Features);
+        var lines = NaturalEarth110m.BoundaryLines();
+        var drawn = Borders().Features;
+
+        Assert.Equal(lines.Select(line => line.Geometry), drawn.Select(line => line.Geometry), ReferenceEqualityComparer.Instance);
+        Assert.Equal(lines.Select(line => line.Properties), drawn.Select(line => line.Properties));
     }
 
     /// <summary>Australia has no border on land, so no border runs along its coast.</summary>

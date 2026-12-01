@@ -2,6 +2,11 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Text.RegularExpressions;
+using MatPlotLibNet.Geo;
+using MatPlotLibNet.Geo.Data;
+using MatPlotLibNet.Geo.GeoJson;
+using MatPlotLibNet.Geo.Projections;
+using MatPlotLibNet.Geo.Series;
 using MatPlotLibNet.Styling;
 
 namespace MatPlotLibNet.Tests.Packaging;
@@ -34,19 +39,15 @@ public class ProcessWideStateContractTests
     private static readonly string[] SelfFilling = ["NaturalEarth110m"];
 
     /// <summary>A public static field, get-only property or parameterless method that holds or hands out a mutable collection (an
-    /// array, a list, a dictionary, a set): what a caller edits through it is every figure's, unless what it hands out is a copy.</summary>
+    /// array, a list, a dictionary, a set): what a caller edits through it is every figure's, unless what it hands out is a copy. A
+    /// method whose body is <c>HandedOut()</c> of what it holds is no such place: that is the one hand-out of the Geo package, a list
+    /// of the caller's own whose features are the caller's own too, so neither the next caller nor a figure sees an edit of it.</summary>
     private static readonly Regex SharedCollection = new(
-        @"public static (?:readonly )?(?:[\w.]+\[\]|(?:List|Dictionary|HashSet|Queue|Stack)<[^;{}()=]+>)\s+(?<name>\w+)\s*(?:=|;|\{\s*get|\(\s*\))",
+        @"public static (?:readonly )?(?:[\w.]+\[\]|(?:List|Dictionary|HashSet|Queue|Stack)<[^;{}()=]+>)\s+(?<name>\w+)\s*(?:=|;|\{\s*get|\(\s*\)(?!\s*=>\s*[\w.]+\.HandedOut\(\)))",
         RegexOptions.CultureInvariant);
 
     /// <summary>Every public static collection of the library, by class and member, with what keeps an edit of it from a figure.</summary>
-    private static readonly Dictionary<string, string> SharedCollections = new()
-    {
-        ["FibonacciRetracement.Levels"] = "a copy of the ratios the indicator computes from (a field: its type stays the release's)",
-        ["NaturalEarth110m.BoundaryLines"] = "a list of the caller's own on every call",
-        ["NaturalEarth110m.Coastlines"] = "a list of the caller's own on every call",
-        ["NaturalEarth110m.Countries"] = "a list of the caller's own on every call",
-    };
+    private static readonly Dictionary<string, string> SharedCollections = new();
 
     /// <summary>The public static collections <paramref name="code"/> declares, as class and member.</summary>
     private static IEnumerable<string> SharedCollectionsOf(string code) =>
@@ -91,16 +92,10 @@ public class ProcessWideStateContractTests
     /// <summary>A value the library shares with every figure, edited by a caller through what the public surface hands out: the edit
     /// reaches the caller's own copy and changes nothing the library computes. Each row: the edit, how it is put back, and what the
     /// library computes from the value.</summary>
-    private static readonly double FirstLevel = MatPlotLibNet.Indicators.FibonacciRetracement.Levels[0];
-
     private static readonly Color FirstCycleColour = Theme.Default.CycleColors[0];
 
     private static readonly Dictionary<string, (Action Edit, Action Undo, Func<string> Computed)> SharedValues = new()
     {
-        ["Fibonacci levels"] = (
-            () => MatPlotLibNet.Indicators.FibonacciRetracement.Levels[0] = 0.9,
-            () => MatPlotLibNet.Indicators.FibonacciRetracement.Levels[0] = FirstLevel,
-            () => string.Join(' ', new MatPlotLibNet.Indicators.FibonacciRetracement(0, 100).Compute().Values)),
         ["the cycle of a shipped theme"] = (
             () => Theme.Default.CycleColors[0] = Colors.Red,
             () => Theme.Default.CycleColors[0] = FirstCycleColour,
@@ -109,7 +104,35 @@ public class ProcessWideStateContractTests
             () => new Theme("copy", Theme.Default).CycleColors[0] = Colors.Red,
             () => Theme.Default.CycleColors[0] = FirstCycleColour,
             () => Plt.Create().WithTheme(Theme.Default).Plot([1.0, 2.0], [1.0, 2.0]).Build().ToSvg()),
+        ["a country of the built-in set"] = (
+            () => CountryOf(NaturalEarth110m.Countries(), "FRA").Properties["ADM0_A3"] = "XXX",
+            PutFranceBack,
+            FranceByItsCode),
+        ["a country of a map's series"] = (
+            () => CountryOf(LandOfTheWorld().Features, "FRA").Properties["ADM0_A3"] = "XXX",
+            PutFranceBack,
+            FranceByItsCode),
     };
+
+    /// <summary>The country of <paramref name="code"/> among <paramref name="countries"/>.</summary>
+    private static GeoFeature CountryOf(List<GeoFeature> countries, string code) => countries.First(c => c.Properties["ADM0_A3"] == code);
+
+    /// <summary>The map of the land of the world, as the verb makes it.</summary>
+    private static GeoPolygonSeries LandOfTheWorld() =>
+        (GeoPolygonSeries)Plt.Create().AddSubPlot(1, 1, 1, ax => ax.WithProjection(GeoProjection.PlateCarree).Land(Colors.Green))
+            .Build().SubPlots[0].Series.Single();
+
+    /// <summary>What the library computes from the code of a country: a map coloured by the value of France.</summary>
+    private static string FranceByItsCode() =>
+        Plt.Create().AddSubPlot(1, 1, 1, ax => ax.WithProjection(GeoProjection.PlateCarree)
+            .Choropleth(new Dictionary<string, double> { ["FRA"] = 1.0, ["DEU"] = 2.0 })).Build().ToSvg();
+
+    /// <summary>Gives France its code back wherever an edit reached the set the package holds.</summary>
+    private static void PutFranceBack()
+    {
+        foreach (var country in NaturalEarth110m.Countries().Where(c => c.Properties["ADM0_A3"] == "XXX"))
+            country.Properties["ADM0_A3"] = "FRA";
+    }
 
     public static TheoryData<string> SharedValueNames { get; } = new(SharedValues.Keys);
 
@@ -153,7 +176,8 @@ public class ProcessWideStateContractTests
         Assert.Equal(new[] { "Table" }, OwnersOfWritablePlaces(register));
         Assert.Equal(new[] { "Bus" }, OwnersOfWritablePlaces(raised));
         const string collections = "public static class Sets\n{\n    public static readonly double[] Levels = [];\n    public static List<int> Handed() => [];\n"
-            + "    public static IReadOnlyList<int> Fixed { get; } = [];\n    public static int[] Made(int n) => new int[n];\n}";
+            + "    public static IReadOnlyList<int> Fixed { get; } = [];\n    public static int[] Made(int n) => new int[n];\n"
+            + "    public static List<int> Owned() => HeldSet.HandedOut();\n}";
         Assert.Equal(new[] { "Sets.Levels", "Sets.Handed" }, SharedCollectionsOf(collections));
     }
 
@@ -171,6 +195,49 @@ public class ProcessWideStateContractTests
         }
 
         Assert.DoesNotContain("only legitimate exception", section, StringComparison.Ordinal);
+    }
+
+    /// <summary>A capture hears every diagnostic the process says, from whichever test says it, so a class that listens runs alone:
+    /// in a collection that does not run beside others. A class outside one read the diagnostic of a test running beside it and
+    /// failed one run in many once ordinary draws began to say why they drew nothing.</summary>
+    [Fact]
+    public void EveryTestClassThatListensToTheDiagnostics_RunsAlone()
+    {
+        // xunit takes a collection's definition from the test's own assembly only: a name defined in another suite makes a collection
+        // of its own that runs beside the others. So the definitions a class can lean on are those of its own project's files and of
+        // the files its project links.
+        string[] unguarded =
+        [
+            .. RepositoryTree.TestFiles()
+                .Where(file => file.Text.Contains("DiagnosticsCapture", StringComparison.Ordinal)
+                               && !file.Path.EndsWith("DiagnosticsCapture.cs", StringComparison.Ordinal)
+                               && !file.Path.Contains("/Packaging/", StringComparison.Ordinal))
+                .Where(file => Regex.Match(file.Text, @"^\[Collection\(""(\w+)""\)\]", RegexOptions.Multiline) is not { Success: true } named
+                               || !CollectionsThatRunAloneIn(ProjectFolderOf(file.Path)).Contains(named.Groups[1].Value))
+                .Select(file => file.Path),
+        ];
+
+        Assert.True(unguarded.Length == 0, "These test classes listen to the diagnostics and run beside other tests: " + string.Join(", ", unguarded));
+    }
+
+    /// <summary>The test project folder a file of the tree is in (<c>Tst/MatPlotLibNet.Maui</c>).</summary>
+    private static string ProjectFolderOf(string path) => string.Join('/', path.Split('/').Take(2));
+
+    /// <summary>The collections defined to run alone that a test project compiles: in its own files, or in a file its project links.</summary>
+    private static HashSet<string> CollectionsThatRunAloneIn(string projectFolder)
+    {
+        var project = RepositoryTree.Files(projectFolder, "*.csproj").Single();
+        var linked = Regex.Matches(project.Text, @"<Compile Include=""\.\.\\([^""]+\.cs)""")
+            .Select(match => "Tst/" + match.Groups[1].Value.Replace('\\', '/'))
+            .ToHashSet(StringComparer.Ordinal);
+
+        return
+        [
+            .. RepositoryTree.TestFiles()
+                .Where(file => file.Path.StartsWith(projectFolder + "/", StringComparison.Ordinal) || linked.Contains(file.Path))
+                .SelectMany(file => Regex.Matches(file.Text, @"\[CollectionDefinition\(""(\w+)"",\s*DisableParallelization\s*=\s*true\)\]"))
+                .Select(match => match.Groups[1].Value),
+        ];
     }
 
     [Fact]

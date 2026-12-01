@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- net10.0 like every other suite: the runners and the scripts look for a suite under bin/<config>/net10.0. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.*" />
+  </ItemGroup>
+
+  <!-- The suite makes a project from each template and builds it against the packages THIS build packed, so it needs those packages to
+       be fresh: building the projects here packs each of them (GeneratePackageOnBuild), and the suite reads the packages from their
+       bin folders. Their assemblies are not referenced, only the build order. The core is referenced for real, because every suite
+       pins the salt of an SVG through it. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\Src\MatPlotLibNet\MatPlotLibNet.csproj" />
+    <ProjectReference Include="..\..\Src\MatPlotLibNet.Skia\MatPlotLibNet.Skia.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\Src\MatPlotLibNet.Blazor\MatPlotLibNet.Blazor.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\Src\MatPlotLibNet.AspNetCore\MatPlotLibNet.AspNetCore.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\Src\MatPlotLibNet.Templates\MatPlotLibNet.Templates.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- The WPF template is made and built on Windows only, and so is the package it needs. The package targets a Windows framework no
+       net10.0 project may reference, so the reference asks for the build only. -->
+  <ItemGroup Condition="'$(OS)' == 'Windows_NT'">
+    <ProjectReference Include="..\..\Src\MatPlotLibNet.Wpf\MatPlotLibNet.Wpf.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The one place that finds the repository's root: every suite reads the folder from this file. -->
+    <Compile Include="..\MatPlotLibNet\Packaging\RepositoryRoot.cs" LinkBase="Shared" />
+    <!-- The one reader of the template files, and of the lines of what a command said. -->
+    <Compile Include="..\MatPlotLibNet\Packaging\RepositoryTree.cs" LinkBase="Shared" />
+    <Compile Include="..\MatPlotLibNet\Packaging\TreeWalk.cs" LinkBase="Shared" />
+    <Compile Include="..\MatPlotLibNet\Packaging\SourceFile.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

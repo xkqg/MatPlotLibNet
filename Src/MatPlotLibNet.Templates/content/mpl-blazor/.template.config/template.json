@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "H.P. Gansevoort",
+  "classifications": [ "Web", "Blazor", "Charting" ],
+  "identity": "MatPlotLibNet.Templates.Blazor",
+  "name": "MatPlotLibNet Blazor chart",
+  "description": "A Blazor page with a chart on it.",
+  "shortName": "mpl-blazor",
+  "sourceName": "MplBlazor",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" }
+}

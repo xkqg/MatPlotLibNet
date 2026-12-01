@@ -84,7 +84,7 @@ public sealed class StackedAreaSeries : ChartSeries, IHasAlpha, IThemedRange, IE
     }
 
     /// <inheritdoc />
-    internal override bool HoldsNoData => X.Length == 0 || YSets.Length == 0;
+    private protected override bool? HoldsData => X.Length > 0 && YSets.Length > 0;
 
     /// <inheritdoc />
     public override DataRangeContribution ComputeDataRange(IAxesContext context)

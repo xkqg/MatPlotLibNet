@@ -53,7 +53,7 @@ public sealed class PcolormeshSeries : ChartSeries, IColorBarDataProvider, IColo
     }
 
     /// <inheritdoc />
-    internal override bool HoldsNoData => X.Length == 0 || Y.Length == 0;
+    private protected override bool? HoldsData => X.Length > 0 && Y.Length > 0;
 
     /// <inheritdoc />
     /// <remarks>A mesh fills its plot rectangle exactly, the way a heatmap does: the outermost edges the caller

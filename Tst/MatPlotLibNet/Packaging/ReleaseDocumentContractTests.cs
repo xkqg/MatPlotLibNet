@@ -96,6 +96,12 @@ public class ReleaseDocumentContractTests
         Assert.Matches("^G-[A-Z0-9]{10}$", tag ?? string.Empty);
     }
 
+    /// <summary>The commands that install what a cookbook page needs: a library package, the MCP tool, the project templates.</summary>
+    private static readonly string[] InstallCommands = ["dotnet add package", "dotnet tool install", "dotnet new install"];
+
+    private static bool SaysWhatToInstall(string page) =>
+        InstallCommands.Any(command => page.Contains(command, StringComparison.Ordinal));
+
     [Fact]
     public void EveryCookbookPage_SaysWhichPackageItNeeds()
     {
@@ -103,14 +109,20 @@ public class ReleaseDocumentContractTests
         // the 34 arrived without naming a package or an install line. They are the pages that have to answer
         // "and how do I get this", because the reader has no reason to walk back to the home page for it.
         var silent = Directory.EnumerateFiles(Path.Combine(Root, "docs", "cookbook"), "*.md")
-            .Where(file => !File.ReadAllText(file).Contains("dotnet add package", StringComparison.Ordinal)
-                        && !File.ReadAllText(file).Contains("dotnet tool install", StringComparison.Ordinal))
+            .Where(file => !SaysWhatToInstall(File.ReadAllText(file)))
             .Select(Path.GetFileName)
             .ToArray();
 
         Assert.True(silent.Length == 0,
             $"These cookbook pages never say what to install: {string.Join(", ", silent)}");
     }
+
+    [Theory]
+    [InlineData("dotnet add package MatPlotLibNet")]
+    [InlineData("dotnet tool install --global MatPlotLibNet.Mcp")]
+    [InlineData("dotnet new install MatPlotLibNet.Templates")]
+    public void ACookbookPage_ThatInstallsAPackageTheToolOrTheTemplates_SaysWhatToInstall(string line) =>
+        Assert.True(SaysWhatToInstall($"## Install\n\n```bash\n{line}\n```\n"), $"\"{line}\" is not read as an install line");
 
     [Fact]
     public void TheDocumentationHomePage_LinksEveryPackageToWhereItIsInstalledFrom()
@@ -234,6 +246,37 @@ public class ReleaseDocumentContractTests
     }
 
     [Fact]
+    public void TheDiagnosticsPage_ListsEveryReasonOfTheCatalogue_AsTheLibrarySaysIt()
+    {
+        // A reader who sees an id in a diagnostic or in the help link of a refusal looks it up on this page, so the page holds each
+        // reason of the catalogue, by its id, with the part that says it and the text it says, and no reason the library no longer has.
+        var rows = Regex.Matches(Read("docs", "cookbook", "diagnostics.md"),
+                @"^\| `(?<id>MPL[0-9]{4})` \| (?<source>\w+) \| (?<text>[^\r\n]+?) \|\r?$", RegexOptions.Multiline)
+            .Select(row => $"{row.Groups["id"].Value} {row.Groups["source"].Value} {row.Groups["text"].Value}")
+            .Order(StringComparer.Ordinal);
+        var reasons = ChartReasonCatalogue.Entries.Select(entry => $"{entry.Reason.Id} {(entry.Reason.Source.Length == 0 ? "several" : entry.Reason.Source)} {entry.Reason.Format}")
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(reasons, rows);
+    }
+
+    [Fact]
+    public void TheDiagnosticsPage_SaysForEveryFormatOfTheTable_WhoWritesItAndWhichReasonRefusesIt()
+    {
+        // The page's table of formats is a reader's copy of the one table Save reads (SaveFormats): each extension stands in a row
+        // that names its reason, or says it is never refused, and an extension the table does not hold is refused as unknown.
+        var rows = SourceFile.LinesOf(Read("docs", "cookbook", "diagnostics.md"))
+            .Where(line => line.StartsWith("| `.", StringComparison.Ordinal) || line.StartsWith("| any other", StringComparison.Ordinal)).ToList();
+
+        Assert.All(MatPlotLibNet.Diagnostics.SaveFormats.All, format =>
+        {
+            string row = Assert.Single(rows, line => line.Contains($"`{format.Extension}`", StringComparison.Ordinal));
+            Assert.Contains(format.Refusal is { } reason ? $"`{reason.Id}`" : "never refused", row);
+        });
+        Assert.Contains($"`{MatPlotLibNet.Diagnostics.SaveFormats.Of(".not-a-format").Refusal?.Id}`", Assert.Single(rows, line => line.StartsWith("| any other", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public void TheMcpReadme_CarriesTheRegistryOwnershipMarker()
     {
         // The official MCP Registry proves ownership by reading the PUBLISHED package's README for this exact
@@ -294,6 +337,30 @@ public class ReleaseDocumentContractTests
         }
     }
 
+    /// <summary>A sentence that says how many packages there are: "15 NuGet packages", "the 15 packages", "all 15 `.csproj` files", and
+    /// the same in words ("fifteen packages"), which no test can hold to a number. A part of them ("12 of the packages", "two packages")
+    /// is no claim about the whole and is not read.</summary>
+    private static readonly Regex PackageCount = new(
+        @"(?<![\w.])(?:(?<n>\d+)|(?:eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)) (?:NuGet\b|(?:live |published )?packages\b|`?\.?csprojs?\b)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>The count is the packages a release publishes (<see cref="LivePackages"/>): the frozen package is no part of it and is named
+    /// on its own. The documents and the comments of the build files repeat it, and nothing held them: CONTRIBUTING said 14 while
+    /// ARCHITECTURE said fifteen.</summary>
+    [Fact]
+    public void EveryDocumentThatCountsThePackages_SaysHowManyAReleasePublishes_InDigits()
+    {
+        int published = LivePackages().Length;
+
+        string[] wrong = [.. RepositoryTree.CurrentStateDocuments().Concat(RepositoryTree.BuildFiles())
+            .SelectMany(file => PackageCount.Matches(file.Text)
+                .Where(m => !m.Groups["n"].Success || int.Parse(m.Groups["n"].Value, CultureInfo.InvariantCulture) != published)
+                .Select(m => $"{file.Path}: \"{m.Value}\""))];
+
+        Assert.True(wrong.Length == 0,
+            $"A release publishes {published} packages (the frozen one apart); these say another number, or say it in words:\n" + string.Join("\n", wrong));
+    }
+
     [Fact]
     public void TheApiDocumentation_CoversEveryPackableProject()
     {
@@ -301,7 +368,7 @@ public class ReleaseDocumentContractTests
         string docfx = Read("docs", "docfx.json");
         var missing = PackableProjects()
             .Select(p => p.Path)
-            .Where(path => !docfx.Contains(path, StringComparison.Ordinal) && !NotOnTheApiSite.ContainsKey(path))
+            .Where(path => !docfx.Contains(path, StringComparison.Ordinal) && !NotOnTheApiSite.ContainsKey(path) && !ContentOnly.ContainsKey(path))
             .ToArray();
 
         Assert.True(missing.Length == 0,
@@ -435,5 +502,94 @@ public class ReleaseDocumentContractTests
         Assert.Contains("`dpi`", readme, StringComparison.Ordinal);
         Assert.Contains("ceiling", readme, StringComparison.Ordinal);
         Assert.Contains("PNG", readme[readme.IndexOf("`dpi`", StringComparison.Ordinal)..], StringComparison.Ordinal);
+    }
+
+    // ---- what a reader wants to make, and what to install ------------------------------------------------------
+
+    [Fact]
+    public void TheReadmeTable_OfWhatAReaderWantsToDo_IsTheListOfStartingTasks_RowForRow()
+    {
+        // The README answers "what do I install and what do I write first" in one table; the wiki's home page shows the same list.
+        // Two hand-kept copies drift, so the list in StartingTasks is the one and the README is held to it.
+        string[] shown = [.. SourceFile.LinesOf(Read("README.md"))
+            .SkipWhile(line => line.Trim() != StartingTasks.Header)
+            .TakeWhile(line => line.StartsWith('|'))
+            .Select(line => line.Trim())];
+
+        Assert.Equal(StartingTasks.Table(), shown);
+    }
+
+    [Fact]
+    public void EveryStartingTask_LinksItsGoalToAPageThatExplainsIt_AndThePageIsInTheRepository()
+    {
+        // A first line alone leaves a reader who has never used the library to search for the rest: the goal leads to the page that
+        // explains it with an example (the package's own README, or the cookbook page for a task of the core package).
+        var broken = StartingTasks.All
+            .Where(task => !StartingTasks.Row(task).StartsWith($"| [{task.Goal}]({task.GuideUrl}) |", StringComparison.Ordinal)
+                || !File.Exists(Path.Combine(Root, task.GuidePath)))
+            .Select(task => $"{task.Goal}: {task.GuidePath}")
+            .ToArray();
+
+        Assert.True(broken.Length == 0, $"A goal that leads to no page of the repository: {string.Join(" / ", broken)}");
+    }
+
+    [Theory]
+    [InlineData("Src/MatPlotLibNet.Wpf/README.md", "https://github.com/xkqg/MatPlotLibNet/blob/main/Src/MatPlotLibNet.Wpf/README.md")]
+    [InlineData("docs/cookbook/dashboard.md", "https://xkqg.github.io/MatPlotLibNet/cookbook/dashboard.html")]
+    public void AGuide_IsReadOnTheDocsSiteWhenItIsACookbookPage_AndOnGitHubOtherwise(string path, string url)
+    {
+        Assert.Equal(url, new StartingTask("goal", "MatPlotLibNet", "install", "line", Guide: path).GuideUrl);
+    }
+
+    [Fact]
+    public void TheReadmeTable_OfWhatAReaderWantsToDo_StandsBeforeWhereThisIsGoing()
+    {
+        // A reader starts from what they want to make, so the table stands above the account of the releases and never inside it.
+        string readme = Read("README.md");
+        string[] headings = [.. SourceFile.SectionsOf(readme).Select(section => section.Heading)];
+        string asked = SourceFile.SectionOf(readme, "What do you want to do?");
+
+        Assert.Contains(StartingTasks.Header, asked, StringComparison.Ordinal);
+        Assert.True(Array.IndexOf(headings, "What do you want to do?") < Array.IndexOf(headings, "Where this is going"),
+            "The table of what a reader wants to do stands below \"Where this is going\".");
+        Assert.DoesNotContain(StartingTasks.Header, SourceFile.SectionOf(readme, "Where this is going"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EveryStartingTask_NamesAPackageTheLibraryShips_AndNoGoalTwice()
+    {
+        string[] packages = [.. PackableProjects().Select(p => p.Xml.Descendants("PackageId").First().Value.Trim())];
+
+        Assert.Empty(StartingTasks.All.Select(task => task.Package).Where(id => !id.StartsWith('@')).Except(packages));
+        Assert.Equal(StartingTasks.All.Count, StartingTasks.All.Select(task => task.Goal).Distinct().Count());
+    }
+
+    [Fact]
+    public void TheFirstLineOfEveryStartingTask_IsWrittenInTheReadmeOfItsPackage()
+    {
+        // A first line in a table is a promise the package keeps: the package's own README, which ships with it, writes the same line. A line
+        // in C# is compiled by the written-calls tests; a line in XAML, Razor, TSX, a notebook or a shell is held by this.
+        var missing = StartingTasks.All
+            .Where(task => task.Language == FirstLineLanguage.Other)
+            .Where(task => !Read("Src", task.Folder, "README.md").Contains(task.FirstLine, StringComparison.Ordinal))
+            .Select(task => $"{task.Package}: {task.FirstLine}")
+            .ToArray();
+
+        Assert.True(missing.Length == 0, $"The README of the package does not write this first line: {string.Join(" / ", missing)}");
+    }
+
+    [Fact]
+    public void ThePackagesSectionOfTheReadme_ListsEveryPackableProject_AndNoOtherNuGetPackage()
+    {
+        // What to install is a different question from what to make, so the table of packages stays; it is held to the projects that
+        // pack, so a package added or retired changes it in the same increment. The npm packages are not projects of this solution.
+        string[] listed = [.. SourceFile.LinesOf(SourceFile.SectionOf(Read("README.md"), "Packages"))
+            .Select(SourceFile.TableCellsOf)
+            .Where(cells => cells.Count > 1 && cells[0].StartsWith("**", StringComparison.Ordinal) && !cells[0].StartsWith("**@", StringComparison.Ordinal))
+            .Select(cells => System.Text.RegularExpressions.Regex.Replace(cells[0].Trim('*'), @"^\[(.+)\]\(.+\)$", "$1"))
+            .Order(StringComparer.Ordinal)];
+        string[] packable = [.. PackableProjects().Select(p => p.Xml.Descendants("PackageId").First().Value.Trim()).Order(StringComparer.Ordinal)];
+
+        Assert.Equal(packable, listed);
     }
 }

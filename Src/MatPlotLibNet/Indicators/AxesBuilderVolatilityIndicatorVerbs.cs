@@ -76,7 +76,7 @@ public static class AxesBuilderVolatilityIndicatorVerbs
         /// measures directional information flow from <paramref name="source"/> to
         /// <paramref name="target"/>. Unlike line-emitting indicators, <c>Apply</c> is a no-op;
         /// callers typically consume <c>Compute()</c> for display as an annotation or ML feature.</summary>
-        public AxesBuilder TransferEntropy(double[] source, double[] target,
+        public AxesBuilder TransferEntropy(double[] source, [Diagnostics.PairsWith(Partner = nameof(source))] double[] target,
             int bins = Indicators.TransferEntropy.DefaultBins, int lag = Indicators.TransferEntropy.DefaultLag,
             Action<Indicators.TransferEntropy>? configure = null)
             => axes.ApplyIndicator(new Indicators.TransferEntropy(source, target, bins, lag), configure);
@@ -88,7 +88,7 @@ public static class AxesBuilderVolatilityIndicatorVerbs
         /// <param name="target">The series that is influenced; the same length as <paramref name="source"/>.</param>
         /// <param name="options">The estimator and its settings.</param>
         /// <param name="configure">Optional hook to style the indicator.</param>
-        public AxesBuilder TransferEntropy(double[] source, double[] target, Indicators.TransferEntropyOptions options,
+        public AxesBuilder TransferEntropy(double[] source, [Diagnostics.PairsWith(Partner = nameof(source))] double[] target, Indicators.TransferEntropyOptions options,
             Action<Indicators.TransferEntropy>? configure = null)
             => axes.ApplyIndicator(new Indicators.TransferEntropy(source, target, options), configure);
     }

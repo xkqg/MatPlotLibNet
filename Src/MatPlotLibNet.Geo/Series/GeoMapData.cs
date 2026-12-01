@@ -16,7 +16,7 @@ namespace MatPlotLibNet.Geo.Series;
 /// <param name="Projection">The projection the map is drawn in.</param>
 /// <param name="Features">The features of the map.</param>
 /// <param name="RawProjected">Whether the features are already in the plane of the projection.</param>
-internal readonly record struct GeoMapData(IGeoProjection Projection, List<GeoFeature> Features, bool RawProjected)
+internal readonly record struct GeoMapData(IGeoProjection Projection, IReadOnlyList<GeoFeature> Features, bool RawProjected)
 {
     private const string ProjectionKey = "projection", NameKey = "name", ParametersKey = "parameters";
     private const string SourceKey = "source", FeaturesKey = "features", RawProjectedKey = "rawProjected";
@@ -85,7 +85,7 @@ internal readonly record struct GeoMapData(IGeoProjection Projection, List<GeoFe
             return GeoMapRead.No($"its projection '{projectionName}' with {numbers} is not one this package makes");
         }
 
-        List<GeoFeature>? features;
+        IReadOnlyList<GeoFeature>? features;
         if (given.TryGetProperty(SourceKey, out var source))
         {
             if (source.ValueKind != JsonValueKind.String) return GeoMapRead.No("its source is no name of a built-in set");

@@ -59,6 +59,13 @@ public sealed class GanttSeries : ChartSeries, IHasColor, IEdgedPatch, ICategory
     }
 
     /// <inheritdoc />
+    private protected override bool? HoldsData => Starts.Length > 0;
+
+    /// <inheritdoc />
+    /// <remarks>False: an empty Gantt chart still ranges the slots of its rows, under every theme.</remarks>
+    internal override bool HoldsNoData => false;
+
+    /// <inheritdoc />
     public override DataRangeContribution ComputeDataRange(IAxesContext context)
     {
         // Over the bars that can be drawn: a bar with an end that is missing (NaN) or infinite is not drawn, so neither

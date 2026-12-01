@@ -20,15 +20,15 @@ public static class AxesBuilderPolarVerbs
         public AxesBuilder SetROrigin(double rOrigin) { axes.Axes.ROrigin = rOrigin; return axes; }
 
         /// <summary>Adds a polar line series to the axes.</summary>
-        public AxesBuilder PolarPlot(double[] r, double[] theta, Action<PolarLineSeries>? configure = null)
+        public AxesBuilder PolarPlot(double[] r, [Diagnostics.PairsWith(Partner = nameof(r))] double[] theta, Action<PolarLineSeries>? configure = null)
             => axes.Configured(axes.Axes.PolarPlot(r, theta), configure);
 
         /// <summary>Adds a polar scatter series to the axes.</summary>
-        public AxesBuilder PolarScatter(double[] r, double[] theta, Action<PolarScatterSeries>? configure = null)
+        public AxesBuilder PolarScatter(double[] r, [Diagnostics.PairsWith(Partner = nameof(r))] double[] theta, Action<PolarScatterSeries>? configure = null)
             => axes.Configured(axes.Axes.PolarScatter(r, theta), configure);
 
         /// <summary>Adds a polar bar series to the axes.</summary>
-        public AxesBuilder PolarBar(double[] r, double[] theta, Action<PolarBarSeries>? configure = null)
+        public AxesBuilder PolarBar(double[] r, [Diagnostics.PairsWith(Partner = nameof(r))] double[] theta, Action<PolarBarSeries>? configure = null)
             => axes.Configured(axes.Axes.PolarBar(r, theta), configure);
 
         /// <summary>Adds a polar heatmap series to the axes.</summary>

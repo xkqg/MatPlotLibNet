@@ -13,11 +13,11 @@ public static class AxesFinancialVerbs
     extension(Axes axes)
     {
         /// <summary>Adds a candlestick (OHLC) series from the given price data.</summary>
-        public CandlestickSeries Candlestick(double[] open, double[] high, double[] low, double[] close, string[]? dateLabels = null)
+        public CandlestickSeries Candlestick(double[] open, [Diagnostics.PairsWith(Partner = nameof(open))] double[] high, [Diagnostics.PairsWith(Partner = nameof(open))] double[] low, [Diagnostics.PairsWith(Partner = nameof(open))] double[] close, string[]? dateLabels = null)
         {
-            open.Length.ThrowIfMisaligned(high.Length);
-            open.Length.ThrowIfMisaligned(low.Length);
-            open.Length.ThrowIfMisaligned(close.Length);
+            high.ThrowIfNotPairedWith(open);
+            low.ThrowIfNotPairedWith(open);
+            close.ThrowIfNotPairedWith(open);
             return axes.AddSeries(new CandlestickSeries(open, high, low, close) { DateLabels = dateLabels });
         }
 
@@ -32,11 +32,11 @@ public static class AxesFinancialVerbs
             axes.AddSeries(new PointAndFigureSeries(prices, boxSize, reversal));
 
         /// <summary>Adds a traditional OHLC bar chart series from price data.</summary>
-        public OhlcBarSeries OhlcBar(double[] open, double[] high, double[] low, double[] close, string[]? dateLabels = null)
+        public OhlcBarSeries OhlcBar(double[] open, [Diagnostics.PairsWith(Partner = nameof(open))] double[] high, [Diagnostics.PairsWith(Partner = nameof(open))] double[] low, [Diagnostics.PairsWith(Partner = nameof(open))] double[] close, string[]? dateLabels = null)
         {
-            open.Length.ThrowIfMisaligned(high.Length);
-            open.Length.ThrowIfMisaligned(low.Length);
-            open.Length.ThrowIfMisaligned(close.Length);
+            high.ThrowIfNotPairedWith(open);
+            low.ThrowIfNotPairedWith(open);
+            close.ThrowIfNotPairedWith(open);
             return axes.AddSeries(new OhlcBarSeries(open, high, low, close) { DateLabels = dateLabels });
         }
     }

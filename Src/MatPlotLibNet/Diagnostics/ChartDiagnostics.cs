@@ -12,7 +12,13 @@ namespace MatPlotLibNet.Diagnostics;
 /// <param name="Exception">The exception that triggered the degraded path, or
 /// <see langword="null"/> when the trigger was not an exception (e.g. an unknown
 /// discriminator).</param>
-public readonly record struct ChartDiagnostic(string Source, string Message, Exception? Exception);
+public readonly record struct ChartDiagnostic(string Source, string Message, Exception? Exception)
+{
+    /// <summary>The id of the reason the library said this for (<c>MPL</c> and four digits), the same id the documentation's page
+    /// of diagnostics lists and a refusal of the same reason carries in <see cref="System.Exception.HelpLink"/>, so a handler can tell
+    /// one reason from another without reading the message. <see langword="null"/> for a diagnostic made with the constructor.</summary>
+    public string? Id { get; init; }
+}
 
 /// <summary>Process-wide diagnostic event bus for otherwise-silent degraded-mode paths in the
 /// library (a swallowed regression-fit failure, a dropped unknown series discriminator on

@@ -150,6 +150,7 @@ public class SubplotMosaicTests
         Assert.Null(figure.SubPlots[1].Title);
         Assert.Equal(2, diagnostics.Count);
         Assert.All(diagnostics, d => Assert.Equal(nameof(MosaicFigureBuilder), d.Source));
+        Assert.All(diagnostics, d => Assert.Equal("MPL0003", d.Id));
         Assert.Contains("'Z'", diagnostics[0].Message, StringComparison.Ordinal);
         Assert.Contains("'Y'", diagnostics[1].Message, StringComparison.Ordinal);
         Assert.Contains("\"AB\"", diagnostics[0].Message, StringComparison.Ordinal);

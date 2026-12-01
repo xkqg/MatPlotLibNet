@@ -110,7 +110,7 @@ public class GroupedBarTests
             Plt.Create().AddSubPlot(1, 1, 1, ax => ax.GroupedBar(Quarters, wrong)).Build());
 
         Assert.Equal("groups", error.ParamName);
-        Assert.Equal(2.RefusalAgainst(3, "groups", "group 'south'"), error.Message);
+        Assert.Equal(LengthRefusals.Unpaired("categories", 3, "group 'south'", 2, "groups"), error.Message);
     }
 
     [Fact]

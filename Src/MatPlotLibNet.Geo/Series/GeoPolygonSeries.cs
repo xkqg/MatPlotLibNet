@@ -23,8 +23,33 @@ public sealed class GeoPolygonSeries : ChartSeries, IHasColor, IColormappable, I
 {
     private double[]? _values;
 
-    /// <summary>The geographic features to render.</summary>
-    public List<GeoFeature> Features { get; }
+    /// <summary>The features the series draws and writes.</summary>
+    private IReadOnlyList<GeoFeature> _drawn;
+
+    /// <summary>The list a caller was handed, which the series then draws; <see langword="null"/> until one asks.</summary>
+    private List<GeoFeature>? _handed;
+
+    /// <summary>The geographic features to render: the list the series draws, which a caller may edit. A series made with a list
+    /// keeps that list. A map a verb made (<c>Land</c>, <c>Coastlines</c>, <c>Choropleth</c> and the rest) or read back from JSON
+    /// draws the features the package holds and hands out a copy on the first ask, the same list on every ask after it: an edit of
+    /// it is this map's alone, drawn and written with it, and reaches no other map and no other caller.</summary>
+    public List<GeoFeature> Features
+    {
+        get
+        {
+            if (_handed is null)
+            {
+                _handed = _drawn.HandedOut();
+                _drawn = _handed;
+            }
+
+            return _handed;
+        }
+    }
+
+    /// <summary>The features the series draws and writes, read by the library without handing a copy to anyone (its renderer, its
+    /// JSON, its legend): a draw copies nothing.</summary>
+    internal IReadOnlyList<GeoFeature> DrawnFeatures => _drawn;
 
     /// <summary>The map projection applied to all features.</summary>
     public IGeoProjection Projection { get; }
@@ -41,7 +66,7 @@ public sealed class GeoPolygonSeries : ChartSeries, IHasColor, IColormappable, I
     public double[]? Values
     {
         get => _values;
-        set => _values = value.ThrowIfNotOnePer(Features.Count, nameof(Values));
+        set => _values = value.ThrowIfNotOnePer(_drawn.Count, nameof(Values));
     }
 
     /// <inheritdoc />
@@ -80,9 +105,15 @@ public sealed class GeoPolygonSeries : ChartSeries, IHasColor, IColormappable, I
     /// <summary>Creates a map series that draws the given features through the given projection.</summary>
     /// <param name="features">The geographic features to draw; the list is kept, not copied.</param>
     /// <param name="projection">The map projection that places each feature's coordinates on the plot.</param>
-    public GeoPolygonSeries(List<GeoFeature> features, IGeoProjection projection)
+    public GeoPolygonSeries(List<GeoFeature> features, IGeoProjection projection) : this(projection, features) => _handed = features;
+
+    /// <summary>A map the library made: it draws <paramref name="held"/> as it is and hands a caller who asks for its
+    /// <see cref="Features"/> a copy.</summary>
+    /// <param name="projection">The map projection.</param>
+    /// <param name="held">The features to draw, which may be features the package holds (a built-in set); never handed out as they are.</param>
+    internal GeoPolygonSeries(IGeoProjection projection, IReadOnlyList<GeoFeature> held)
     {
-        Features = features;
+        _drawn = held;
         Projection = projection;
     }
 
@@ -121,7 +152,7 @@ public sealed class GeoPolygonSeries : ChartSeries, IHasColor, IColormappable, I
         LineWidth = StrokeWidth.OrNullAtRest(RestingStrokeWidth),
         Values = Values,
         ColorScale = this.ColorScaleOnTheWire(),
-        PackageData = new GeoMapData(Projection, Features, IsRawProjected).Write(),
+        PackageData = new GeoMapData(Projection, _drawn, IsRawProjected).Write(),
     };
 
     /// <summary>The reader of a map that <see cref="SeriesRegistry"/> takes.</summary>
@@ -136,7 +167,7 @@ public sealed class GeoPolygonSeries : ChartSeries, IHasColor, IColormappable, I
         if (read.Map is not { } map) return SeriesRead.Unreadable(read.Why!);
         var (projection, features, rawProjected) = map;
 
-        var series = new GeoPolygonSeries(features, projection)
+        var series = new GeoPolygonSeries(projection, features)
         {
             Color = dto.Color,
             StrokeColor = dto.EdgeColor,
@@ -163,7 +194,7 @@ public sealed class GeoPolygonSeries : ChartSeries, IHasColor, IColormappable, I
         if (string.IsNullOrEmpty(Label)) return [];
         if (Values is { Length: > 0 } values)
             return [new LegendPart(Label, LegendSwatch.Patch, Color: this.ColorScaleUnder(theme).ColorOf(values[0]))];
-        if ((Color ?? VerbColor) is not null && Features.Exists(feature => feature.Geometry.Kind.IsArea))
+        if ((Color ?? VerbColor) is not null && _drawn.Any(feature => feature.Geometry.Kind.IsArea))
             return base.LegendPartsUnder(theme);
         return [new LegendPart(Label, LegendSwatch.Line(GivenStroke.Solid(StrokeWidth)),
             Color: LineColorOver(OutlineUnder(theme)))];

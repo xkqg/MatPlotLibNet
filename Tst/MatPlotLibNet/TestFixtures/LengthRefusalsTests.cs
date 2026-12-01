@@ -3,8 +3,8 @@
 
 namespace MatPlotLibNet.Tests;
 
-/// <summary>The sentence a verb refuses arrays of another length in, written once for the tests: the counts the verb names, what holds
-/// the array and the parameter at fault, each as the library words them.</summary>
+/// <summary>The sentences a verb refuses arrays of another length in, written once for the tests: the counts the verb names, what holds
+/// the array and the parameter at fault, each as the library words them, and the two arrays of a verb that pair value by value.</summary>
 public sealed class LengthRefusalsTests
 {
     [Fact]
@@ -41,10 +41,21 @@ public sealed class LengthRefusalsTests
     }
 
     [Fact]
+    public void TwoArraysThatPair_AreRefusedByTheirNamesAndCounts_NamingTheSecond()
+    {
+        Assert.Equal("x has 3 values and y has 1; there must be one value of y for each value of x. (Parameter 'y')", LengthRefusals.Unpaired("x", 3, "y", 1));
+        Assert.Equal("categories has 3 values and group 'b' has 2; there must be one value of group 'b' for each value of categories. (Parameter 'groups')",
+            LengthRefusals.Unpaired("categories", 3, "group 'b'", 2, "groups"));
+    }
+
+    [Fact]
     public void TheLibrarysOwnRefusal_IsTheOneTheFixtureWrites()
     {
-        var error = Assert.Throws<ArgumentException>(() => 2.ThrowIfMisaligned(6, "from", "group 'Before'"));
+        var error = Assert.Throws<ArgumentException>(() => new[] { 6, 2 }.ThrowIfNotAllEqual("from", "group"));
+        double[] x = new double[3], y = new double[2];
+        var pair = Assert.Throws<ArgumentException>(() => y.ThrowIfNotPairedWith(x));
 
-        Assert.Equal(2.RefusalAgainst(6, "from", "group 'Before'"), error.Message);
+        Assert.Equal(2.RefusalAgainst(6, "from", "group 1"), error.Message);
+        Assert.Equal(LengthRefusals.Unpaired("x", 3, "y", 2), pair.Message);
     }
 }

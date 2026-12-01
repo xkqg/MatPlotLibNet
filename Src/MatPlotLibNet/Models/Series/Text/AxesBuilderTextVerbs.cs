@@ -13,7 +13,7 @@ public static class AxesBuilderTextVerbs
     extension(AxesBuilder axes)
     {
         /// <summary>Adds a word cloud to the axes: each word set in a size that follows its weight.</summary>
-        public AxesBuilder WordCloud(string[] words, double[] weights, Action<WordCloudSeries>? configure = null)
+        public AxesBuilder WordCloud(string[] words, [Diagnostics.PairsWith(Partner = nameof(words))] double[] weights, Action<WordCloudSeries>? configure = null)
             => axes.Configured(axes.Axes.WordCloud(words, weights), configure);
     }
 }
