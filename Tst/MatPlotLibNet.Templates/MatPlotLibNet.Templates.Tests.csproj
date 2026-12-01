@@ -14,9 +14,10 @@
   </ItemGroup>
 
   <!-- The suite makes a project from each template and builds it against the packages THIS build packed, so it needs those packages to
-       be fresh: building the projects here packs each of them (GeneratePackageOnBuild), and the suite reads the packages from their
-       bin folders. Their assemblies are not referenced, only the build order. The core is referenced for real, because every suite
-       pins the salt of an SVG through it. -->
+       be fresh, and the suite reads them from their bin folders. Their assemblies are not referenced, only the build order. The core is
+       referenced for real, because every suite pins the salt of an SVG through it. A reference builds one target framework of a
+       project, and a project of several target frameworks packs only in the build over all of them, so the references alone pack the
+       Templates and Wpf packages and none of the others; the target below runs that whole build of each reference. -->
   <ItemGroup>
     <ProjectReference Include="..\..\Src\MatPlotLibNet\MatPlotLibNet.csproj" />
     <ProjectReference Include="..\..\Src\MatPlotLibNet.Skia\MatPlotLibNet.Skia.csproj" ReferenceOutputAssembly="false" />
@@ -30,6 +31,11 @@
   <ItemGroup Condition="'$(OS)' == 'Windows_NT'">
     <ProjectReference Include="..\..\Src\MatPlotLibNet.Wpf\MatPlotLibNet.Wpf.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
+
+  <!-- Builds each referenced package over all its target frameworks, which is the build that packs it (GeneratePackageOnBuild). -->
+  <Target Name="PackTheReferencedPackages" BeforeTargets="Build">
+    <MSBuild Projects="@(ProjectReference)" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained" />
+  </Target>
 
   <ItemGroup>
     <!-- The one place that finds the repository's root: every suite reads the folder from this file. -->

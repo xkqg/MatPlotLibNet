@@ -102,18 +102,41 @@ if (-not $SkipCoverage) {
     Write-Host "==> Tests + coverage gate SKIPPED (-SkipCoverage)" -ForegroundColor Yellow
 }
 
-# --- 2b. The Windows-only suite the Linux runners cannot reach -----------------------------------------------
-# MatPlotLibNet.Wpf is not in the CI filter and not in the coverage runsettings, because the Linux runners cannot
-# build it; the windows-heads job of ci.yml runs its suite after the push, and this step runs it before. Building
-# it is not the same as running it, and a test nothing runs is a comment.
-Step "WPF suite (Windows only)" {
-    $exe = Get-ChildItem "Tst/MatPlotLibNet.Wpf/bin/$Configuration" -Recurse -Filter "MatPlotLibNet.Wpf.Tests.exe" -ErrorAction SilentlyContinue |
-           Select-Object -First 1
-    if (-not $exe) { throw "the WPF suite was not built; nothing to run" }
-    & $exe.FullName | Tee-Object -Variable wpf | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw "the WPF suite failed" }
-    $summary = ($wpf -join "`n")
-    if ($summary -notmatch "Failed:\s*0") { throw "no clean summary line from the WPF suite" }
+# --- 2b. The Windows-only suites the Linux runners cannot reach ----------------------------------------------
+# MatPlotLibNet.Wpf and MatPlotLibNet.Uno are not in the CI filter and not in the coverage runsettings, because the Linux
+# runners cannot build them; the windows-heads job of ci.yml runs their suites after the push ("Test WPF", "Test Uno"),
+# and this step runs them before. Building a suite is not the same as running it, and a test nothing runs is a comment.
+foreach ($head in "Wpf", "Uno") {
+    Step "$head suite (Windows only)" {
+        $exe = Get-ChildItem "Tst/MatPlotLibNet.$head/bin/$Configuration" -Recurse -Filter "MatPlotLibNet.$head.Tests.exe" -ErrorAction SilentlyContinue |
+               Select-Object -First 1
+        if (-not $exe) { throw "the $head suite was not built; nothing to run" }
+        & $exe.FullName | Tee-Object -Variable headRun | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "the $head suite failed" }
+        if (($headRun -join "`n") -notmatch "Total:\s*[1-9]\d*, Errors:\s*0, Failed:\s*0") { throw "no clean summary line from the $head suite" }
+    }
+}
+
+# --- 2b'. The templates suite, the way the windows-heads job runs it -----------------------------------------
+# The windows-heads job builds this suite on a fresh checkout with nothing built before it, so the suite has to pack every
+# package its templates use by itself. Run here over the warm tree, after the solution build packed them all, it is green
+# whether it can or not: it went red on the runner while every local run was green (a reference packs only one target
+# framework of a core package, NU1101 for 4 of 9 rows). So it runs on a clone of the committed state, built alone.
+Step "Templates suite (a clean clone, the suite built alone, as windows-heads runs it)" {
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw "git is not on PATH; the clean clone needs it" }
+    $dirty = @(git -C $repoRoot status --porcelain --untracked-files=no)
+    if ($dirty.Count -gt 0) { Write-Host "    $($dirty.Count) uncommitted change(s) are not in the clone: CI sees the committed state only" -ForegroundColor Yellow }
+    $clone = Join-Path ([System.IO.Path]::GetTempPath()) ("mpl-prepush-" + [guid]::NewGuid().ToString("N").Substring(0, 12))
+    try {
+        git clone -q $repoRoot $clone
+        if ($LASTEXITCODE -ne 0) { throw "git clone of the repository failed" }
+        & dotnet @CiSdkHost run --project (Join-Path $clone "Tst/MatPlotLibNet.Templates/MatPlotLibNet.Templates.Tests.csproj") -c $Configuration 2>&1 |
+            Tee-Object -Variable templatesRun | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "the templates suite failed on a clean clone" }
+        if (($templatesRun -join "`n") -notmatch "Total:\s*[1-9]\d*, Errors:\s*0, Failed:\s*0") { throw "no clean summary line from the templates suite" }
+    } finally {
+        Remove-Item -Recurse -Force $clone -ErrorAction SilentlyContinue
+    }
 }
 
 # --- 2c. The wiki, compiled ----------------------------------------------------------------------------------

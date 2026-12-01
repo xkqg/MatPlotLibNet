@@ -7,6 +7,8 @@ Scripts and procedures that sit beside the build. The rules a contributor keeps 
 `tools/prepush.ps1` runs everything CI judges, including the docfx site (`-SkipCoverage` for a documentation-only change). It calls
 `git`, so the PowerShell that runs it needs `git` on its PATH. Its builds run through the newest installed 10.0 SDK, the one the
 workflows install, because a newer SDK beside it compiles nullability differently and answers 0 warnings where the runner finds some.
+It runs the templates suite on a clone of the committed state with nothing built before it, as the `windows-heads` job does: over the
+warm tree, where the solution build has packed every package already, that suite is green whether it can pack what it needs or not.
 
 `tools/coverage/run.ps1 -Check -Strict` runs every suite and the per-class gate (at least 90 % of lines and of branches in every class,
 and no class that fell). Run it from PowerShell, never as `bash tools/coverage/run.sh` on Windows: under Git Bash the profiler of
