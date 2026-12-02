@@ -3,7 +3,8 @@
 The live dashboard section below and the headline figures of the wiki were measured for 1.30.0 on one box: an AMD Ryzen 9 9950X3D
 (16C/32T), Windows 11, .NET 10.0.15, X64 RyuJIT, BenchmarkDotNet 0.15.8, Release, at below-normal priority. The sections after it are
 named for the release they were measured on (v1.13.0 and older) and keep the figures of that release, taken on an AMD Ryzen 9 3950X
-(16C/32T, 3.49 GHz) with .NET 10.0.6 and BenchmarkDotNet 0.14 / 0.15. Raw reports live under [`Benchmarks/MatPlotLibNet.Benchmarks/BenchmarkDotNet.Artifacts/results/`](Benchmarks/MatPlotLibNet.Benchmarks/BenchmarkDotNet.Artifacts/results/) (`*-report.csv`, `*-report-github.md`, `*-report.html`).
+(16C/32T, 3.49 GHz) with .NET 10.0.6 and BenchmarkDotNet 0.14 / 0.15. The raw reports (`*-report.csv`, `*-report-github.md`, `*-report.html`) are not kept in the repository: a run of the
+[benchmark program](Benchmarks/MatPlotLibNet.Benchmarks) writes them to `BenchmarkDotNet.Artifacts/results/` beside it.
 
 ## A live dashboard, drawn again and again
 
