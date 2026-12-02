@@ -9,7 +9,7 @@ description: "MatPlotLibNet is a charting library for C# and .NET, inspired by m
 
 # MatPlotLibNet — matplotlib for .NET
 
-**A charting library for C# and .NET 10.** It draws 91 chart types and saves them as SVG, PNG, PDF or an animated GIF, straight from your server code. It comes with 148 colormaps, 13 map projections, 30 themes, streaming, an MCP server for AI agents, and native controls for Blazor, WPF, MAUI, Avalonia and Uno. It comes as 16 NuGet packages, and it needs no JavaScript framework, no WebView and no hosted service.
+**A charting library for C# and .NET 10.** It draws 91 chart types and saves them as SVG, PNG, PDF or an animated GIF, straight from your server code. It comes with 148 colormaps, 13 map projections, 30 themes, streaming, an MCP server for AI agents, and native controls for Blazor, WPF, MAUI, Avalonia and Uno. It comes as 17 NuGet packages, and it needs no JavaScript framework, no WebView and no hosted service.
 
 Beyond the 91 chart types, 38 chart verbs draw whole charts from your data in one call, such as a Pareto chart, a ridgeline, a calendar heatmap, a control chart, a Kaplan-Meier curve, a staircase or the power spectrum of a signal. A verb adds no chart type of its own: it is built from series the library already has, so the figure still goes through JSON, the MCP server and the native controls. Shapes go onto an axes in data coordinates as matplotlib's patches do ([a rectangle, a circle, an arrow and four more](https://xkqg.github.io/MatPlotLibNet/cookbook/patches.html)), and a top, bottom or side axis can show the primary's values in another unit, as `secondary_xaxis` and `secondary_yaxis` do ([linked axes](https://xkqg.github.io/MatPlotLibNet/cookbook/linked-axes.html)).
 
@@ -58,6 +58,7 @@ Plt.Create()
 | [`MatPlotLibNet.Uno`](https://www.nuget.org/packages/MatPlotLibNet.Uno) | Native Uno Platform control |
 | [`MatPlotLibNet.DataFrame`](https://www.nuget.org/packages/MatPlotLibNet.DataFrame) | DataFrame indicators and regression |
 | [`MatPlotLibNet.Wpf`](https://www.nuget.org/packages/MatPlotLibNet.Wpf) | Native WPF chart control via SkiaSharp |
+| [`MatPlotLibNet.WinForms`](https://www.nuget.org/packages/MatPlotLibNet.WinForms) | Native Windows Forms chart control via SkiaSharp |
 | [`MatPlotLibNet.Geo`](https://www.nuget.org/packages/MatPlotLibNet.Geo) | 13 map projections, GeoJSON, Natural Earth 110m data |
 | [`MatPlotLibNet.Mcp`](https://www.nuget.org/packages/MatPlotLibNet.Mcp) | MCP server that provides charts for an AI agent |
 | [`MatPlotLibNet.Verso`](https://www.nuget.org/packages/MatPlotLibNet.Verso) | Charts inside a Verso notebook cell, drawn as SVG |

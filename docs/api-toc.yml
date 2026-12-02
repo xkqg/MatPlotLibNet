@@ -54,5 +54,7 @@ items:
     name: Uno
   - uid: MatPlotLibNet.Wpf
     name: Wpf
+  - uid: MatPlotLibNet.WinForms
+    name: WinForms
   - uid: MatPlotLibNet.Maui
     name: Maui

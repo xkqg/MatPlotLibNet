@@ -24,6 +24,7 @@ public class NumberTextContractTests
         "Src/MatPlotLibNet.Notebooks/",
         "Src/MatPlotLibNet/Rendering/Svg/SvgRenderContext.cs",
         "Src/MatPlotLibNet.Wpf/",
+        "Src/MatPlotLibNet.WinForms/",
         "Src/MatPlotLibNet.Avalonia/",
         "Src/MatPlotLibNet.Uno/",
         "Src/MatPlotLibNet.Maui/",

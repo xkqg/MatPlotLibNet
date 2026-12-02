@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Windows Forms, so Windows only — like the WPF, MAUI and Uno suites this one is in the solution and in nothing else the Linux
+         runners build: the windows-heads job of ci.yml builds and runs it. The TFM matches the SkiaSharp.Views.WindowsForms floor the
+         package itself sets. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Src\MatPlotLibNet.WinForms\MatPlotLibNet.WinForms.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="MatPlotLibNet.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The doubles and the waits the core suite writes once: an animation source that counts its listeners and raises a frame on
+         request, a handler that records, a wait that fails when the condition never holds, the probe of the server route and the
+         single-threaded apartment a desktop control is made on. -->
+    <Compile Include="..\MatPlotLibNet\TestFixtures\AnimationSourceReadback.cs" LinkBase="Shared" />
+    <Compile Include="..\MatPlotLibNet\TestFixtures\FakeAnimationSource.cs" LinkBase="Shared" />
+    <Compile Include="..\MatPlotLibNet\TestFixtures\RecordingChartEventHandler.cs" LinkBase="Shared" />
+    <Compile Include="..\MatPlotLibNet\TestFixtures\Eventually.cs" LinkBase="Shared" />
+    <Compile Include="..\MatPlotLibNet\TestFixtures\ServerInteractionProbe.cs" LinkBase="Shared" />
+    <Compile Include="..\MatPlotLibNet\TestFixtures\StaThreadExtensions.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\SurfacePainter.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+</Project>

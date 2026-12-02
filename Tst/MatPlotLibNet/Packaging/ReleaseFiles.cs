@@ -57,6 +57,8 @@ internal static class ReleaseFiles
     {
         ["Src/MatPlotLibNet.Templates/MatPlotLibNet.Templates.csproj"] =
             new("1.32.0", "the project templates are a package of their own for the first time; nuget.org holds no earlier release of the id"),
+        ["Src/MatPlotLibNet.WinForms/MatPlotLibNet.WinForms.csproj"] =
+            new("1.32.0", "the Windows Forms control is a package of its own for the first time; nuget.org holds no earlier release of the id"),
         ["Src/MatPlotLibNet.Web/MatPlotLibNet.Web.csproj"] =
             new("1.32.0", "the web package is one id for the core, the ASP.NET Core services and the Blazor components for the first time; nuget.org holds no earlier release of the id"),
     };

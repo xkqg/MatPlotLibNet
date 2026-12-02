@@ -50,11 +50,11 @@ public class CodeCloneContractTests
     internal static readonly DeclaredFamily[] Declared =
     [
         new("Each toolkit's chart and streaming control derives from its own framework control and forwards its input to the one InteractionHost: "
-            + "WPF, Avalonia, Uno and MAUI share no base type, so the forwarding members (the handler, the controller factory) stand once per "
+            + "WPF, Windows Forms, Avalonia, Uno and MAUI share no base type, so the forwarding members (the handler, the controller factory) stand once per "
             + "toolkit (the surface is the owner inside each; on MAUI the chart view the streaming view derives from).",
             [
                 "Src/MatPlotLibNet.Wpf/MplChartSurface.cs", "Src/MatPlotLibNet.Uno/MplChartSurface.cs", "Src/MatPlotLibNet.Avalonia/MplChartSurface.cs",
-                "Src/MatPlotLibNet.Maui/MplChartView.cs",
+                "Src/MatPlotLibNet.Maui/MplChartView.cs", "Src/MatPlotLibNet.WinForms/MplChartSurface.cs",
                 "Src/MatPlotLibNet.Wpf/MplChartControl.cs", "Src/MatPlotLibNet.Uno/MplChartElement.cs",
                 "Src/MatPlotLibNet.Wpf/MplStreamingChartControl.cs", "Src/MatPlotLibNet.Uno/MplStreamingChartElement.cs",
             ]),

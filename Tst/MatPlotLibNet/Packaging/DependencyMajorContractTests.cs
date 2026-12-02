@@ -141,6 +141,7 @@ public class DependencyMajorContractTests
         new("Src/MatPlotLibNet.Skia/MatPlotLibNet.Skia.csproj", "SkiaSharp.HarfBuzz", 3),
         new("Src/MatPlotLibNet.Avalonia/MatPlotLibNet.Avalonia.csproj", "SkiaSharp", 3),
         new("Src/MatPlotLibNet.Wpf/MatPlotLibNet.Wpf.csproj", "SkiaSharp.Views.WPF", 3),
+        new("Src/MatPlotLibNet.WinForms/MatPlotLibNet.WinForms.csproj", "SkiaSharp.Views.WindowsForms", 3),
         new("Src/MatPlotLibNet.Uno/MatPlotLibNet.Uno.csproj", "SkiaSharp.Views.Uno.WinUI", 3),
         new("Src/MatPlotLibNet.Uno/MatPlotLibNet.Uno.csproj", "Uno.WinUI", 5),
         new("Src/MatPlotLibNet.Uno/MatPlotLibNet.Uno.csproj", "Uno.WinUI.Graphics2DSK", 5),

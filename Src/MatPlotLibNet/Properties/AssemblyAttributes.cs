@@ -40,6 +40,7 @@ using System.Runtime.CompilerServices;
 // its platform's input into the neutral records by the one set of rules (Interaction/InputArgs/NativeInputExtensions); how a
 // control is wired is not a public API. MAUI is named above.
 [assembly: InternalsVisibleTo("MatPlotLibNet.Wpf")]
+[assembly: InternalsVisibleTo("MatPlotLibNet.WinForms")]
 [assembly: InternalsVisibleTo("MatPlotLibNet.Avalonia")]
 [assembly: InternalsVisibleTo("MatPlotLibNet.Uno")]
 // The Uno suite compiles the package's input adapter into its own assembly (the elements need Uno's build pipeline).

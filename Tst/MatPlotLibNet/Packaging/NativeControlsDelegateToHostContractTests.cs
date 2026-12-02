@@ -26,7 +26,7 @@ public class NativeControlsDelegateToHostContractTests
     /// <summary>The surface of each package whose input events arrive one by one (WPF, Avalonia, Uno).</summary>
     public static TheoryData<string> Surfaces { get; } =
     [
-        "Src/MatPlotLibNet.Wpf/MplChartSurface.cs", "Src/MatPlotLibNet.Avalonia/MplChartSurface.cs", "Src/MatPlotLibNet.Uno/MplChartSurface.cs",
+        "Src/MatPlotLibNet.Wpf/MplChartSurface.cs", "Src/MatPlotLibNet.WinForms/MplChartSurface.cs", "Src/MatPlotLibNet.Avalonia/MplChartSurface.cs", "Src/MatPlotLibNet.Uno/MplChartSurface.cs",
     ];
 
     private static readonly Regex HandlerSignature = new(@"^\s*(?:private|protected|public|internal)\b", RegexOptions.CultureInvariant);
@@ -60,7 +60,7 @@ public class NativeControlsDelegateToHostContractTests
 
     public static TheoryData<string> HostMakers { get; } =
     [
-        "Src/MatPlotLibNet.Wpf/MplChartSurface.cs", "Src/MatPlotLibNet.Avalonia/MplChartSurface.cs", "Src/MatPlotLibNet.Uno/MplChartSurface.cs",
+        "Src/MatPlotLibNet.Wpf/MplChartSurface.cs", "Src/MatPlotLibNet.WinForms/MplChartSurface.cs", "Src/MatPlotLibNet.Avalonia/MplChartSurface.cs", "Src/MatPlotLibNet.Uno/MplChartSurface.cs",
         "Src/MatPlotLibNet.Maui/MplChartView.cs",
     ];
 
@@ -80,7 +80,7 @@ public class NativeControlsDelegateToHostContractTests
 
     public static TheoryData<string> PaintingFiles { get; } =
     [
-        "Src/MatPlotLibNet.Wpf/MplChartSurface.cs", "Src/MatPlotLibNet.Avalonia/MplChartSurface.cs",
+        "Src/MatPlotLibNet.Wpf/MplChartSurface.cs", "Src/MatPlotLibNet.WinForms/MplChartSurface.cs", "Src/MatPlotLibNet.Avalonia/MplChartSurface.cs",
         "Src/MatPlotLibNet.Uno/MplChartSurface.cs", "Src/MatPlotLibNet.Maui/MplChartView.cs",
     ];
 
@@ -91,7 +91,7 @@ public class NativeControlsDelegateToHostContractTests
 
     public static TheoryData<string> AnimatedControls { get; } =
     [
-        "Src/MatPlotLibNet.Wpf/MplChartControl.cs", "Src/MatPlotLibNet.Avalonia/MplChartControl.cs",
+        "Src/MatPlotLibNet.Wpf/MplChartControl.cs", "Src/MatPlotLibNet.WinForms/MplChartControl.cs", "Src/MatPlotLibNet.Avalonia/MplChartControl.cs",
         "Src/MatPlotLibNet.Uno/MplChartElement.cs", "Src/MatPlotLibNet.Maui/MplChartView.cs",
     ];
 
@@ -123,7 +123,7 @@ public class NativeControlsDelegateToHostContractTests
     /// pipeline), so what each one writes is read here, for all four alike.</summary>
     public static TheoryData<string> StreamingLeaves { get; } =
     [
-        "Src/MatPlotLibNet.Wpf/MplStreamingChartControl.cs", "Src/MatPlotLibNet.Avalonia/MplStreamingChartControl.cs",
+        "Src/MatPlotLibNet.Wpf/MplStreamingChartControl.cs", "Src/MatPlotLibNet.WinForms/MplStreamingChartControl.cs", "Src/MatPlotLibNet.Avalonia/MplStreamingChartControl.cs",
         "Src/MatPlotLibNet.Uno/MplStreamingChartElement.cs", "Src/MatPlotLibNet.Maui/MplStreamingChartView.cs",
     ];
 
@@ -147,7 +147,7 @@ public class NativeControlsDelegateToHostContractTests
     /// <summary>Every surface of the four packages, the MAUI view (which is its own surface) included.</summary>
     public static TheoryData<string> SurfacesOfTheFourPackages { get; } =
     [
-        "Src/MatPlotLibNet.Wpf/MplChartSurface.cs", "Src/MatPlotLibNet.Avalonia/MplChartSurface.cs",
+        "Src/MatPlotLibNet.Wpf/MplChartSurface.cs", "Src/MatPlotLibNet.WinForms/MplChartSurface.cs", "Src/MatPlotLibNet.Avalonia/MplChartSurface.cs",
         "Src/MatPlotLibNet.Uno/MplChartSurface.cs", "Src/MatPlotLibNet.Maui/MplChartView.cs",
     ];
 
@@ -164,7 +164,7 @@ public class NativeControlsDelegateToHostContractTests
 
     public static TheoryData<string> ServerRouteFiles { get; } =
     [
-        "Src/MatPlotLibNet.Wpf/ServerInteractionExtensions.cs", "Src/MatPlotLibNet.Avalonia/ServerInteractionExtensions.cs",
+        "Src/MatPlotLibNet.Wpf/ServerInteractionExtensions.cs", "Src/MatPlotLibNet.WinForms/ServerInteractionExtensions.cs", "Src/MatPlotLibNet.Avalonia/ServerInteractionExtensions.cs",
         "Src/MatPlotLibNet.Uno/ServerInteractionExtensions.cs", "Src/MatPlotLibNet.Maui/ServerInteractionExtensions.cs",
     ];
 

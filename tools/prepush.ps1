@@ -103,10 +103,11 @@ if (-not $SkipCoverage) {
 }
 
 # --- 2b. The Windows-only suites the Linux runners cannot reach ----------------------------------------------
-# MatPlotLibNet.Wpf and MatPlotLibNet.Uno are not in the CI filter and not in the coverage runsettings, because the Linux
-# runners cannot build them; the windows-heads job of ci.yml runs their suites after the push ("Test WPF", "Test Uno"),
-# and this step runs them before. Building a suite is not the same as running it, and a test nothing runs is a comment.
-foreach ($head in "Wpf", "Uno") {
+# MatPlotLibNet.Wpf, MatPlotLibNet.WinForms and MatPlotLibNet.Uno are not in the CI filter and not in the coverage runsettings,
+# because the Linux runners cannot build them; the windows-heads job of ci.yml runs their suites after the push ("Test WPF",
+# "Test WinForms", "Test Uno"), and this step runs them before. Building a suite is not the same as running it, and a test
+# nothing runs is a comment.
+foreach ($head in "Wpf", "WinForms", "Uno") {
     Step "$head suite (Windows only)" {
         $exe = Get-ChildItem "Tst/MatPlotLibNet.$head/bin/$Configuration" -Recurse -Filter "MatPlotLibNet.$head.Tests.exe" -ErrorAction SilentlyContinue |
                Select-Object -First 1

@@ -49,7 +49,7 @@ on its own; only a tag pushed alone from the command line needs `publish.yml` di
 
 ## The solution views, and why a green build can still be red
 
-- `MatPlotLibNet.slnx` — the working set: the 16 packages and the frozen Notebooks, the analyzer the core package carries (`Src/MatPlotLibNet.Analyzers`,
+- `MatPlotLibNet.slnx` — the working set: the 17 packages and the frozen Notebooks, the analyzer the core package carries (`Src/MatPlotLibNet.Analyzers`,
   netstandard2.0, no package of its own), 19 test projects (incl. `Wpf`, `Uno`, `Maui`, `Fidelity` and `Templates`), 7 samples, the benchmarks. It does **not** hold the four npm binding folders in `Src/`, nor `Samples/MatPlotLibNet.Playground`, `.Samples.AspNetCore`
   or `.Samples.Wpf` (no build verdict from slnx or CI.slnf; Playground still gets one, because `MatPlotLibNet.Tests.csproj` references it
   and Pages publishes it).

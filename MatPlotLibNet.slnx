@@ -11,6 +11,7 @@
     <Project Path="Src/MatPlotLibNet.Interactive/MatPlotLibNet.Interactive.csproj" />
     <Project Path="Src/MatPlotLibNet.Geo/MatPlotLibNet.Geo.csproj" />
     <Project Path="Src/MatPlotLibNet.Wpf/MatPlotLibNet.Wpf.csproj" />
+    <Project Path="Src/MatPlotLibNet.WinForms/MatPlotLibNet.WinForms.csproj" />
     <Project Path="Src/MatPlotLibNet.GraphQL/MatPlotLibNet.GraphQL.csproj" />
     <Project Path="Src/MatPlotLibNet.Notebooks/MatPlotLibNet.Notebooks.csproj" />
     <Project Path="Src/MatPlotLibNet.DataFrame/MatPlotLibNet.DataFrame.csproj" />
@@ -30,6 +31,7 @@
     <Project Path="Tst/MatPlotLibNet.Avalonia/MatPlotLibNet.Avalonia.Tests.csproj" />
     <Project Path="Tst/MatPlotLibNet.Uno/MatPlotLibNet.Uno.Tests.csproj" />
     <Project Path="Tst/MatPlotLibNet.Wpf/MatPlotLibNet.Wpf.Tests.csproj" />
+    <Project Path="Tst/MatPlotLibNet.WinForms/MatPlotLibNet.WinForms.Tests.csproj" />
     <Project Path="Tst/MatPlotLibNet.AspNetCore/MatPlotLibNet.AspNetCore.Tests.csproj" />
     <Project Path="Tst/MatPlotLibNet.Interactive/MatPlotLibNet.Interactive.Tests.csproj" />
     <Project Path="Tst/MatPlotLibNet.Browser/MatPlotLibNet.Browser.Tests.csproj" />

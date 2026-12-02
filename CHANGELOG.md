@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.32.0]
 
-**1.32.0 makes the library easier to start with.** No public type or member is removed or renamed; one field becomes a read-only property (below). The packages target `net10.0` and no longer `net8.0` (below), so they run in a .NET 10 or a .NET 11 project, and a project on .NET 8 moves to .NET 10 to take this release or stays on 1.31.1, the last release that builds for .NET 8.
+**1.32.0 makes the library easier to start with.** Two packages are new: `MatPlotLibNet.Web`, one package for a web app, and `MatPlotLibNet.WinForms`, a Windows Forms chart control (both below). No public type or member is removed or renamed; one field becomes a read-only property (below). The packages target `net10.0` and no longer `net8.0` (below), so they run in a .NET 10 or a .NET 11 project, and a project on .NET 8 moves to .NET 10 to take this release or stays on 1.31.1, the last release that builds for .NET 8.
 
 ### Added
 
@@ -73,7 +73,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **One package for a web app.** `dotnet add package MatPlotLibNet.Web` brings `MatPlotLibNet`, `MatPlotLibNet.AspNetCore` and
   `MatPlotLibNet.Blazor` at one version, so a Blazor or ASP.NET Core project names one package instead of three. It holds no code of
   its own. The exporter `MatPlotLibNet.Skia` is not in it, because once loaded it draws the library's text as outlines; a project that
-  wants a PNG or a PDF adds it itself. A release now publishes 16 packages.
+  wants a PNG or a PDF adds it itself.
+- **A Windows Forms control.** `dotnet add package MatPlotLibNet.WinForms` brings `MplChartControl` and `MplStreamingChartControl`
+  for a Windows Forms form: they draw natively through SkiaSharp, with no WebView, and with `IsInteractive` set the reader pans,
+  zooms, turns a 3-D chart and brush-selects in the units of the data, through the same `InteractionHost` as the WPF, Avalonia, Uno and
+  MAUI controls. `WithServerInteraction` sends the gestures to a server, and `WinFormsAnimationTimer` ticks on the UI thread. It
+  targets `net10.0-windows10.0.19041.0`, like the WPF package. A release now publishes 17 packages.
 
 ### Changed
 

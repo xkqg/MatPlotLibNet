@@ -8,10 +8,11 @@ dotnet add package MatPlotLibNet.WinForms
 ```
 
 ```csharp
-var chart = new MplChartControl { Dock = DockStyle.Fill, IsInteractive = true };
+var chart = new MplChartControl { IsInteractive = true };
 chart.Figure = Plt.Create().Plot([1.0, 2, 3], [1.0, 4, 9]).Build();
-Controls.Add(chart);
 ```
+
+Add the control to a form's `Controls` like any other control, and set its `Dock` to fill the form.
 
 `MplStreamingChartControl` follows a `StreamingFigure` and draws it again as data arrives. `WithServerInteraction(send)` sends the
 gestures to a server instead of applying them here. `WinFormsAnimationTimer` ticks on the UI thread.

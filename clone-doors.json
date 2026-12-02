@@ -1,0 +1,10 @@
+{
+  "doors": [
+    {
+      "path": "Src/MatPlotLibNet.WinForms/MplChartSurface.cs",
+      "kind": "contract-oracle",
+      "reason": "A toolkit surface forwards the handler, the controller factory and its followers to the one InteractionHost, and the toolkits share no base type; the repository's own contract declares that family (WPF, Windows Forms, Avalonia, Uno, MAUI).",
+      "pin": "Tst/MatPlotLibNet/Packaging/CodeCloneContractTests.cs"
+    }
+  ]
+}

@@ -44,7 +44,10 @@ A new project starts from a template: `dotnet new install MatPlotLibNet.Template
 
 **1.32.0** makes the library easier to start with. The top of this page is a table of 17 things you may want to make, each with the
 package to install, the first line to write and a link to the page that explains it, and `dotnet new install MatPlotLibNet.Templates` gives four projects that draw a chart as
-they are: a console picture, a WPF window, a Blazor page and a live Blazor page. A chart that draws nothing, or is not wired, says why: every
+they are: a console picture, a WPF window, a Blazor page and a live Blazor page. Two packages are new: `MatPlotLibNet.Web`, one
+package for a web app that brings the core, `MatPlotLibNet.AspNetCore` and `MatPlotLibNet.Blazor` at one version, and
+`MatPlotLibNet.WinForms`, a Windows Forms chart control that is worked through the same host as the WPF, Avalonia, Uno and MAUI
+controls. A chart that draws nothing, or is not wired, says why: every
 reason the library speaks has an id from `MPL0001` to `MPL0028` (listed in the cookbook's Diagnostics page), an indicator short of bars, a
 verb that changes the last series when there is none and a series of nothing but NaN are named, and an unmapped hub says
 `app.MapChartHub()`. `Save` loads `MatPlotLibNet.Skia` by itself when the program references it, and refuses `.jpg` and every other
@@ -131,6 +134,7 @@ a project on .NET 8 stays on 1.31.1, the last release that builds for .NET 8.
 | **MatPlotLibNet.Avalonia** | `dotnet add package MatPlotLibNet.Avalonia` | Native `MplChartControl` for Avalonia 12 — Skia backend, optional local interaction |
 | **MatPlotLibNet.Uno** | `dotnet add package MatPlotLibNet.Uno` | Native `MplChartElement` for Uno Platform (WinUI 3 / Android / iOS / macCatalyst) |
 | **MatPlotLibNet.Wpf** | `dotnet add package MatPlotLibNet.Wpf` | Native WPF `MplChartControl` via SkiaSharp — all 15 interaction modifiers — and `MplStreamingChartControl` for live data; your project targets `net10.0-windows10.0.19041.0` |
+| **MatPlotLibNet.WinForms** | `dotnet add package MatPlotLibNet.WinForms` | Native Windows Forms `MplChartControl` via SkiaSharp, and `MplStreamingChartControl` — pan, zoom and select in the units of the data (Windows only) |
 | **MatPlotLibNet.Geo** | `dotnet add package MatPlotLibNet.Geo` | 13 map projections, GeoJSON parser, Natural Earth 110m data, geographic polygons |
 | **[MatPlotLibNet.Verso](https://www.nuget.org/packages/MatPlotLibNet.Verso)** | Verso → Extensions panel | A chart inside a Verso notebook cell, drawn as SVG ([cookbook](docs/cookbook/verso.md)) |
 | **MatPlotLibNet.Notebooks** | `#r "nuget: MatPlotLibNet.Notebooks"` | Inline SVG in Polyglot / Jupyter notebooks. Microsoft has ended Polyglot Notebooks and .NET Interactive, which this package builds on, so existing notebooks keep working but nothing new is coming — for new work use **MatPlotLibNet.Verso** |

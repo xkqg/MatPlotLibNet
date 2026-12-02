@@ -11,10 +11,12 @@ using System.Runtime.CompilerServices;
 // The native controls that draw with Skia paint through the one painter of this package (SkiaChartPainter), which keeps a
 // recording of every subplot that did not change between paints; how a control paints is not a public API.
 [assembly: InternalsVisibleTo("MatPlotLibNet.Wpf")]
+[assembly: InternalsVisibleTo("MatPlotLibNet.WinForms")]
 [assembly: InternalsVisibleTo("MatPlotLibNet.Uno")]
 [assembly: InternalsVisibleTo("MatPlotLibNet.Avalonia")]
 // Their test suites paint a figure the way the control does, through the same painter.
 [assembly: InternalsVisibleTo("MatPlotLibNet.Wpf.Tests")]
+[assembly: InternalsVisibleTo("MatPlotLibNet.WinForms.Tests")]
 [assembly: InternalsVisibleTo("MatPlotLibNet.Uno.Tests")]
 [assembly: InternalsVisibleTo("MatPlotLibNet.Avalonia.Tests")]
 // The benchmark harness drives the same painter a native control does (the drag run), so it can show what a paint costs.

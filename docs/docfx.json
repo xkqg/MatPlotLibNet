@@ -32,7 +32,8 @@
       "src": [
         {
           "files": [
-            "Src/MatPlotLibNet.Wpf/MatPlotLibNet.Wpf.csproj"
+            "Src/MatPlotLibNet.Wpf/MatPlotLibNet.Wpf.csproj",
+            "Src/MatPlotLibNet.WinForms/MatPlotLibNet.WinForms.csproj"
           ],
           "src": ".."
         }

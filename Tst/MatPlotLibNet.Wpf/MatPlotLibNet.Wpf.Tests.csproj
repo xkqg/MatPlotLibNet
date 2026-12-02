@@ -32,6 +32,8 @@
     <Compile Include="..\MatPlotLibNet\TestFixtures\FakeAnimationSource.cs" LinkBase="Shared" />
     <Compile Include="..\MatPlotLibNet\TestFixtures\RecordingChartEventHandler.cs" LinkBase="Shared" />
     <Compile Include="..\MatPlotLibNet\TestFixtures\Eventually.cs" LinkBase="Shared" />
+    <Compile Include="..\MatPlotLibNet\TestFixtures\StaThreadExtensions.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\SurfacePainter.cs" LinkBase="Shared" />
     <Compile Include="..\MatPlotLibNet\TestFixtures\ServerInteractionProbe.cs" LinkBase="Shared" />
   </ItemGroup>
 
