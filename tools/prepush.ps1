@@ -240,8 +240,8 @@ Step "docfx metadata + site" {
     # A referenced project that fails to load is reported as a WARNING here and as an ERROR on the Linux
     # runner: docfx falls back to the raw ref assemblies, and then the same assembly is imported twice.
     $spill = ([regex]::Matches($meta, "Found project reference without a matching metadata reference")).Count
-    Write-Host "    project references without metadata: $spill (3 is the known baseline -- MORE means a project stopped loading)"
-    if ($spill -gt 3) { throw "docfx lost a project reference that used to load ($spill > 3)" }
+    Write-Host "    project references without metadata: $spill (5 is the known baseline: the 3 of before, plus the 2 that the Windows Forms project adds as the WPF one does, its references to the core and Skia that stand in blocks of their own -- MORE means a project stopped loading)"
+    if ($spill -gt 5) { throw "docfx lost a project reference that used to load ($spill > 5)" }
 }
 
 # --- verdict --------------------------------------------------------------------------------------------------
