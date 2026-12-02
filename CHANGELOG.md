@@ -66,6 +66,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the last text of an interpolation (`$"{dir}/chart.png"`), the right side of a `+` or the last argument of `Path.Combine`; an
   extension no format claims (`.jpg`) is left to the save, which refuses it with `MPL0026` unless a transform registered while the
   program runs writes it. The analyzer carries the version of the package.
+- **A chart watched by many viewers, measured.** `--viewers [viewers] [frames] [points]` of the benchmark program serves one chart on
+  Kestrel to that many viewers that all read, a frame every 20 ms. With a 2,000-point line, 10, 100, 500 and 1,000 viewers each
+  received every frame, the server drew once for each publish at every size, and half of the frames arrived within 1.3, 2.7, 8.6 and
+  17.4 ms. The figures and what they leave out are in [BENCHMARKS.md](BENCHMARKS.md); the library does not change.
 
 ### Changed
 

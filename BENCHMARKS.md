@@ -139,6 +139,23 @@ own message: 43.27 µs and 76.39 KB per such viewer and frame for the trend (`Tr
 group wrote one for all of them. On a real server (`--slow-viewer 200 2000`), with one of two viewers' network stopped, the other
 receives 200 of 200 frames, half of them within 0.5 ms, nothing waits, and the server still draws once per frame.
 
+Many viewers that all read cost bytes, not drawing. `--viewers 1000 100 2000` serves one chart of a 2,000-point line (26,004 characters a
+frame) to 1,000 patching viewers over WebSockets, in the same process as the server, and publishes a frame every 20 ms: every viewer
+received all 100 frames and the server drew 100 times for 100 publishes, as it does for 10 viewers.
+
+| Viewers | 10 | 100 | 500 | 1,000 |
+|---|---:|---:|---:|---:|
+| frames received | 1,000 of 1,000 | 10,000 of 10,000 | 50,000 of 50,000 | 100,000 of 100,000 |
+| latency p50 / p99 | 1.3 / 5.5 ms | 2.7 / 15.3 ms | 8.6 / 19.6 ms | 17.4 / 37.3 ms |
+| publishes left pending | 0 | 0 | 0 | 0 |
+| time to publish 100 frames | 3.1 s | 3.1 s | 4.6 s | 6.2 s |
+| process time per frame, server and viewers | 13.6 ms | 121.7 ms | 206.4 ms | 385.2 ms |
+| heap held after the run | 13.4 MiB | 25.5 MiB | 28.2 MiB | 29.6 MiB |
+
+One run each, on the box of the sections above; the viewers are in the process, so the process time counts them too. A frame is
+published every 31 ms at the smaller sizes (the timer of the operating system), and every 46 and 62 ms at 500 and 1,000 viewers,
+where the sends set the pace. The run says nothing about several server machines.
+
 ### The same in a native control
 
 The WPF, Avalonia and Uno controls keep a recording of every subplot they painted and replay it when nothing it draws

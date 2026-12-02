@@ -100,4 +100,15 @@ if (args.Length > 0 && args[0] == "--slow-viewer")
     return;
 }
 
+// `--viewers [viewers] [frames] [points]` serves one chart on Kestrel to many viewers that all read, publishes a frame every
+// 20 ms, and prints what each received and how late, what the server drew per publish, and the process time and memory held.
+if (args.Length > 0 && args[0] == "--viewers")
+{
+    var viewers = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 100;
+    var scaleFrames = args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : 200;
+    var scalePoints = args.Length > 3 ? int.Parse(args[3], CultureInfo.InvariantCulture) : 2000;
+    Console.WriteLine(await new MatPlotLibNet.Benchmarks.Publishing.ViewerScaleRun(viewers, scaleFrames, scalePoints).ExecuteAsync());
+    return;
+}
+
 BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
