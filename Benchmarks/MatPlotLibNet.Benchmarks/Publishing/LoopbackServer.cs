@@ -1,45 +1,36 @@
 // Copyright (c) 2026 H.P. Gansevoort. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using MatPlotLibNet.AspNetCore;
 using MatPlotLibNet.Models;
 using MatPlotLibNet.Rendering.Svg;
 using MatPlotLibNet.Transforms;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace MatPlotLibNet.Benchmarks.Publishing;
 
 /// <summary>The server: the library's SignalR services on Kestrel at a free port of the loopback.</summary>
-internal sealed class LoopbackServer : IAsyncDisposable
+internal sealed class LoopbackServer(WebApplication app, string hubUrl) : IAsyncDisposable
 {
-    private readonly WebApplication _app;
+    public string HubUrl => hubUrl;
 
-    private LoopbackServer(WebApplication app, string hubUrl)
-    {
-        _app = app;
-        HubUrl = hubUrl;
-    }
+    public int Port => new Uri(hubUrl).Port;
 
-    public string HubUrl { get; }
+    public IChartPublisher Publisher => app.Services.GetRequiredService<IChartPublisher>();
 
-    public int Port => new Uri(HubUrl).Port;
+    public FigureRegistry Registry => app.Services.GetRequiredService<FigureRegistry>();
 
-    public IChartPublisher Publisher => _app.Services.GetRequiredService<IChartPublisher>();
+    public ChartSubscriptions Subscriptions => app.Services.GetRequiredService<ChartSubscriptions>();
 
-    public FigureRegistry Registry => _app.Services.GetRequiredService<FigureRegistry>();
+    public IHubContext<ChartHub, IChartHubClient> Hub => app.Services.GetRequiredService<IHubContext<ChartHub, IChartHubClient>>();
 
-    public ChartSubscriptions Subscriptions => _app.Services.GetRequiredService<ChartSubscriptions>();
-
-    public IHubContext<ChartHub, IChartHubClient> Hub => _app.Services.GetRequiredService<IHubContext<ChartHub, IChartHubClient>>();
-
-    public long Draws => ((CountingSvg)_app.Services.GetRequiredService<ISvgRenderer>()).Draws;
+    public long Draws => ((CountingSvg)app.Services.GetRequiredService<ISvgRenderer>()).Draws;
 
     public static async Task<LoopbackServer> StartAsync()
     {
@@ -48,17 +39,17 @@ internal sealed class LoopbackServer : IAsyncDisposable
         builder.Services.AddMatPlotLibNetSignalR();
         builder.Services.AddSingleton<ISvgRenderer>(new CountingSvg());
         builder.WebHost.UseUrls("http://127.0.0.1:0");
-        var app = builder.Build();
-        app.MapChartHub();
-        await app.StartAsync();
-        string address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
-        return new LoopbackServer(app, $"{address}/charts-hub");
+        var built = builder.Build();
+        built.MapChartHub();
+        await built.StartAsync();
+        string address = built.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
+        return new LoopbackServer(built, $"{address}/charts-hub");
     }
 
     public async ValueTask DisposeAsync()
     {
-        await _app.StopAsync();
-        await _app.DisposeAsync();
+        await app.StopAsync();
+        await app.DisposeAsync();
     }
 }
 
