@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Windows Forms is Windows only, like WPF. The floor 10.0.19041 is the one SkiaSharp sets for its Windows views: a bare
+         net10.0-windows cannot consume SkiaSharp.Views.WindowsForms' net10.0-windows10.0.19041 asset, so NuGet would fall back to its
+         .NET Framework build and warn NU1701. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>1.32.0</Version>
+    <PackageId>MatPlotLibNet.WinForms</PackageId>
+    <Description>Windows Forms chart control for MatPlotLibNet. Renders charts natively via SkiaSharp with optional pan/zoom/3D rotation interaction.</Description>
+    <PackageTags>matplotlib;charting;plotting;charts;visualization;winforms;windows-forms;skiasharp;interactive;chart-control;desktop;real-time;streaming;pan-zoom;windows</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <!-- Reads internals of the packages it references (InternalsVisibleTo), so it depends on each at exactly this version
+         (Directory.Build.targets). -->
+    <DependsOnInternals>true</DependsOnInternals>
+    <!-- The first release of this id: nuget.org holds no previous release to compare the pack with, and the baseline download fails
+         restore with NU1101. ReleaseFiles.FirstRelease names it, and goes red once the version has moved past it. -->
+    <DisablePackageBaselineValidation>true</DisablePackageBaselineValidation>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- SkiaSharp.Views.WindowsForms stays on 3.x with the other views (3.119.4 ships net9.0 and net10.0 windows assets). The controls
+         derive from its SKControl, so the SkiaSharp major is part of this package's contract and the family moves as one (see the
+         reason on the reference in MatPlotLibNet.Skia.csproj). -->
+    <PackageReference Include="SkiaSharp.Views.WindowsForms" Version="3.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MatPlotLibNet.Skia\MatPlotLibNet.Skia.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MatPlotLibNet.WinForms.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>
