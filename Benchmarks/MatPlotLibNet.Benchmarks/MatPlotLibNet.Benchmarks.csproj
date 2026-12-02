@@ -30,6 +30,8 @@
   <ItemGroup>
     <!-- The relay that stalls a viewer's network is the server suite's fixture: one copy, which the slow-viewer run uses too. -->
     <Compile Include="..\..\Tst\MatPlotLibNet.AspNetCore\TestFixtures\StalledNetwork.cs" LinkBase="Shared" />
+    <!-- The host the slow-viewer and viewer-scale servers derive from, and the browser suite's sample app too: one copy, in Tst/Shared. -->
+    <Compile Include="..\..\Tst\Shared\LoopbackHost.cs" LinkBase="Shared" />
   </ItemGroup>
 
 </Project>

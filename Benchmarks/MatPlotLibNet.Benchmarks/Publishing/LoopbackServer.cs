@@ -4,23 +4,22 @@
 using MatPlotLibNet.AspNetCore;
 using MatPlotLibNet.Models;
 using MatPlotLibNet.Rendering.Svg;
+using MatPlotLibNet.Tests;
 using MatPlotLibNet.Transforms;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace MatPlotLibNet.Benchmarks.Publishing;
 
-/// <summary>The server: the library's SignalR services on Kestrel at a free port of the loopback.</summary>
-internal sealed class LoopbackServer(WebApplication app, string hubUrl) : IAsyncDisposable
+/// <summary>The server: the library's SignalR services on Kestrel at a free port of the loopback, in this process.</summary>
+internal sealed class LoopbackServer(WebApplication app, string url) : LoopbackHost(url)
 {
-    public string HubUrl => hubUrl;
+    public string HubUrl => Url + "/charts-hub";
 
-    public int Port => new Uri(hubUrl).Port;
+    public int Port => new Uri(Url).Port;
 
     public IChartPublisher Publisher => app.Services.GetRequiredService<IChartPublisher>();
 
@@ -34,19 +33,19 @@ internal sealed class LoopbackServer(WebApplication app, string hubUrl) : IAsync
 
     public static async Task<LoopbackServer> StartAsync()
     {
+        string url = FreeUrl();
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
         builder.Services.AddMatPlotLibNetSignalR();
         builder.Services.AddSingleton<ISvgRenderer>(new CountingSvg());
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.WebHost.UseUrls(url);
         var built = builder.Build();
         built.MapChartHub();
         await built.StartAsync();
-        string address = built.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
-        return new LoopbackServer(built, $"{address}/charts-hub");
+        return new LoopbackServer(built, url);
     }
 
-    public async ValueTask DisposeAsync()
+    protected override async ValueTask StopAsync()
     {
         await app.StopAsync();
         await app.DisposeAsync();

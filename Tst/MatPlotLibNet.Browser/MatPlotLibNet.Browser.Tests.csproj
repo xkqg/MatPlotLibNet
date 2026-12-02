@@ -26,6 +26,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <Compile Include="..\MatPlotLibNet\Packaging\RepositoryRoot.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\LoopbackHost.cs" LinkBase="Shared" />
   </ItemGroup>
 
 </Project>
