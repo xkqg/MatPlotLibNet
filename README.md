@@ -124,6 +124,7 @@ a project on .NET 8 stays on 1.31.1, the last release that builds for .NET 8.
 | **MatPlotLibNet.Skia** | `dotnet add package MatPlotLibNet.Skia` | PNG, PDF, and animated GIF export via SkiaSharp |
 | **MatPlotLibNet.Blazor** | `dotnet add package MatPlotLibNet.Blazor` | `MplChart` + `MplLiveChart` Razor components with SignalR |
 | **MatPlotLibNet.AspNetCore** | `dotnet add package MatPlotLibNet.AspNetCore` | REST endpoints, SignalR hub, `IChartPublisher` |
+| **MatPlotLibNet.Web** | `dotnet add package MatPlotLibNet.Web` | A web app in one package: the core, `MatPlotLibNet.AspNetCore` and `MatPlotLibNet.Blazor` at one version (PNG and PDF need `MatPlotLibNet.Skia` besides) |
 | **MatPlotLibNet.Interactive** | `dotnet add package MatPlotLibNet.Interactive` | `figure.ShowAsync()` — browser popup, no server needed |
 | **MatPlotLibNet.GraphQL** | `dotnet add package MatPlotLibNet.GraphQL` | GraphQL queries + subscriptions via HotChocolate |
 | **MatPlotLibNet.Maui** | `dotnet add package MatPlotLibNet.Maui` | Native `MplChartView` via Microsoft.Maui.Graphics |

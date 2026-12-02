@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- One package id for a web app that shows charts: the core, the ASP.NET Core and SignalR services, and the Blazor components. It
+       ships no assembly of its own: the three packages it depends on are the content (ReleaseFiles.ContentOnly). The exporter is not
+       among them on purpose: MatPlotLibNet.Skia, once loaded, writes core's text as outlines, so a project that wants PNG or PDF
+       names it itself. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Version>1.32.0</Version>
+    <PackageId>MatPlotLibNet.Web</PackageId>
+    <Description>MatPlotLibNet for a web app in one package: the charting core, the ASP.NET Core and SignalR services and the Blazor components.</Description>
+    <PackageTags>matplotlib;charting;plotting;visualization;blazor;aspnetcore;signalr;svg;dashboard;real-time</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <!-- A package with no lib/ folder has no assembly for its dependency group to match (NU5128); the group is the point of the package. -->
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <!-- The first release of this id: nuget.org holds no previous release to compare the pack with, and the baseline download fails
+         restore with NU1101. ReleaseFiles.FirstRelease names it, and goes red once the version has moved past it. -->
+    <DisablePackageBaselineValidation>true</DisablePackageBaselineValidation>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MatPlotLibNet\MatPlotLibNet.csproj" />
+    <ProjectReference Include="..\MatPlotLibNet.AspNetCore\MatPlotLibNet.AspNetCore.csproj" />
+    <ProjectReference Include="..\MatPlotLibNet.Blazor\MatPlotLibNet.Blazor.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

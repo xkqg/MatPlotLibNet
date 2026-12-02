@@ -18,6 +18,7 @@
       "Src/MatPlotLibNet.Mcp/MatPlotLibNet.Mcp.csproj",
       "Src/MatPlotLibNet.Verso/MatPlotLibNet.Verso.csproj",
       "Src/MatPlotLibNet.Templates/MatPlotLibNet.Templates.csproj",
+      "Src/MatPlotLibNet.Web/MatPlotLibNet.Web.csproj",
       "Tst/MatPlotLibNet/MatPlotLibNet.Tests.csproj",
       "Tst/MatPlotLibNet.Verso/MatPlotLibNet.Verso.Tests.csproj",
       "Tst/MatPlotLibNet.Templates/MatPlotLibNet.Templates.Tests.csproj",

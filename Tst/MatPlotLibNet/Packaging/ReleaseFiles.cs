@@ -57,14 +57,18 @@ internal static class ReleaseFiles
     {
         ["Src/MatPlotLibNet.Templates/MatPlotLibNet.Templates.csproj"] =
             new("1.32.0", "the project templates are a package of their own for the first time; nuget.org holds no earlier release of the id"),
+        ["Src/MatPlotLibNet.Web/MatPlotLibNet.Web.csproj"] =
+            new("1.32.0", "the web package is one id for the core, the ASP.NET Core services and the Blazor components for the first time; nuget.org holds no earlier release of the id"),
     };
 
-    /// <summary>Packages that carry no assembly, with the reason: what they ship is files (the projects of a template package), so
-    /// there is no lib/ folder, no class for the coverage gate to measure and no API for the API site or a baseline to compare.</summary>
+    /// <summary>Packages that carry no assembly, with the reason: what they ship is files (the projects of a template package) or a
+    /// dependency group (the web package), so there is no lib/ folder, no class for the coverage gate to measure and no API for the API site or a baseline to compare.</summary>
     internal static readonly IReadOnlyDictionary<string, string> ContentOnly = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Src/MatPlotLibNet.Templates/MatPlotLibNet.Templates.csproj"] =
             "it ships the projects dotnet new writes out, under content/; a template package carries no assembly of its own",
+        ["Src/MatPlotLibNet.Web/MatPlotLibNet.Web.csproj"] =
+            "it is one id for three packages it depends on, with no code of its own; a dependency-only package carries no assembly",
     };
 
     // ---- the projects a box without a workload can build ---------------------------------------------------------

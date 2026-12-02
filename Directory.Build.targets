@@ -1,6 +1,6 @@
 <Project>
 
-  <!-- Imported after every project file, so the version the project set is already known here. The 15 packages
+  <!-- Imported after every project file, so the version the project set is already known here. The 16 packages
        share one release-notes sentence: written once, it cannot drift, and the deep link follows the version on
        its own. ReleasePackagingContractTests pins both halves against the changelog. -->
   <PropertyGroup>

@@ -62,6 +62,9 @@ MatPlotLibNet (Core)                      net10.0 (every package: .NET 10 is the
     |                                       release. No walk of the repository reads content/ as source; TemplateContentContractTests
     |                                       reads it and Tst/MatPlotLibNet.Templates makes a project of each from the packages a build packed
     |
+    +-- MatPlotLibNet.Web                 no assembly: one package id that depends on MatPlotLibNet, MatPlotLibNet.AspNetCore and
+    |                                       MatPlotLibNet.Blazor at one version (Skia stays out: it turns core's text into outlines)
+    |
     +-- @matplotlibnet/client (npm)       @microsoft/signalr; the hub client, the SVG mount and the document in parts
     |                                       the three framework packages below share
     |
@@ -76,12 +79,12 @@ MatPlotLibNet (Core)                      net10.0 (every package: .NET 10 is the
 
 ```
 Directory.Build.props — imported BEFORE every project: authorship, the repository URL, deterministic builds, Source
-    Link, EnableWindowsTargeting for non-Windows hosts, and the package icon all 15 packages carry
+    Link, EnableWindowsTargeting for non-Windows hosts, and the package icon all 16 packages carry
 icon.png — the 128x128 package icon, at the repository root so the props file can pack it into every package. Drawn BY
     the library (sample 43 of the console sample generator), so the mark cannot drift from what the library produces.
     ReleasePackagingContractTests checks the format, the size and the 1 MB ceiling nuget.org enforces at push time
 Directory.Build.targets — imported AFTER every project, so the version is already known. Holds the one release-notes
-    sentence all 15 packages carry, with the version and the changelog anchor built from that version (a hand-kept
+    sentence all 16 packages carry, with the version and the changelog anchor built from that version (a hand-kept
     copy in each would drift), and the exact dependency of a package that reads internals: a package that sets
     DependsOnInternals (Skia, AspNetCore, Geo, Maui, Wpf, Avalonia, Uno, GraphQL; each reads internals of a package it
     references through InternalsVisibleTo) depends on every package it references at exactly its own version, [x.y.z],

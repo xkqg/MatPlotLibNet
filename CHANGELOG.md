@@ -70,6 +70,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Kestrel to that many viewers that all read, a frame every 20 ms. With a 2,000-point line, 10, 100, 500 and 1,000 viewers each
   received every frame, the server drew once for each publish at every size, and half of the frames arrived within 1.3, 2.7, 8.6 and
   17.4 ms. The figures and what they leave out are in [BENCHMARKS.md](BENCHMARKS.md); the library does not change.
+- **One package for a web app.** `dotnet add package MatPlotLibNet.Web` brings `MatPlotLibNet`, `MatPlotLibNet.AspNetCore` and
+  `MatPlotLibNet.Blazor` at one version, so a Blazor or ASP.NET Core project names one package instead of three. It holds no code of
+  its own. The exporter `MatPlotLibNet.Skia` is not in it, because once loaded it draws the library's text as outlines; a project that
+  wants a PNG or a PDF adds it itself. A release now publishes 16 packages.
 
 ### Changed
 

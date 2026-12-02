@@ -49,7 +49,7 @@ on its own; only a tag pushed alone from the command line needs `publish.yml` di
 
 ## The solution views, and why a green build can still be red
 
-- `MatPlotLibNet.slnx` — the working set: the 15 packages and the frozen Notebooks, the analyzer the core package carries (`Src/MatPlotLibNet.Analyzers`,
+- `MatPlotLibNet.slnx` — the working set: the 16 packages and the frozen Notebooks, the analyzer the core package carries (`Src/MatPlotLibNet.Analyzers`,
   netstandard2.0, no package of its own), 19 test projects (incl. `Wpf`, `Uno`, `Maui`, `Fidelity` and `Templates`), 7 samples, the benchmarks. It does **not** hold the four npm binding folders in `Src/`, nor `Samples/MatPlotLibNet.Playground`, `.Samples.AspNetCore`
   or `.Samples.Wpf` (no build verdict from slnx or CI.slnf; Playground still gets one, because `MatPlotLibNet.Tests.csproj` references it
   and Pages publishes it).
@@ -148,7 +148,7 @@ which is what lets Home go back to the first view. A control exposes the host's 
 (9 named + `Get(name)`), `DivergingColorMaps`, `SequentialColorMaps`, `QualitativeColorMaps`, `CyclicColorMaps`. A reversed map is
 `new ReversedColorMap(map)` or the registry's `"<name>_r"`.
 
-**Satellite packages** each wrap the same `Figure`: Skia (export), AspNetCore (REST + SignalR hub), Blazor, Interactive (browser popup),
+**Satellite packages** each wrap the same `Figure`: Skia (export), AspNetCore (REST + SignalR hub), Blazor, Web (one id for core + AspNetCore + Blazor, no code of its own), Interactive (browser popup),
 GraphQL, Avalonia/Uno/Wpf/Maui (native controls), DataFrame (indicators over `Microsoft.Data.Analysis`), Geo (projections + Natural
 Earth), Mcp (a .NET tool MCP server), Verso (a notebook formatter). **`MatPlotLibNet.Notebooks` is frozen** and deliberately out of
 `CI.slnf` and both workflows (`ReleaseFiles.Frozen` holds that, with its reason).

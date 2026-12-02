@@ -17,6 +17,7 @@
     <Project Path="Src/MatPlotLibNet.Mcp/MatPlotLibNet.Mcp.csproj" />
     <Project Path="Src/MatPlotLibNet.Verso/MatPlotLibNet.Verso.csproj" />
     <Project Path="Src/MatPlotLibNet.Templates/MatPlotLibNet.Templates.csproj" />
+    <Project Path="Src/MatPlotLibNet.Web/MatPlotLibNet.Web.csproj" />
   </Folder>
   <Folder Name="/Tst/">
     <Project Path="Tst/MatPlotLibNet/MatPlotLibNet.Tests.csproj" />

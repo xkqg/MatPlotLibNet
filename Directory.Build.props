@@ -5,7 +5,7 @@
     <Copyright>Copyright (c) 2026 H.P. Gansevoort</Copyright>
     <PackageProjectUrl>https://github.com/xkqg/MatPlotLibNet</PackageProjectUrl>
 
-    <!-- One image for all 15 packages. Without it every NuGet search row and every row of the Visual
+    <!-- One image for all 16 packages. Without it every NuGet search row and every row of the Visual
          Studio package manager shows a placeholder. The file is drawn by the library itself — see sample 43 in
          Samples/MatPlotLibNet.Samples.Console — so it cannot drift away from what the library actually renders. -->
     <PackageIcon>icon.png</PackageIcon>
