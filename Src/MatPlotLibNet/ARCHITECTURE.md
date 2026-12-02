@@ -164,9 +164,10 @@ string                 complete <svg>...</svg> document
 WPF / Avalonia / Uno control      paint event, on the control's own thread
     |
 SkiaChartPainter                  one per control (internal); Paint(canvas, figure, band) under its own lock
-SurfaceLifetime                  one per control (internal); the painter and the followers, Release when off screen, Return when back
     |                             (Avalonia paints on its render thread); starts over for another figure;
     |                             frees every recording on Unloaded / detach
+    |
+SurfaceLifetime                   one per control (internal); the painter and the followers: Release when it is off screen, Return when back
 SkiaFrameTarget                   KeepingFrameTarget<SKPicture>: a subplot that changed is recorded under the
     |                             canvas' matrix (its LayerKey), every other one is replayed with the matrix set
     |                             aside, so a replay is the same pixels as a direct draw at any scale
