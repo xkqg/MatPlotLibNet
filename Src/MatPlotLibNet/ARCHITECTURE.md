@@ -7,11 +7,11 @@ patterns, the few places that are shared by the whole process, what is left out 
 ## Package dependency graph
 
 ```
-MatPlotLibNet (Core)                      net10.0 + net8.0
-    |   + MatPlotLibNet.Analyzers           netstandard2.0, Microsoft.CodeAnalysis.CSharp 4.8.0 (the .NET 8 SDK's compiler, so
-    |                                       that SDK loads it). No package of its own: the core packs it under
+MatPlotLibNet (Core)                      net10.0 (every package: .NET 10 is the supported runtime)
+    |   + MatPlotLibNet.Analyzers           netstandard2.0, Microsoft.CodeAnalysis.CSharp 5.0.0 (the compiler of the first .NET 10
+    |                                       SDK band, so every .NET 10 SDK loads it). No package of its own: the core packs it under
     |                                       analyzers/dotnet/cs and references its project for the build order only (no
-    |                                       reference to its assembly, no dependency). An analyzer cannot reference a net8.0
+    |                                       reference to its assembly, no dependency). An analyzer cannot reference a net10.0
     |                                       assembly, so it compiles Diagnostics/ChartReasons.cs, SaveFormats.cs,
     |                                       PairsWithAttribute.cs and FormatFromExtensionAttribute.cs by link: the four source files
     |                                       a second project of Src compiles, and the reason they keep to netstandard2.0. Its
@@ -23,11 +23,11 @@ MatPlotLibNet (Core)                      net10.0 + net8.0
     |
     +-- MatPlotLibNet.Skia                SkiaSharp (PNG + PDF export)
     |       |
-    |       +-- MatPlotLibNet.Wpf          SkiaSharp.Views.WPF (net8.0-windows)
+    |       +-- MatPlotLibNet.Wpf          SkiaSharp.Views.WPF (net10.0-windows10.0.19041.0)
     |       |
     |       +-- MatPlotLibNet.Avalonia     Avalonia + Avalonia.Skia
     |       |
-    |       +-- MatPlotLibNet.Uno          Uno.WinUI + SkiaSharp.Views.Uno.WinUI (net8.0)
+    |       +-- MatPlotLibNet.Uno          Uno.WinUI + SkiaSharp.Views.Uno.WinUI (net10.0)
     |
     +-- MatPlotLibNet.DataFrame           Microsoft.Data.Analysis (the indicators over a DataFrame)
     |
@@ -44,7 +44,7 @@ MatPlotLibNet (Core)                      net10.0 + net8.0
     +-- MatPlotLibNet.Mcp                 ModelContextProtocol (stdio MCP server, net10.0, dotnet tool)
     |       + MatPlotLibNet.Skia           (PNG/PDF for the agent's tools)
     |
-    +-- MatPlotLibNet.Verso               Verso.Abstractions ONLY (net8.0) -- a notebook loads an extension in
+    +-- MatPlotLibNet.Verso               Verso.Abstractions ONLY (net10.0) -- a notebook loads an extension in
     |                                       its own AssemblyLoadContext, so the chart type is matched BY NAME
     |                                       and rendered through the assembly the cell's own value came from.
     |                                       Shipping the core alongside would load it twice and give the

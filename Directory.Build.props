@@ -14,10 +14,8 @@
     <!-- Every public type and member of a package carries an XML comment: CS1591 is a warning, and a warning fails the build. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
 
-    <!-- One language version for every project, both TFMs — set here so no csproj repeats or drifts from it
-         (same one-place pattern as SourceLinkVersion below). A per-project override used to pin core to 12
-         specifically so a C#13/14-only feature could never compile on the net10.0 leg and then fail on net8.0;
-         that pin is gone now that every project is explicitly on 14 instead of each TFM's own implicit default. -->
+    <!-- One language version for every project — set here so no csproj repeats or drifts from it (same one-place
+         pattern as SourceLinkVersion below), instead of each target framework's own implicit default. -->
     <LangVersion>14</LangVersion>
 
     <!-- Repo-wide, non-Windows only: docfx passes the WPF block's TargetFramework as a GLOBAL property, and a
@@ -61,6 +59,15 @@
          build, so dead state fails it as any other warning does. -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
+
+  <!-- The packages build for net10.0 only from 1.32.0 on, and the baseline they are compared with still shipped net8.0: without
+       these items every pack fails on a missing target framework. The API of net10.0 is still compared wherever the baseline
+       shipped it. One release only: ReleaseVersionContractTests.ABaselineFrameworkLeftOut_LivesOneRelease fails once the version
+       moves on. -->
+  <ItemGroup Condition="$(MSBuildProjectDirectory.StartsWith($([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', 'Src'))))">
+    <PackageValidationBaselineFrameworkToIgnore Include="net8.0" />
+    <PackageValidationBaselineFrameworkToIgnore Include="net8.0-windows10.0.19041" />
+  </ItemGroup>
 
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)icon.png" Pack="true" PackagePath="\" Visible="false" />

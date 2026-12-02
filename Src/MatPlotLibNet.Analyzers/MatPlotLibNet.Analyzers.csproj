@@ -3,7 +3,7 @@
   <!-- The analyzer the core package carries under analyzers/dotnet/cs: it says at compile time what the library would say at run
        time, in the words and under the ids of the one catalogue of reasons. A compiler host loads an analyzer built for
        netstandard2.0 (Visual Studio runs the compiler on .NET Framework), so this project cannot reference the core, which targets
-       net10.0 and net8.0; it compiles the catalogue by link instead. It is no package of its own: the core packs its assembly. -->
+       net10.0; it compiles the catalogue by link instead. It is no package of its own: the core packs its assembly. -->
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -17,10 +17,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Pinned at 4.8.0, the compiler of the .NET 8 SDK (the 8.0.1xx band): the core package serves net8.0, and a compiler older
-         than the Roslyn an analyzer is built on skips it with CS8032, so a newer floor would leave every project on that SDK
-         without the rules. DependencyMajorContractTests holds the pin to that reason. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" PrivateAssets="all" />
+    <!-- Pinned at 5.0.0, the compiler of the first band of the .NET 10 SDK (10.0.1xx): the core package serves net10.0, and a
+         compiler older than the Roslyn an analyzer is built on skips it with CS8032, so a newer floor would leave every project on
+         that band without the rules. DependencyMajorContractTests holds the pin to that reason. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

@@ -18,6 +18,15 @@ internal static class RemovedSinceBaseline
     /// <summary>The removed names, each as a document writes it: a type by its name, a member by its own name.</summary>
     public static IReadOnlySet<string> Names => Read.Value;
 
+    /// <summary>The runtimes the packages stopped building for: each target framework the shared build file leaves out of the comparison
+    /// with the baseline (<c>PackageValidationBaselineFrameworkToIgnore</c>), as a document writes it, without its platform
+    /// (<c>net8.0</c> for <c>net8.0-windows10.0.19041</c>).</summary>
+    public static IReadOnlySet<string> Frameworks { get; } =
+        XDocument.Load(Path.Join(RepositoryRoot.Folder, "Directory.Build.props")).Descendants("PackageValidationBaselineFrameworkToIgnore")
+            .Select(item => ((string?)item.Attribute("Include") ?? string.Empty).Split('-')[0])
+            .Where(framework => framework.Length > 0)
+            .ToHashSet(StringComparer.Ordinal);
+
     private static IReadOnlySet<string> Gone()
     {
         var surface = PackageSurface.Loaded;

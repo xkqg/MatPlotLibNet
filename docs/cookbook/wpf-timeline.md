@@ -8,8 +8,8 @@ description: "A complete WPF example of a state timeline with MplChartControl: e
 > **Install:** `dotnet add package MatPlotLibNet.Wpf`
 >
 > Your project has to target a Windows version of 10.0.19041 or higher, for example
-> `<TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>`, because the WPF view that draws the chart does not
-> exist below it. A project on a bare `net8.0-windows` fails to restore with NU1202.
+> `<TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>`, because the WPF view that draws the chart does not
+> exist below it. A project on a bare `net10.0-windows` fails to restore with NU1202.
 
 A state timeline draws events that have a start and an end as coloured bars along a time axis. It suits a video
 replay, a machine's up and down periods, or the phases of a process. This page builds one in a WPF window, then

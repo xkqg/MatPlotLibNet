@@ -68,5 +68,5 @@ var ctrl = InteractionController.Create(figure, layout, evt =>
 
 ## Requirements
 
-- .NET 8 or .NET 10
+- .NET 10
 - Avalonia 12 with Skia backend (the default on all platforms)

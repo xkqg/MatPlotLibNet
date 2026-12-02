@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- net8.0-windows (platform version 7.0) cannot consume SkiaSharp.Views.WPF's net8.0-windows10.0.19041
-         asset, so NuGet fell back to its .NET Framework build and warned NU1701 three times (the view, and the
+    <!-- A bare net10.0-windows (platform version 7.0) cannot consume SkiaSharp.Views.WPF's net10.0-windows10.0.19041
+         asset, so NuGet falls back to its .NET Framework build and warns NU1701 three times (the view, and the
          OpenTK 3 it drags in). 10.0.19041 is the floor SkiaSharp sets for WPF anyway. -->
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -21,13 +21,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Pinned: SkiaSharp.Views.WPF 3.119.4+ DROPPED net8.0 (supports net9/net10 only), the same cut the Uno
-         view took. 3.119.2 is the last 3.x that ships a net8.0-windows10.0.19041 asset; the floating "3.*"
-         resolved to 3.119.4 and fell back to the net48 build. The 4.x line (4.153.1) has the same gap, and the
-         controls derive from SkiaSharp.Views.WPF's SKElement, so the SkiaSharp major is part of this package's
-         contract (see the reason on the reference in MatPlotLibNet.Skia.csproj). Revisit when this project moves
-         off net8.0. -->
-    <PackageReference Include="SkiaSharp.Views.WPF" Version="3.119.2" />
+    <!-- SkiaSharp.Views.WPF stays on 3.x and floats within it (3.119.4, the newest 3.x, ships net9.0 and net10.0
+         windows assets). The controls derive from its SKElement, so the SkiaSharp major is part of this package's
+         contract, and the family moves as one (see the reason on the reference in MatPlotLibNet.Skia.csproj). -->
+    <PackageReference Include="SkiaSharp.Views.WPF" Version="3.*" />
   </ItemGroup>
 
   <ItemGroup>

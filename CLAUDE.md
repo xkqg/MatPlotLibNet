@@ -29,7 +29,7 @@ dotnet run --project Tst/MatPlotLibNet/MatPlotLibNet.Tests.csproj -c Release    
 Tst/MatPlotLibNet/bin/Release/net10.0/MatPlotLibNet.Tests.exe -filter "/*/*/LegendTests/*"
 ```
 
-Core multi-targets `net10.0;net8.0`, so the exe sits under the `net10.0` folder. A change to how something is *drawn* also needs
+Every package targets `net10.0` (Wpf `net10.0-windows10.0.19041.0`), so the exe sits under the `net10.0` folder. A change to how something is *drawn* also needs
 `Tst/MatPlotLibNet.Fidelity` (CI runs it; how its references are made: tools/README.md).
 
 ```powershell

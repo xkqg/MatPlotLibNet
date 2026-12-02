@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.32.0]
 
-**1.32.0 makes the library easier to start with.** Nothing public is removed or renamed; one field becomes a read-only property (below).
+**1.32.0 makes the library easier to start with.** No public type or member is removed or renamed; one field becomes a read-only property (below). The packages target `net10.0` and no longer `net8.0` (below), so they run in a .NET 10 or a .NET 11 project, and a project on .NET 8 moves to .NET 10 to take this release or stays on 1.31.1, the last release that builds for .NET 8.
 
 ### Added
 
@@ -93,6 +93,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `StreamingSeries.AppendPoints`; the geographic `Points`, `Bubbles`, `HexBins` and `H3Bins`; a series and a linear colour map read
   from JSON, and the MCP server's reader. An array held to a count (one callback per subplot, one edge more than the values, a setting
   given per point, a row as long as the first) keeps `Array lengths must match. Got 2 and 3.`
+- **The dependencies that were held back for .NET 8 move.** `MatPlotLibNet.Wpf` and `MatPlotLibNet.Uno` take the newest SkiaSharp 3.x
+  view (`SkiaSharp.Views.WPF` and `SkiaSharp.Views.Uno.WinUI` 3.119.4, was 3.119.2, the last 3.x with a `net8.0` build). The analyzer
+  the core package carries is built on the compiler of the first .NET 10 SDK (Roslyn 5.0, was 4.8, the compiler of the .NET 8 SDK):
+  every .NET 10 SDK loads it, measured on SDK 10.0.100, where `Plot([1.0, 2, 3], [1.0, 2])` gives one warning `MPL0028` and no
+  `CS8032`. `MatPlotLibNet.Verso` compiles against `Verso.Abstractions` 1.0.7 (was 1.0.0), the first with a `net10.0` build; a Verso
+  host compares only the minor of the abstractions, so it loads in every Verso from 1.0 on. Two stay where they are: SkiaSharp on 3.x,
+  because `Avalonia.Skia` 12 (12.2.1, the newest) is built on SkiaSharp 3.119.4 and the SkiaSharp packages move together, and Uno on
+  5.6.99, because the Uno control derives from an Uno type and a later Uno major moves the whole app that uses it.
+
+### Removed
+
+- **The `net8.0` builds.** Every package targets .NET 10 and no older runtime: `MatPlotLibNet`, `.Skia`, `.AspNetCore`, `.Avalonia`, `.Blazor`,
+  `.DataFrame`, `.Geo`, `.GraphQL`, `.Interactive`, `.Uno` and `.Verso` for `net10.0`, `MatPlotLibNet.Wpf` for
+  `net10.0-windows10.0.19041.0`. .NET 8 and .NET 9 are out of support and .NET 10 is the supported runtime. A project on .NET 8
+  stays on 1.31.1, the last release that builds for .NET 8, or moves to .NET 10: `<TargetFramework>net10.0</TargetFramework>`, and for the WPF control
+  `<TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>`. A project on .NET 11 takes the `net10.0` build as it is: a console
+  program on `net11.0` builds against the core package with the analyzer's warning and draws on runtime 11.0.0.
 
 ### Fixed
 

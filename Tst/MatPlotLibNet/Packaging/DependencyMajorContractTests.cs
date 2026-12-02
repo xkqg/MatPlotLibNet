@@ -63,11 +63,27 @@ public class DependencyMajorContractTests
 
     private static XDocument Project(string relativePath) => XDocument.Load(Path.Combine(Root, relativePath));
 
-    private static string TargetFrameworks(string relativePath)
+    private static string[] TargetFrameworks(string relativePath) => ReleaseFiles.TargetFrameworksOf(Project(relativePath));
+
+    /// <summary>The runtime major a target framework names: 10 for <c>net10.0</c> and <c>net10.0-windows10.0.19041.0</c>.</summary>
+    private static int RuntimeMajor(string framework) => int.Parse(Regex.Match(framework, @"\d+").Value);
+
+    // ---- the runtime the packages serve -------------------------------------------------------------------------
+
+    [Fact]
+    public void EveryPackage_BuildsForTheSupportedRuntimeOnly()
     {
-        var xml = Project(relativePath);
-        return xml.Descendants().Where(n => n.Name.LocalName is "TargetFramework" or "TargetFrameworks")
-            .Select(n => n.Value.Trim()).First();
+        // .NET 8 and .NET 9 are out of support and .NET 10 is the runtime that is supported. A package that still builds
+        // for an older one ships an assembly nobody should run, and holds its dependencies back on the majors that older
+        // runtime can load (the pins below were held for net8.0). The frozen package is counted too: it is part of the
+        // solution and references the core.
+        var older = ReleaseFiles.PackableProjects()
+            .SelectMany(p => ReleaseFiles.TargetFrameworksOf(p.Xml).Select(framework => (p.Path, Framework: framework)))
+            .Where(t => !t.Framework.StartsWith("net10.0", StringComparison.Ordinal))
+            .Select(t => $"{t.Path}: {t.Framework}")
+            .ToArray();
+
+        Assert.True(older.Length == 0, "These packages still build for a runtime other than .NET 10: " + string.Join("; ", older));
     }
 
     // ---- the playground rides the runtime the repository builds on ---------------------------------------------
@@ -75,14 +91,13 @@ public class DependencyMajorContractTests
     [Fact]
     public void ThePlayground_RunsOnTheNewestRuntimeTheCorePackageBuildsFor()
     {
-        // The Pages job installs .NET 8 and 10 and publishes the playground; the core package multi-targets both.
-        // A browser sample has no consumer to keep on the older line, so it follows the newest target, and its two
-        // WebAssembly packages must name the same major as its target framework or the publish mixes runtimes.
+        // The Pages job publishes the playground with the SDK of the runtime the core package builds for. A browser
+        // sample has no consumer to keep on an older line, so it follows the newest target, and its two WebAssembly
+        // packages must name the same major as its target framework or the publish mixes runtimes.
         const string playground = "Samples/MatPlotLibNet.Playground/MatPlotLibNet.Playground.csproj";
-        var core = TargetFrameworks("Src/MatPlotLibNet/MatPlotLibNet.csproj").Split(';');
-        var newest = core.OrderByDescending(tfm => int.Parse(Regex.Match(tfm, @"\d+").Value)).First();
+        var newest = TargetFrameworks("Src/MatPlotLibNet/MatPlotLibNet.csproj").OrderByDescending(RuntimeMajor).First();
 
-        Assert.Equal(newest, TargetFrameworks(playground));
+        Assert.Equal(newest, Assert.Single(TargetFrameworks(playground)));
 
         var major = Regex.Match(newest, @"\d+").Value + ".";
         var wasm = AllUses().Where(u => u.Project == playground).ToArray();
@@ -115,13 +130,13 @@ public class DependencyMajorContractTests
 
     // ---- a major held back for the packages' consumers --------------------------------------------------------
 
-    /// <summary>The majors held back for consumers. SkiaSharp 4 ships no net8.0 asset in the WPF and Uno view
-    /// packages, and Avalonia.Skia 12 is built on 3.x; HotChocolate's types appear in the GraphQL package's public
-    /// constructor; Uno 6 ships no net8.0 asset at all and the Uno control derives from an Uno type; the analyzer the core package
-    /// carries is built on the compiler of the oldest SDK the core serves, or that SDK does not load it.</summary>
+    /// <summary>The majors held back for consumers. Avalonia.Skia 12 is built on SkiaSharp 3.x and the SkiaSharp family
+    /// moves as one; HotChocolate's types appear in the GraphQL package's public constructor; the Uno control derives
+    /// from an Uno type, so the Uno major is the package's public contract and a consumer's whole app moves with it; the
+    /// analyzer the core package carries is built on the compiler of the oldest SDK the core serves, or that SDK does not load it.</summary>
     private static ContractPin[] Pins() =>
     [
-        new(AnalyzerProject, "Microsoft.CodeAnalysis.CSharp", 4),
+        new(AnalyzerProject, "Microsoft.CodeAnalysis.CSharp", 5),
         new("Src/MatPlotLibNet.Skia/MatPlotLibNet.Skia.csproj", "SkiaSharp", 3),
         new("Src/MatPlotLibNet.Skia/MatPlotLibNet.Skia.csproj", "SkiaSharp.HarfBuzz", 3),
         new("Src/MatPlotLibNet.Avalonia/MatPlotLibNet.Avalonia.csproj", "SkiaSharp", 3),
@@ -182,41 +197,35 @@ public class DependencyMajorContractTests
     }
 
     [Fact]
-    public void TheSkiaSharpMajorPin_HoldsWhileAViewPackageStillTargetsNet8()
+    public void TheSkiaSharpMajorPin_HoldsWhileAvaloniaSkiaIsBuiltOnIt()
     {
-        // The reason SkiaSharp stays on 3.x: SkiaSharp.Views.WPF 4.x and SkiaSharp.Views.Uno.WinUI 4.x ship assets
-        // for net9.0 and net10.0 only, and the Wpf and Uno packages target net8.0. When neither package targets
-        // net8.0 any more the reason is gone and this test says so, instead of the pin living on as habit.
-        var holders = new[]
-        {
-            "Src/MatPlotLibNet.Wpf/MatPlotLibNet.Wpf.csproj",
-            "Src/MatPlotLibNet.Uno/MatPlotLibNet.Uno.csproj",
-        }.Where(project => TargetFrameworks(project).Contains("net8.0", StringComparison.Ordinal)).ToArray();
+        // The reason SkiaSharp stays on 3.x: Avalonia.Skia 12 depends on SkiaSharp 3.119, and the family moves as one
+        // (TheSkiaSharpFamily_MovesAsOne), so the Avalonia control holds every SkiaSharp package on 3.x. When the
+        // Avalonia reference leaves major 12 the premise has to be measured again, and this test says so instead of
+        // the pin living on as habit.
+        var avalonia = Assert.Single(AllUses(),
+            u => u.Project == "Src/MatPlotLibNet.Avalonia/MatPlotLibNet.Avalonia.csproj" && u.Package == "Avalonia.Skia");
 
-        Assert.True(holders.Length > 0,
-            "Neither the Wpf nor the Uno package targets net8.0 any more, so SkiaSharp 4 is no longer held back by "
-            + "their view packages: re-measure the family on 4.x and lift the pin.");
+        Assert.True(avalonia.Major == 12,
+            $"Avalonia.Skia is {avalonia.Version}: measure which SkiaSharp major it is built on and move the SkiaSharp pin with it.");
     }
 
     private const string AnalyzerProject = "Src/MatPlotLibNet.Analyzers/MatPlotLibNet.Analyzers.csproj";
+
+    /// <summary>The compiler of the first SDK band of each runtime major: the 10.0.1xx band of the .NET 10 SDK compiles with Roslyn 5.0.</summary>
+    private static readonly Dictionary<int, string> RoslynOfTheFirstSdkBand = new() { [10] = "5.0.0" };
 
     [Fact]
     public void TheRoslynPin_IsTheCompilerOfTheOldestSdkTheCorePackageServes()
     {
         // A compiler loads an analyzer only when it is at least the Roslyn the analyzer was built on; an older one skips it with
-        // warning CS8032 and the rules say nothing. The core package serves net8.0, whose SDK (the 8.0.1xx band) compiles with
-        // Roslyn 4.8, so the analyzer is built on 4.8.0 exactly, and the pin can move only when the core stops serving net8.0.
-        Assert.Contains("net8.0", TargetFrameworks("Src/MatPlotLibNet/MatPlotLibNet.csproj").Split(';'));
+        // warning CS8032 and the rules say nothing. The analyzer is therefore built on the compiler of the first SDK band of the
+        // oldest runtime the core package serves, exactly, and moves only when that runtime does.
+        int oldest = TargetFrameworks("Src/MatPlotLibNet/MatPlotLibNet.csproj").Min(RuntimeMajor);
+        Assert.True(RoslynOfTheFirstSdkBand.TryGetValue(oldest, out var roslyn),
+            $"No compiler version is written for the first SDK band of .NET {oldest}, the oldest runtime the core package serves.");
 
         var use = Assert.Single(AllUses(), u => u.Project == AnalyzerProject && u.Package == "Microsoft.CodeAnalysis.CSharp");
-        Assert.Equal("4.8.0", use.Version);
-    }
-
-    [Fact]
-    public void TheUnoMajorPin_HoldsWhileTheUnoPackageTargetsNet8()
-    {
-        // Uno.WinUI and Uno.WinUI.Graphics2DSK 6.x ship assets for net9.0 and net10.0 only; the Uno control derives
-        // from an Uno type, so the Uno line is the package's public contract.
-        Assert.Contains("net8.0", TargetFrameworks("Src/MatPlotLibNet.Uno/MatPlotLibNet.Uno.csproj"), StringComparison.Ordinal);
+        Assert.Equal(roslyn, use.Version);
     }
 }

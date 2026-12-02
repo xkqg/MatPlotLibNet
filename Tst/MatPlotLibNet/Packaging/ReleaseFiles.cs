@@ -23,6 +23,11 @@ internal static class ReleaseFiles
             .Where(p => p.Xml.Descendants("PackageId").Any())
             .OrderBy(p => p.Path, StringComparer.Ordinal)];
 
+    /// <summary>The target frameworks a project builds for, from its <c>TargetFramework</c> or its <c>TargetFrameworks</c>.</summary>
+    internal static string[] TargetFrameworksOf(XDocument csproj) =>
+        csproj.Descendants().First(n => n.Name.LocalName is "TargetFramework" or "TargetFrameworks").Value
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
     internal static string VersionOf(XDocument csproj) =>
         csproj.Descendants("Version").FirstOrDefault()?.Value.Trim()
         ?? throw new InvalidOperationException("no <Version>");

@@ -1,6 +1,6 @@
 ---
 title: "matplotlib in C#: the pyplot call and the line that replaces it"
-description: "A translation table from Python's matplotlib to C#. plt.plot, plt.subplots, plt.imshow, savefig and the rest, each with the MatPlotLibNet line that draws the same chart in .NET 10 and .NET 8."
+description: "A translation table from Python's matplotlib to C#. plt.plot, plt.subplots, plt.imshow, savefig and the rest, each with the MatPlotLibNet line that draws the same chart in .NET 10."
 ---
 
 # matplotlib in C#

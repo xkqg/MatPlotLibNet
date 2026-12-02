@@ -192,6 +192,24 @@ public class ReleaseVersionContractTests
             + "move <PackageValidationBaselineVersion> in Directory.Build.props together with the version");
     }
 
+    /// <summary>The release that stopped building for the target frameworks the shared build file tells the pack to leave out of the
+    /// baseline: the baseline it compares with still shipped them, and without the item every pack fails on a missing framework.</summary>
+    private const string ReleaseThatDroppedTheFrameworks = "1.32.0";
+
+    [Fact]
+    public void ABaselineFrameworkLeftOut_LivesOneRelease()
+    {
+        // A framework left out of the comparison is a framework whose API nobody compares. That is right for one release, the one that
+        // dropped it: its baseline still has it and the new package does not. The release after compares with one that never had it, so
+        // a row kept longer only hides what a later baseline might ship, and it goes with the version.
+        var items =XDocument.Load(Path.Combine(Root, "Directory.Build.props")).Descendants("PackageValidationBaselineFrameworkToIgnore").ToArray();
+
+        Assert.True(items.Length == 0 || LiveVersion() == ReleaseThatDroppedTheFrameworks,
+            $"The packages carry {LiveVersion()}, and the release that dropped the frameworks was {ReleaseThatDroppedTheFrameworks}: delete "
+            + "every PackageValidationBaselineFrameworkToIgnore from Directory.Build.props. Found: "
+            + string.Join(", ", items.Select(item => (string?)item.Attribute("Include"))));
+    }
+
     /// <summary>A package whose version is written once, as a property of <c>Directory.Build.props</c>, the project that references it
     /// by that property, and the oldest version a bump may set (or none). SourceLink was restated as a literal <c>Update</c> line in eight
     /// packages as well: nine copies of one number, so a bump that missed one left that package on the old version while the other eight

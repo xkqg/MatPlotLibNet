@@ -465,7 +465,7 @@ public class ReleaseDocumentContractTests
     [Fact]
     public void TheWpfReadme_SaysWhichWindowsPlatformVersionAProjectMustTarget()
     {
-        // MatPlotLibNet.Wpf targets net8.0-windows10.0.19041.0 because SkiaSharp.Views.WPF ships no asset below
+        // MatPlotLibNet.Wpf targets net10.0-windows10.0.19041.0 because SkiaSharp.Views.WPF ships no asset below
         // that platform version. A project on a bare netX.0-windows (platform version 7.0) cannot restore the
         // package (NU1202), and issue 21 had to ask what the floor was and who imposed it. The csproj is where
         // the floor is set; the README is where a consumer looks first, so it must quote the csproj's own value.

@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- net8.0 targets the Uno Platform Skia desktop backend. SKCanvasElement
+    <!-- A plain net10.0 targets the Uno Platform Skia desktop backend. SKCanvasElement
          (from Uno.WinUI.Graphics2DSK) is only available on the Skia rendering path.
          Builds on all platforms (CLI + VS). -->
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Version>1.32.0</Version>
@@ -24,20 +24,16 @@
   <ItemGroup>
     <!-- Uno.WinUI and Uno.WinUI.Graphics2DSK stay on 5.x. The Uno line is part of this package's contract: the
          controls derive from SKCanvasElement (Graphics2DSK), and a consumer's own Uno has to be the line the
-         package was built on. The 6.x packages (6.7.135, the newest) ship assets for net9.0, net10.0 and the
-         mobile targets only; measured on a net8.0 project, both fail restore with NU1202. Moving to 6.x therefore
-         means moving this package off net8.0, which package validation rejects as a missing target framework and
-         which locks out every net8.0 consumer: a decision of its own, not a dependency bump. The test project
-         builds against 6.x for a different reason, written there. -->
+         package was built on. A later major (6.x, and 7.0.65, the newest) moves every consumer's own Uno app to
+         that line, so like HotChocolate 16 in the GraphQL package it is a new major of this package's contract and
+         does not ride in a minor release. 5.6.99 ships net9.0 assets, which a net10.0 project takes. The test
+         project builds against 6.x for a different reason, written there. -->
     <PackageReference Include="Uno.WinUI" Version="5.6.99" />
     <PackageReference Include="Uno.WinUI.Graphics2DSK" Version="5.6.99" />
-    <!-- Pinned: SkiaSharp.Views.Uno.WinUI 3.119.4+ DROPPED net8.0 (supports net9/net10 only). This project's
-         Uno Skia desktop backend targets net8.0, so the floating "3.*" broke restore with NU1202. 3.119.2 is the
-         last 3.x that still ships a net8.0 asset; the 4.x line (4.153.1) fails the same way and belongs to the
-         SkiaSharp family that moves as one (see MatPlotLibNet.Skia.csproj). Revisit when this project moves off
-         net8.0. -->
-    <PackageReference Include="SkiaSharp.Views.Uno.WinUI" Version="3.119.2" />
-    <!-- Suppress ALL WindowsAppSDK sub-package build targets. On net8.0 (Skia backend)
+    <!-- The view stays on SkiaSharp 3.x with the family that moves as one (see MatPlotLibNet.Skia.csproj); within
+         3.x it floats, and 3.119.4, the newest 3.x, ships net9.0 and net10.0 assets on Uno.WinUI 5.2.175 or later. -->
+    <PackageReference Include="SkiaSharp.Views.Uno.WinUI" Version="3.*" />
+    <!-- Suppress ALL WindowsAppSDK sub-package build targets. On a plain net10.0 (Skia backend)
          these targets assume a Windows TFM and crash on empty TargetPlatformVersion.
          Uno handles platform abstraction — WindowsAppSDK targets are only needed for native WinUI. They carry
          no asset and no dependency into the package (PrivateAssets all), so they take the newest line: 2.x, the

@@ -31,10 +31,8 @@ public sealed class ChartSerializer : IChartSerializer
     private static JsonSerializerOptions CreateOptions(bool indented) => new()
     {
         WriteIndented = indented,
-#if NET9_0_OR_GREATER
         // The library's line end, not the operating system's: the indented document is the same bytes everywhere.
         NewLine = LineEndExtensions.LineEnd,
-#endif
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         // The one place the non-finite numbers are decided (see the class remarks): written as "NaN", "Infinity" or
@@ -63,14 +61,7 @@ public sealed class ChartSerializer : IChartSerializer
     public string ToJson(Figure figure, bool indented = false)
     {
         var dto = FigureDto.Of(figure);
-#if NET9_0_OR_GREATER
         return JsonSerializer.Serialize(dto, indented ? IndentedOptions : CompactOptions);
-#else
-        // The .NET 8 writer has no NewLine option and ends an indented line with the operating system's line end. A carriage
-        // return inside a string is written escaped, so every one in the text is a line end's.
-        string json = JsonSerializer.Serialize(dto, indented ? IndentedOptions : CompactOptions);
-        return indented ? json.Replace("\r\n", LineEndExtensions.LineEnd, StringComparison.Ordinal) : json;
-#endif
     }
 
     /// <inheritdoc />

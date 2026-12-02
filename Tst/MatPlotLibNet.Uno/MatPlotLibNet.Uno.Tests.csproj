@@ -27,9 +27,9 @@
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="4.*" />
     <PackageReference Include="NSubstitute" Version="6.*" />
-    <!-- Uno.WinUI is on 6.x here while MatPlotLibNet.Uno stays on 5.x. The package cannot take 6.x (its 6.x
-         packages ship no net8.0 asset and the package targets net8.0; the reason is written on the reference in
-         Src/MatPlotLibNet.Uno). This suite targets net10.0-windows10.0.19041.0, where 6.x is the current line, and
+    <!-- Uno.WinUI is on 6.x here while MatPlotLibNet.Uno stays on 5.x. The package does not take 6.x (a later Uno
+         major is a new major of its contract; the reason is written on the reference in Src/MatPlotLibNet.Uno).
+         This suite targets net10.0-windows10.0.19041.0, where 6.x builds without the Skia head, and
          compiles only UnoInputAdapter.cs, the one file of the package that uses plain WinUI input types and no
          SKCanvasElement. The package build compiles that same file against 5.6.99, so the adapter is proven to
          build on both lines. -->

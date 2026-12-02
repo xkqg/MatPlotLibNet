@@ -41,13 +41,25 @@ public class DeletedNamesTests
         Assert.True(unlisted.Count == 0, $"{unlisted.Count} names the packages removed that the change log's Removed list does not name: " + string.Join(", ", unlisted));
     }
 
-    /// <summary>The change log of this release has a Removed list exactly when the suppression files remove a name: a reader that
-    /// looks for the files in the wrong place finds no name while the list has some, and a release that removed nothing (a minor
-    /// one) has neither.</summary>
+    /// <summary>The change log of this release has a Removed list exactly when the suppression files remove a name or the build leaves
+    /// a framework of the baseline out: a reader that looks for the files in the wrong place finds no name while the list has some,
+    /// and a release that removed nothing (a minor one) has neither.</summary>
     [Fact]
     public void TheChangeLog_HasARemovedList_ExactlyWhenTheSuppressionFilesRemoveAName()
     {
-        Assert.Equal(RemovedListOfThisRelease() is not null, RemovedSinceBaseline.Names.Count > 0);
+        Assert.Equal(RemovedListOfThisRelease() is not null, RemovedSinceBaseline.Names.Count > 0 || RemovedSinceBaseline.Frameworks.Count > 0);
+    }
+
+    /// <summary>A runtime the packages stopped building for is what a caller on that runtime has to read before upgrading, so the
+    /// Removed list of this release names it as written in a project file.</summary>
+    [Fact]
+    public void EveryFrameworkThePackagesStoppedBuildingFor_IsNamedUnderRemovedInTheChangeLog()
+    {
+        string removed = RemovedListOfThisRelease() ?? string.Empty;
+        var unnamed = RemovedSinceBaseline.Frameworks.Where(framework => !removed.Contains($"`{framework}`", StringComparison.Ordinal)).ToList();
+
+        Assert.True(unnamed.Count == 0, "The packages no longer build for these frameworks and the change log's Removed list does not name them: "
+            + string.Join(", ", unnamed));
     }
 
     // The Removed list of this release's section of the change log, or null when the release removed nothing.

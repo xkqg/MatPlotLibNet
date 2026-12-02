@@ -1,6 +1,6 @@
 ﻿# MatPlotLibNet — matplotlib for .NET
 
-MatPlotLibNet is a charting library for C#, .NET 10 and .NET 8, inspired by
+MatPlotLibNet is a charting library for C# and .NET 10, inspired by
 [matplotlib](https://matplotlib.org/). It draws 91 chart types and saves them as SVG, PNG, PDF or an animated GIF,
 straight from your server code. It does not need a JavaScript framework, a WebView or a hosted service.
 
@@ -54,7 +54,8 @@ volume and a panel for each indicator on one time axis, and the volume of the fi
 to 2.2 pixels aside); the time panels of an ops dashboard move together. A live chart whose viewer stops reading no longer holds up the
 others: with two viewers and a frame every 20 ms, the viewer that still read received 200 of 200 frames where it received 7, and a publish
 to a viewer whose sends take 5 ms returns in 61 us instead of 15 448 us. A country handed out by `NaturalEarth110m` is a copy, so an edit
-reaches no other map, and the publish lists the MCP server in the MCP registry itself.
+reaches no other map, and the publish lists the MCP server in the MCP registry itself. Every package now targets `net10.0`
+and no longer `net8.0`, so it runs in a .NET 10 or a .NET 11 project: .NET 8 and .NET 9 are out of support, and a project on .NET 8 stays on 1.31.1, the last release that builds for .NET 8.
 
 **1.31.1** lets several charts share one page, and one chart its viewers, components and threads. Every figure writes SVG ids of
 its own, hashed as matplotlib hashes them, so two charts never clip each other or share a title (`RcParamKeys.SvgHashSalt` fixes the
@@ -113,6 +114,9 @@ scale does, where it was drawn as a linear one, and a linked X axis can stand be
 
 ## Packages
 
+Every package targets `net10.0` (the WPF control `net10.0-windows10.0.19041.0`), so it runs in a .NET 10 or a .NET 11 project;
+a project on .NET 8 stays on 1.31.1, the last release that builds for .NET 8.
+
 | Package | Install | What it does |
 |---|---|---|
 | **MatPlotLibNet** | `dotnet add package MatPlotLibNet` | Core: models, fluent API, SVG rendering, JSON, transforms |
@@ -125,7 +129,7 @@ scale does, where it was drawn as a linear one, and a linked X axis can stand be
 | **MatPlotLibNet.Maui** | `dotnet add package MatPlotLibNet.Maui` | Native `MplChartView` via Microsoft.Maui.Graphics |
 | **MatPlotLibNet.Avalonia** | `dotnet add package MatPlotLibNet.Avalonia` | Native `MplChartControl` for Avalonia 12 — Skia backend, optional local interaction |
 | **MatPlotLibNet.Uno** | `dotnet add package MatPlotLibNet.Uno` | Native `MplChartElement` for Uno Platform (WinUI 3 / Android / iOS / macCatalyst) |
-| **MatPlotLibNet.Wpf** | `dotnet add package MatPlotLibNet.Wpf` | Native WPF `MplChartControl` via SkiaSharp — all 15 interaction modifiers — and `MplStreamingChartControl` for live data; your project targets `netX.0-windows10.0.19041.0` |
+| **MatPlotLibNet.Wpf** | `dotnet add package MatPlotLibNet.Wpf` | Native WPF `MplChartControl` via SkiaSharp — all 15 interaction modifiers — and `MplStreamingChartControl` for live data; your project targets `net10.0-windows10.0.19041.0` |
 | **MatPlotLibNet.Geo** | `dotnet add package MatPlotLibNet.Geo` | 13 map projections, GeoJSON parser, Natural Earth 110m data, geographic polygons |
 | **[MatPlotLibNet.Verso](https://www.nuget.org/packages/MatPlotLibNet.Verso)** | Verso → Extensions panel | A chart inside a Verso notebook cell, drawn as SVG ([cookbook](docs/cookbook/verso.md)) |
 | **MatPlotLibNet.Notebooks** | `#r "nuget: MatPlotLibNet.Notebooks"` | Inline SVG in Polyglot / Jupyter notebooks. Microsoft has ended Polyglot Notebooks and .NET Interactive, which this package builds on, so existing notebooks keep working but nothing new is coming — for new work use **MatPlotLibNet.Verso** |

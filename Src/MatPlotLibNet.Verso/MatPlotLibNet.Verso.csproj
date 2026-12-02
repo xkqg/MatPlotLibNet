@@ -1,10 +1,9 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- One target, deliberately. Verso's own documentation says a single net8.0 target works on newer
-         runtimes, and Verso.Abstractions 1.0.0 — the version this package compiles against — ships net8.0
-         only, so a second target would compile twice against the same reference for nothing. -->
-    <TargetFramework>net8.0</TargetFramework>
+    <!-- One target: net10.0, the runtime every package of the library serves. Verso.Abstractions ships a net10.0
+         build from 1.0.7 on, the version this package compiles against. -->
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
@@ -20,10 +19,11 @@
 
   <ItemGroup>
     <!-- The ONLY reference, and pinned exactly at the oldest version that carries every member this package
-         calls. The host refuses an extension compiled against a NEWER minor of the abstractions than it runs
-         itself, and the official extension template's floating `1.*` silently rises on any later restore —
-         which would lock out every reader still on an older Verso. -->
-    <PackageReference Include="Verso.Abstractions" Version="[1.0.0]" />
+         calls and a net10.0 build. The host refuses an extension compiled against a NEWER minor of the
+         abstractions than it runs itself and never compares the patch, so 1.0.7 loads in every 1.0.x host; the
+         official extension template's floating `1.*` silently rises on any later restore — which would lock out
+         every reader still on an older Verso. -->
+    <PackageReference Include="Verso.Abstractions" Version="[1.0.7]" />
   </ItemGroup>
 
   <ItemGroup>

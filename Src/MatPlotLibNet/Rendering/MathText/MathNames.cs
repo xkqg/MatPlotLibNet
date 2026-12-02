@@ -12,19 +12,13 @@ namespace MatPlotLibNet.Rendering.MathText;
 /// <param name="byName">The names, compared character by character (<see cref="StringComparer.Ordinal"/>).</param>
 internal sealed class MathNames<TValue>(FrozenDictionary<string, TValue> byName)
 {
-#if NET9_0_OR_GREATER
     private readonly FrozenDictionary<string, TValue>.AlternateLookup<ReadOnlySpan<char>> _byCharacters =
         byName.GetAlternateLookup<ReadOnlySpan<char>>();
-#endif
 
     /// <summary>What <paramref name="name"/> stands for.</summary>
     /// <param name="name">The name as written, without its backslash.</param>
     /// <param name="value">What it stands for.</param>
     /// <returns>Whether the table holds the name.</returns>
     internal bool TryFind(ReadOnlySpan<char> name, [MaybeNullWhen(false)] out TValue value) =>
-#if NET9_0_OR_GREATER
         _byCharacters.TryGetValue(name, out value);
-#else
-        byName.TryGetValue(name.ToString(), out value); // a runtime before .NET 9 reads a table by a string only
-#endif
 }
