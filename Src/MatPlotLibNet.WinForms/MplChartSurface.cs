@@ -16,9 +16,8 @@ namespace MatPlotLibNet.WinForms;
 public abstract class MplChartSurface : SKControl, IServerInteractive
 {
     private readonly InteractionHost _host;
-    private readonly SkiaChartPainter _painter = new();
+    private readonly SurfaceLifetime _lifetime = new();
     private readonly ToolTip _tooltip = new();
-    private readonly List<IControlFollower> _followers = [];
 
     /// <summary>Only the library makes a surface. It can take the keyboard focus (so the keys of the interaction work), is painted
     /// again when its host asks it to, lets go of what it holds when its window handle goes and follows its sources again when it
@@ -93,21 +92,14 @@ public abstract class MplChartSurface : SKControl, IServerInteractive
 
     /// <summary>Hands the surface a follower of the control, to let go of its source while the control has no window and to follow it
     /// again when it has one.</summary>
-    private protected void Follows(IControlFollower follower) => _followers.Add(follower);
+    private protected void Follows(IControlFollower follower) => _lifetime.Follows(follower);
 
     /// <summary>What the surface lets go of when its handle goes: what its painter recorded of the figure, so shown again it paints
     /// from scratch, and the sources its followers follow, which outlive the control (kept, to be followed again).</summary>
-    internal void Release()
-    {
-        _painter.Dispose();
-        foreach (var follower in _followers) follower.Leave();
-    }
+    internal void Release() => _lifetime.Release();
 
     /// <summary>The control has a window again: its followers follow the sources they kept, once.</summary>
-    internal void Return()
-    {
-        foreach (var follower in _followers) follower.Return();
-    }
+    internal void Return() => _lifetime.Return();
 
     /// <inheritdoc />
     protected override void Dispose(bool disposing)
@@ -130,7 +122,7 @@ public abstract class MplChartSurface : SKControl, IServerInteractive
         base.OnPaintSurface(e);
         if (Shown is not { } figure) return;
 
-        _host.Painted(figure, _painter.Paint(e.Surface.Canvas, figure, _host.ActiveBrushSelect));
+        _host.Painted(figure, _lifetime.Painter.Paint(e.Surface.Canvas, figure, _host.ActiveBrushSelect));
     }
 
     /// <inheritdoc />

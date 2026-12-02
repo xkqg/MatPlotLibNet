@@ -43,6 +43,28 @@ public class AnimationSourceFollowerTests
         Assert.Equal(1, source.SubscriberCount);
     }
 
+    /// <summary>A native control holds its followers in one <see cref="ControlFollowers"/>: when the control leaves the screen they all
+    /// let go of their sources, and when it is back they all follow them again (the one list the five toolkit heads wrote each).</summary>
+    [Fact]
+    public void TheFollowersOfAControl_AllLeaveTogether_AndAllReturnTogether()
+    {
+        var first = new FakeAnimationSource();
+        var second = new FakeAnimationSource();
+        var followers = new ControlFollowers();
+        foreach (var source in new[] { first, second })
+        {
+            var follower = new AnimationSourceFollower(new PostedWork().Post, _ => { });
+            follower.Follow(source);
+            followers.Add(follower);
+        }
+
+        followers.Leave();
+        Assert.Equal([0, 0], [first.SubscriberCount, second.SubscriberCount]);
+
+        followers.Return();
+        Assert.Equal([1, 1], [first.SubscriberCount, second.SubscriberCount]);
+    }
+
     [Fact]
     public void ANewSource_LetsGoOfTheOldOne()
     {

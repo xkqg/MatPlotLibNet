@@ -164,6 +164,7 @@ string                 complete <svg>...</svg> document
 WPF / Avalonia / Uno control      paint event, on the control's own thread
     |
 SkiaChartPainter                  one per control (internal); Paint(canvas, figure, band) under its own lock
+SurfaceLifetime                  one per control (internal); the painter and the followers, Release when off screen, Return when back
     |                             (Avalonia paints on its render thread); starts over for another figure;
     |                             frees every recording on Unloaded / detach
 SkiaFrameTarget                   KeepingFrameTarget<SKPicture>: a subplot that changed is recorded under the
@@ -961,6 +962,7 @@ Each kind of series is one file named after it; its settings are in the API refe
     IServerInteractive.cs, ServerRouteExtensions.cs (internal) — a control says whether it is interactive and holds its host
     ControlFollower.cs (internal) — ControlFollower<TSource> + IControlFollower: what a native control follows (Follow, Leave
                                     while off screen, Return when back), one rule its two leaves below share
+    ControlFollowers.cs (internal) — the followers of one native control, held once: Add, Leave when it is off screen, Return when back
     AnimationSourceFollower.cs (internal) — what a native control does with its IAnimationSource: let go of the one before
     StreamingFigureFollower.cs (internal) — what a native streaming control does with its StreamingFigure: listen
     InputArgs/ — the three neutral records
@@ -1647,6 +1649,7 @@ type to 20 methods of its own, a type over it named with the reason it holds the
 | following an animation source: let go, listen, show a frame on the control's thread | `AnimationSourceFollower` | the `AnimationSource` of the WPF, Avalonia |
 | what an animation timer does: 16 ms to begin with, one start however often it is asked, a tick with the timer as sender | `AnimationTimer` (public abstract, only the library derives: a `private protected` constructor and `Begin` / `End` / `Retime` hooks) | the sealed leaves `SystemThreadingAnimationTimer` and `MauiAnimationTimer` |
 | what a native streaming control does with its figure: listen, let go, the limits before the first draw | `StreamingFigureFollower` | the WPF, Avalonia, Uno and MAUI streaming controls |
+| the followers of one native control: all let go together when it leaves the screen, all follow again when it is back | `ControlFollowers` (core, internal) | the `MplChartSurface` of the WPF, Windows Forms, Avalonia and Uno packages and the MAUI `MplChartView` |
 | which keys are held, which button a move is made with, how far a notch of the wheel turns | `NativeInputExtensions` (`ModifierKeys.Held`, `PointerButton.MovedWith`, `ScrollInputArgs.OfWheel`) | the `MplChartSurface` of the Wpf and of the Avalonia package, `UnoInputAdapter` |
 | how a file is written: made whole in memory, then the file replaced | `FileReplaceExtensions.ReplaceFileWith` | every `Save*` of core and the packages |
 | the samples of a streaming series and the count and mark of their changes | `StreamRing<TSample>` | `StreamingSeries` (line, scatter), `StreamingCandlestickSeries` |
@@ -1998,6 +2001,7 @@ MatPlotLibNet.Skia/
   SkiaRenderContext.AggPixelGrid.cs — internal: the Agg arithmetic over a canvas: OnPixelGrid
   SkiaFrameTarget.cs — internal KeepingFrameTarget<SKPicture>: a subplot drawn into a recording under the canvas' TotalMatrix
   SkiaChartPainter.cs — internal: the painter one native control holds, in its MplChartSurface
+  SurfaceLifetime.cs — internal: what a Skia native control holds while on screen (its SkiaChartPainter and its ControlFollowers); Release, Return
   Fonts/DejaVuSans*.ttf — embedded, 4 faces and DejaVu Sans Display; Fonts/LICENSE_DEJAVU their licence
   Fonts/cm*.ttf — embedded, the 7 Computer Modern faces the math font sets read (not cmss10: no command sets \mathsf)
   THIRD-PARTY-NOTICES.md — packed beside LICENSE: the DejaVu and the BaKoMa licence texts, every embedded face named

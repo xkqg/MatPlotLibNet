@@ -23,7 +23,7 @@ public abstract class MplChartSurface : SKCanvasElement, IServerInteractive
         DependencyProperty.Register(nameof(IsInteractive), typeof(bool), typeof(MplChartSurface), new PropertyMetadata(false));
 
     private readonly InteractionHost _host;
-    private readonly SkiaChartPainter _painter = new();
+    private readonly SurfaceLifetime _lifetime = new();
     private readonly ClickCounter _clicks = new();
 
     /// <summary>Only the library makes a surface. <see cref="SKCanvasElement"/> extends <c>FrameworkElement</c>, not
@@ -81,27 +81,16 @@ public abstract class MplChartSurface : SKCanvasElement, IServerInteractive
     /// limits from the data first.</summary>
     private protected virtual void Repaint() => Invalidate();
 
-    /// <summary>The followers of what the control is fed from outside itself (a streaming figure, an animation source), which the
-    /// surface tells when the control leaves the screen and comes back.</summary>
-    private readonly List<IControlFollower> _followers = [];
-
     /// <summary>Hands the surface a follower of the control, to let go of its source while the control is off the screen and to
     /// follow it again when it comes back.</summary>
-    private protected void Follows(IControlFollower follower) => _followers.Add(follower);
+    private protected void Follows(IControlFollower follower) => _lifetime.Follows(follower);
 
     /// <summary>What the surface lets go of when it is unloaded: what its painter recorded of the figure, so shown again it paints
     /// from scratch, and the sources its followers follow, which outlive the control (kept, to be followed again).</summary>
-    internal void Release()
-    {
-        _painter.Dispose();
-        foreach (var follower in _followers) follower.Leave();
-    }
+    internal void Release() => _lifetime.Release();
 
     /// <summary>The control is loaded again: its followers follow the sources they kept, once.</summary>
-    internal void Return()
-    {
-        foreach (var follower in _followers) follower.Return();
-    }
+    internal void Return() => _lifetime.Return();
 
     /// <inheritdoc />
     /// <remarks>The paint only draws: it writes nothing into the figure (a streaming element set the limits from the data before
@@ -111,7 +100,7 @@ public abstract class MplChartSurface : SKCanvasElement, IServerInteractive
     {
         if (Shown is not { } figure) return;
 
-        _host.Painted(figure, _painter.Paint(canvas, figure, _host.ActiveBrushSelect));
+        _host.Painted(figure, _lifetime.Painter.Paint(canvas, figure, _host.ActiveBrushSelect));
     }
 
     private void OnElementPointerPressed(object sender, PointerRoutedEventArgs e)

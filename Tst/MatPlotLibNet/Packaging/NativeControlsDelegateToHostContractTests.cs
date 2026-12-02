@@ -151,15 +151,18 @@ public class NativeControlsDelegateToHostContractTests
         "Src/MatPlotLibNet.Uno/MplChartSurface.cs", "Src/MatPlotLibNet.Maui/MplChartView.cs",
     ];
 
-    /// <summary>Every surface tells the followers its control holds when the control leaves the screen and when it comes back.</summary>
+    /// <summary>Every surface tells the followers its control holds when the control leaves the screen and when it comes back: the four
+    /// Skia packages through their one <c>SurfaceLifetime</c> (<c>Release</c>, <c>Return</c>), and the MAUI view, which draws without
+    /// Skia, through its own <c>ControlFollowers</c> (<c>Leave</c>, <c>Return</c>). Neither says the loop over the followers itself.</summary>
     [Theory]
     [MemberData(nameof(SurfacesOfTheFourPackages))]
     public void ASurface_TellsItsFollowersWhenTheControlLeavesAndComesBack(string path)
     {
         string text = TextOf(path);
 
-        Assert.Matches(@"\.Leave\(\)", text);
-        Assert.Matches(@"\.Return\(\)", text);
+        Assert.Matches(@"_(?:lifetime\.Release|followers\.Leave)\(\)", text);
+        Assert.Matches(@"_(?:lifetime|followers)\.Return\(\)", text);
+        Assert.DoesNotMatch(@"foreach \(var follower in", text);
     }
 
     public static TheoryData<string> ServerRouteFiles { get; } =

@@ -29,7 +29,7 @@ public abstract class MplChartSurface : Control, IServerInteractive
         AvaloniaProperty.Register<MplChartSurface, bool>(nameof(IsInteractive), defaultValue: false);
 
     private readonly InteractionHost _host;
-    private readonly SkiaChartPainter _painter = new();
+    private readonly SurfaceLifetime _lifetime = new();
 
     static MplChartSurface() => FocusableProperty.OverrideDefaultValue<MplChartSurface>(true);
 
@@ -77,7 +77,7 @@ public abstract class MplChartSurface : Control, IServerInteractive
 
     /// <summary>The surface's painter, which keeps between paints a recording of every subplot that did not change. A new draw
     /// operation is made for every frame; the painter stays with the surface.</summary>
-    internal SkiaChartPainter Painter => _painter;
+    internal SkiaChartPainter Painter => _lifetime.Painter;
 
     /// <summary>The figure the surface shows now, or <see langword="null"/> for none: the one thing each leaf says of itself.</summary>
     internal abstract Figure? Shown { get; }
@@ -86,27 +86,16 @@ public abstract class MplChartSurface : Control, IServerInteractive
     /// limits from the data first.</summary>
     private protected virtual void Repaint() => InvalidateVisual();
 
-    /// <summary>The followers of what the control is fed from outside itself (a streaming figure, an animation source), which the
-    /// surface tells when the control leaves the screen and comes back.</summary>
-    private readonly List<IControlFollower> _followers = [];
-
     /// <summary>Hands the surface a follower of the control, to let go of its source while the control is off the screen and to
     /// follow it again when it comes back.</summary>
-    private protected void Follows(IControlFollower follower) => _followers.Add(follower);
+    private protected void Follows(IControlFollower follower) => _lifetime.Follows(follower);
 
     /// <summary>What the surface lets go of when it is detached from the visual tree: what its painter recorded of the figure, so shown again it paints
     /// from scratch, and the sources its followers follow, which outlive the control (kept, to be followed again).</summary>
-    internal void Release()
-    {
-        _painter.Dispose();
-        foreach (var follower in _followers) follower.Leave();
-    }
+    internal void Release() => _lifetime.Release();
 
     /// <summary>The control is attached again: its followers follow the sources they kept, once.</summary>
-    internal void Return()
-    {
-        foreach (var follower in _followers) follower.Return();
-    }
+    internal void Return() => _lifetime.Return();
 
     /// <summary>A paint runs on the render thread: the host reads its layout on the UI thread, where the pointer and key events arrive.</summary>
     [ExcludeFromCodeCoverage(Justification = "Posts to Avalonia's UI dispatcher, which needs a running Avalonia application; what it posts is held by the host tests.")]

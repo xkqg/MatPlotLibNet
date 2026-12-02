@@ -104,7 +104,7 @@ public class MplChartView : GraphicsView, IServerInteractive
 
     /// <summary>The followers of what the view is fed from outside itself (an animation source, a streaming figure), which the view
     /// tells when its handler goes (the view left the screen) and when a new one comes (it is back).</summary>
-    private readonly List<IControlFollower> _followers = [];
+    private readonly ControlFollowers _followers = new();
 
     /// <summary>Hands the view a follower, to let go of its source while the view has no handler and to follow it again when one
     /// comes.</summary>
@@ -116,7 +116,7 @@ public class MplChartView : GraphicsView, IServerInteractive
     {
         base.OnHandlerChanging(args);
         if (args.NewHandler is null)
-            foreach (var follower in _followers) follower.Leave();
+            _followers.Leave();
     }
 
     /// <inheritdoc />
@@ -125,7 +125,7 @@ public class MplChartView : GraphicsView, IServerInteractive
     {
         base.OnHandlerChanged();
         if (Handler is not null)
-            foreach (var follower in _followers) follower.Return();
+            _followers.Return();
     }
 
     /// <summary>Gets or sets the <see cref="IAnimationSource"/> whose frames the view shows.</summary>
