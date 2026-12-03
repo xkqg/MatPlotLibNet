@@ -11,6 +11,20 @@ needs, at one version:
 dotnet add package MatPlotLibNet.Web
 ```
 
+Register the server side once and map the hub, and the Blazor components connect to it:
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddMatPlotLibNetSignalR();
+
+var app = builder.Build();
+
+app.MapChartHub();
+
+app.Run();
+```
+
 PNG, PDF and GIF are not in it. `MatPlotLibNet.Skia` writes them, and once it is loaded the library's text is drawn as outlines, so a
 project that wants those formats adds `MatPlotLibNet.Skia` itself. A React, Vue or Angular front end takes the npm package of its
 framework, which this package does not carry.
