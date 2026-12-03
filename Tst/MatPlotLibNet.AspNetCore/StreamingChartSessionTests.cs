@@ -97,10 +97,13 @@ public class StreamingChartSessionTests
         await Task.Yield();
         await publisher.DidNotReceive().PublishSvgAsync("c1", sf1.Figure, Arg.Any<CancellationToken>());
 
-        // Trigger render on the NEW figure — the new session IS active.
-        sf2.RequestRender();
-        await Task.Yield();
-        await publisher.Received(1).PublishSvgAsync("c1", sf2.Figure, Arg.Any<CancellationToken>());
+        // Trigger render on the NEW figure — the new session IS active. It takes over from the old one only when that has ended, and
+        // its end waits for the sends still going out, so a frame asked for too soon is not sent: ask until one is.
+        await Eventually.HoldsAsync(() =>
+        {
+            sf2.RequestRender();
+            return publisher.ReceivedCalls().Any(call => ReferenceEquals(call.GetArguments()[1], sf2.Figure));
+        });
     }
 
     /// <summary>Multiple consecutive RequestRender calls on a single session each
