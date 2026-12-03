@@ -1,31 +1,44 @@
 # MatPlotLibNet.Uno
 
-Uno Platform (WinUI 3) chart element for [MatPlotLibNet](https://github.com/xkqg/MatPlotLibNet).  
-It renders charts natively with SkiaSharp on Windows, Android, iOS, and macCatalyst.
-It does not need JavaScript, a browser, or SignalR.
+A chart in an Uno Platform app (WinUI 3). You put one element in the page and hand it a figure; with `IsInteractive="True"` the
+reader can zoom with the wheel, pan with a drag and go back to where the chart started with the Home key. It draws natively with
+SkiaSharp on Windows, Android, iOS and macCatalyst: no JavaScript, no browser, no SignalR.
 
-## Installation
+## Start a page with a chart
+
+To add a chart to an Uno project you have, three steps.
+
+**1. Add the packages.** `MatPlotLibNet` draws the figure, `MatPlotLibNet.Skia` is what the element paints with, and this package
+shows it:
 
 ```bash
+dotnet add package MatPlotLibNet
+dotnet add package MatPlotLibNet.Skia
 dotnet add package MatPlotLibNet.Uno
 ```
 
-## Basic usage
+**2. Put the element in the page.** Name it, so the code behind can reach it:
 
 ```xml
-<!-- XAML -->
-<local:MplChartElement Figure="{x:Bind MyFigure, Mode=OneWay}" />
+<Page
+    x:Class="MyChart.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mpl="using:MatPlotLibNet.Uno">
+    <mpl:MplChartElement x:Name="Chart" IsInteractive="True" />
+</Page>
 ```
 
-```csharp
-// Code-behind / ViewModel
-var figure = Plt.Create()
-    .Plot([1.0, 2.0, 3.0], [4.0, 2.0, 5.0])
-    .WithTitle("Hello Uno")
-    .Build();
+**3. Give it a figure.** In the page's constructor, after the call that loads the XAML, build the figure and set it on the element:
 
-MyFigure = figure;
+```cs
+double[] x = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+double[] y = [2.1, 4.5, 3.2, 6.8, 5.1, 7.3, 6.5, 8.9, 7.2, 9.4];
+Chart.Figure = Plt.Create().WithTitle("Measurements").Plot(x, y).Build();
 ```
+
+Run it and the page shows the ten measurements as a line. Give the element another figure at any time and it draws that one. To
+bind the figure from a view model instead, write `Figure="{x:Bind MyFigure, Mode=OneWay}"` in the XAML and set `MyFigure` there.
 
 ## Interactive mode
 

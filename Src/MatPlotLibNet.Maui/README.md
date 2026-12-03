@@ -1,37 +1,40 @@
 # MatPlotLibNet.Maui
 
-.NET MAUI control for the [MatPlotLibNet](https://github.com/xkqg/MatPlotLibNet) charting library. Renders charts natively via `Microsoft.Maui.Graphics`.
+A chart in a .NET MAUI app. You put one view in the page and hand it a figure; it draws natively through
+`Microsoft.Maui.Graphics`, with no WebView, on Android, iOS, Mac Catalyst and Windows.
 
-## Installation
+## Start a page with a chart
 
-```
+To add a chart to a MAUI project you have, three steps.
+
+**1. Add the packages.** `MatPlotLibNet` draws the figure and this package shows it:
+
+```bash
+dotnet add package MatPlotLibNet
 dotnet add package MatPlotLibNet.Maui
 ```
 
-## Quick Start
-
-### XAML
+**2. Put the view in the page.** Name it, so the code behind can reach it:
 
 ```xml
-<ContentPage xmlns:mpl="clr-namespace:MatPlotLibNet.Maui;assembly=MatPlotLibNet.Maui">
-    <mpl:MplChartView Figure="{Binding ChartFigure}" />
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:mpl="clr-namespace:MatPlotLibNet.Maui;assembly=MatPlotLibNet.Maui"
+             x:Class="MyChart.MainPage">
+    <mpl:MplChartView x:Name="Chart" IsInteractive="True" />
 </ContentPage>
 ```
 
-### Code-behind
+**3. Give it a figure.** In the page's constructor, after the call that loads the XAML, build the figure and set it on the view:
 
-```csharp
-using MatPlotLibNet;
-using MatPlotLibNet.Maui;
-
-var chart = new MplChartView
-{
-    Figure = Plt.Create()
-        .WithTitle("Sensor Data")
-        .Plot(time, values, l => l.Color = MatPlotLibNet.Styling.Colors.Blue)
-        .Build()
-};
+```cs
+double[] time = [0, 1, 2, 3, 4, 5];
+double[] values = [20.1, 20.4, 21.0, 20.8, 21.5, 22.0];
+Chart.Figure = Plt.Create().WithTitle("Sensor data").Plot(time, values).Build();
 ```
+
+Run it and the page shows the six readings as a line. Give the view another figure at any time and it draws that one. To bind the
+figure from a view model instead, write `Figure="{Binding ChartFigure}"` in the XAML and set `ChartFigure` there.
 
 `MplChartView` extends `GraphicsView` and re-renders automatically when the `Figure` property changes. Set `IsInteractive`
 and a finger works the chart: a drag does what `DragAction` says (a pan unless told otherwise), a pinch zooms, a tap picks

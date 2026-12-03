@@ -1,30 +1,44 @@
 # MatPlotLibNet.Avalonia
 
-Avalonia 12 chart control for [MatPlotLibNet](https://github.com/xkqg/MatPlotLibNet).  
-It renders charts natively with SkiaSharp. It does not need JavaScript, a browser, or SignalR.
+A chart in an Avalonia 12 window. You put one control in the window and hand it a figure; with `IsInteractive="True"` the reader
+can zoom with the wheel, pan with a drag and go back to where the chart started with the Home key. It draws natively with
+SkiaSharp: no JavaScript, no browser, no SignalR.
 
-## Installation
+## Start a window with a chart
+
+To add a chart to an Avalonia project you have, three steps.
+
+**1. Add the packages.** `MatPlotLibNet` draws the figure, `MatPlotLibNet.Skia` is what the control paints with, and this package
+shows it:
 
 ```bash
+dotnet add package MatPlotLibNet
+dotnet add package MatPlotLibNet.Skia
 dotnet add package MatPlotLibNet.Avalonia
 ```
 
-## Basic usage
+**2. Put the control in the window.** Name it, so the code behind can reach it:
 
 ```xml
-<!-- XAML -->
-<local:MplChartControl Figure="{Binding MyFigure}" />
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mpl="clr-namespace:MatPlotLibNet.Avalonia;assembly=MatPlotLibNet.Avalonia"
+        x:Class="MyChart.MainWindow"
+        Title="My chart" Width="720" Height="480">
+    <mpl:MplChartControl x:Name="Chart" IsInteractive="True" />
+</Window>
 ```
 
-```csharp
-// Code-behind / ViewModel
-var figure = Plt.Create()
-    .Plot([1.0, 2.0, 3.0], [4.0, 2.0, 5.0])
-    .WithTitle("Hello Avalonia")
-    .Build();
+**3. Give it a figure.** In the window's constructor, after the call that loads the XAML, build the figure and set it on the control:
 
-MyFigure = figure;
+```cs
+double[] x = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+double[] y = [2.1, 4.5, 3.2, 6.8, 5.1, 7.3, 6.5, 8.9, 7.2, 9.4];
+Chart.Figure = Plt.Create().WithTitle("Measurements").Plot(x, y).Build();
 ```
+
+Run it and the window shows the ten measurements as a line. Give the control another figure at any time and it draws that one. To
+bind the figure from a view model instead, write `Figure="{Binding MyFigure}"` in the XAML and set `MyFigure` there.
 
 ## Interactive mode
 

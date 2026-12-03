@@ -1,12 +1,58 @@
 # MatPlotLibNet.Blazor
 
-Blazor components for the [MatPlotLibNet](https://github.com/xkqg/MatPlotLibNet) charting library. They render charts as inline SVG, with optional real-time server push. Since **v1.2.0** the interaction also runs in both directions: zoom, pan, reset and legend-toggle events travel from the browser back to the .NET server. The server updates the authoritative `Figure` and streams the new SVG back.
+A chart on a Blazor page. You put one component on the page and hand it a figure; the server draws the chart as SVG, so the page
+needs no JavaScript. The same components can also keep a chart live for every viewer, and since **v1.2.0** the interaction runs in
+both directions: zoom, pan, reset and legend-toggle events travel from the browser back to the .NET server, which updates the
+authoritative `Figure` and streams the new SVG back.
 
-## Installation
+## Start a page with a chart
 
+The quickest way is the project template, which makes a Blazor app with a chart on its home page:
+
+```bash
+dotnet new install MatPlotLibNet.Templates
+dotnet new mpl-blazor -n MyChart
+cd MyChart
+dotnet run
 ```
+
+To add a chart to a Blazor app you have, three steps.
+
+**1. Add the packages.** `MatPlotLibNet` draws the figure and this package shows it:
+
+```bash
+dotnet add package MatPlotLibNet
 dotnet add package MatPlotLibNet.Blazor
 ```
+
+**2. Say where the components are.** Add these lines to the app's `_Imports.razor`, so every page can write `MplChart`:
+
+```razor
+@using MatPlotLibNet
+@using MatPlotLibNet.Blazor
+@using MatPlotLibNet.Models
+```
+
+**3. Put the chart on a page.** Make the figure once and give it to the component:
+
+```razor
+@page "/"
+
+<h1>My chart</h1>
+
+<MplChart Figure="@_figure" CssClass="my-chart" />
+
+@code {
+    // The squares of 0 to 6, drawn as SVG on the server.
+    private readonly Figure _figure = Plt.Create()
+        .WithTitle("Squares")
+        .Plot([0.0, 1, 2, 3, 4, 5, 6], [0.0, 1, 4, 9, 16, 25, 36])
+        .Build();
+}
+```
+
+Run it and the page shows the squares of 0 to 6 as a line. A chart that has to follow data as it arrives, or that every viewer
+sees alike, is the next step: see the live chart below.
 
 ## Components
 
