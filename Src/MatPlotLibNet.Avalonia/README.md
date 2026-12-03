@@ -32,12 +32,16 @@ dotnet add package MatPlotLibNet.Avalonia
 **3. Give it a figure.** In the window's constructor, after the call that loads the XAML, build the figure and set it on the control:
 
 ```cs
-double[] x = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-double[] y = [2.1, 4.5, 3.2, 6.8, 5.1, 7.3, 6.5, 8.9, 7.2, 9.4];
-Chart.Figure = Plt.Create().WithTitle("Measurements").Plot(x, y).Build();
+double[] x = [0, 1, 2, 3, 4, 5, 6];
+double[] y = [0, 1, 4, 9, 16, 25, 36];
+Chart.Figure = Plt.Create().WithTitle("Squares").Plot(x, y).Build();
 ```
 
-Run it and the window shows the ten measurements as a line. Give the control another figure at any time and it draws that one. To
+Run it and the window shows the squares of 0 to 6 as a line:
+
+![A line chart titled Squares, climbing from 0 at the left to 36 at the right](https://raw.githubusercontent.com/xkqg/MatPlotLibNet/main/images/starter_squares.png)
+
+Give the control another figure at any time and it draws that one. To
 bind the figure from a view model instead, write `Figure="{Binding MyFigure}"` in the XAML and set `MyFigure` there.
 
 ## Interactive mode

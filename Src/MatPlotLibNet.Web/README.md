@@ -45,7 +45,11 @@ app.Run();
 }
 ```
 
-Run it and the page shows the squares of 0 to 6 as a line. To change that chart for every viewer while the page is open, use
+Run it and the page shows the squares of 0 to 6 as a line:
+
+![A line chart titled Squares, climbing from 0 at the left to 36 at the right](https://raw.githubusercontent.com/xkqg/MatPlotLibNet/main/images/starter_squares.png)
+
+To change that chart for every viewer while the page is open, use
 `<MplLiveChart>` and publish a new picture; the [AspNetCore page](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/MatPlotLibNet.AspNetCore/README.md)
 and the [Blazor page](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/MatPlotLibNet.Blazor/README.md) show how.
 

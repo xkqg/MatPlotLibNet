@@ -3043,6 +3043,9 @@ Console.WriteLine("Saved horizontal_bars.svg");
     Console.WriteLine("Saved wave_steps.svg");
 }
 
+// --- 58c. The pictures of the package pages, drawn from the code each page shows ---
+PackagePagePictures.SaveAll((name, picture) => picture.SaveSvgAndPng(SamplesPath(name + ".svg")));
+
 // --- 59. The pictures the wiki shows that no sample above draws ---
 // The wiki keeps a copy of each of them; WikiPicturesTests holds the copies to what is drawn here.
 WikiPictures.SaveAll((name, figure) =>

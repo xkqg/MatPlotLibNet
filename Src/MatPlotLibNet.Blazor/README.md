@@ -51,7 +51,11 @@ dotnet add package MatPlotLibNet.Blazor
 }
 ```
 
-Run it and the page shows the squares of 0 to 6 as a line. A chart that has to follow data as it arrives, or that every viewer
+Run it and the page shows the squares of 0 to 6 as a line:
+
+![A line chart titled Squares, climbing from 0 at the left to 36 at the right](https://raw.githubusercontent.com/xkqg/MatPlotLibNet/main/images/starter_squares.png)
+
+A chart that has to follow data as it arrives, or that every viewer
 sees alike, is the next step: see the live chart below.
 
 ## Components

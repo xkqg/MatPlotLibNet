@@ -28,12 +28,16 @@ dotnet add package MatPlotLibNet.Maui
 **3. Give it a figure.** In the page's constructor, after the call that loads the XAML, build the figure and set it on the view:
 
 ```cs
-double[] time = [0, 1, 2, 3, 4, 5];
-double[] values = [20.1, 20.4, 21.0, 20.8, 21.5, 22.0];
-Chart.Figure = Plt.Create().WithTitle("Sensor data").Plot(time, values).Build();
+double[] x = [0, 1, 2, 3, 4, 5, 6];
+double[] y = [0, 1, 4, 9, 16, 25, 36];
+Chart.Figure = Plt.Create().WithTitle("Squares").Plot(x, y).Build();
 ```
 
-Run it and the page shows the six readings as a line. Give the view another figure at any time and it draws that one. To bind the
+Run it and the page shows the squares of 0 to 6 as a line:
+
+![A line chart titled Squares, climbing from 0 at the left to 36 at the right](https://raw.githubusercontent.com/xkqg/MatPlotLibNet/main/images/starter_squares.png)
+
+Give the view another figure at any time and it draws that one. To bind the
 figure from a view model instead, write `Figure="{Binding ChartFigure}"` in the XAML and set `ChartFigure` there.
 
 `MplChartView` extends `GraphicsView` and re-renders automatically when the `Figure` property changes. Set `IsInteractive`

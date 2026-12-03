@@ -19,6 +19,10 @@ Plt.Create()
     .Save("world_map.svg");
 ```
 
+That draws the world as this map, the coasts and the borders of the countries in the Robinson projection:
+
+![A world map in the Robinson projection with coastlines and country borders](https://raw.githubusercontent.com/xkqg/MatPlotLibNet/main/images/starter_map.png)
+
 A map axes has one projection. `WithProjection` records it and every layer reads it, so `Land(color)`, `Ocean(color)`,
 `Borders()` and `Coastlines()` need no projection of their own. A layer asked for before the axes has a projection is refused
 with "call WithProjection first", and a layer that is given a projection has to give the axes' own (the same kind with the

@@ -50,7 +50,11 @@ double[] y = [0, 1, 4, 9, 16, 25, 36];
 Chart.Figure = Plt.Create().WithTitle("Squares").Plot(x, y).Build();
 ```
 
-Run it and the window shows the squares of 0 to 6 as a line. Give the control another figure at any time and it draws that one; the
+Run it and the window shows the squares of 0 to 6 as a line:
+
+![A line chart titled Squares, climbing from 0 at the left to 36 at the right](https://raw.githubusercontent.com/xkqg/MatPlotLibNet/main/images/starter_squares.png)
+
+Give the control another figure at any time and it draws that one; the
 pan and zoom follow the new figure. To bind the figure from a view model instead, write `Figure="{Binding MyFigure}"` in the XAML.
 
 ## A chart that keeps changing

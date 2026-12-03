@@ -36,6 +36,10 @@ figure.Transform(new PngTransform()).ToStream(stream);
 byte[] bytes = figure.Transform(new PdfTransform()).ToBytes();
 ```
 
+The file `chart.png` is this picture:
+
+![A line chart titled My Chart through five points](https://raw.githubusercontent.com/xkqg/MatPlotLibNet/main/images/starter_mychart.png)
+
 `figure.Save("chart.png")` and `figure.Save("chart.pdf")` write a PNG and a PDF as soon as your project references this package:
 the first such save loads it, so no member of it has to be called first.
 
