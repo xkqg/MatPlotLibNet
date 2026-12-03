@@ -43,7 +43,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
 
     steps:
       - uses: actions/checkout@v5
@@ -52,15 +52,15 @@ jobs:
 
       - name: Wait until nuget.org lists the version
         # The registry rejects a server whose package it cannot resolve. nuget.org lists a version a few minutes after
-        # the push; the deadline (40 tries, 30 seconds apart) ends with the published versions in the message.
+        # the push; the deadline (120 tries, 30 seconds apart: an hour, because a version pushed on 2026-12-03 took longer than the 20 minutes it was given) ends with the published versions in the message.
         run: |
           VERSION="${{ inputs.version }}"
-          for attempt in $(seq 1 40); do
+          for attempt in $(seq 1 120); do
             INDEX=$(curl -sSf https://api.nuget.org/v3-flatcontainer/matplotlibnet.mcp/index.json || echo '{"versions":[]}')
             if echo "$INDEX" | jq -e --arg v "$VERSION" '.versions | index($v)' > /dev/null; then exit 0; fi
             sleep 30
           done
-          echo "MatPlotLibNet.Mcp $VERSION is not on nuget.org after 20 minutes. Published versions:"
+          echo "MatPlotLibNet.Mcp $VERSION is not on nuget.org after an hour. Published versions:"
           echo "$INDEX" | jq -r '.versions[]'
           exit 1
 
