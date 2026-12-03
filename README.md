@@ -122,22 +122,22 @@ a project on .NET 8 stays on 1.31.1, the last release that builds for .NET 8.
 
 | Package | Install | What it does |
 |---|---|---|
-| **MatPlotLibNet** | `dotnet add package MatPlotLibNet` | Core: models, fluent API, SVG rendering, JSON, transforms |
+| **[MatPlotLibNet](https://www.nuget.org/packages/MatPlotLibNet)** | `dotnet add package MatPlotLibNet` | Core: models, fluent API, SVG rendering, JSON, transforms |
 | **[MatPlotLibNet.DataFrame](https://www.nuget.org/packages/MatPlotLibNet.DataFrame)** | `dotnet add package MatPlotLibNet.DataFrame` | `Microsoft.Data.Analysis.DataFrame` extension methods — plot, indicators (SMA/EMA/RSI/MACD/…), and polynomial regression from named columns |
-| **MatPlotLibNet.Skia** | `dotnet add package MatPlotLibNet.Skia` | PNG, PDF, and animated GIF export via SkiaSharp |
-| **MatPlotLibNet.Blazor** | `dotnet add package MatPlotLibNet.Blazor` | `MplChart` + `MplLiveChart` Razor components with SignalR |
-| **MatPlotLibNet.AspNetCore** | `dotnet add package MatPlotLibNet.AspNetCore` | REST endpoints, SignalR hub, `IChartPublisher` |
-| **MatPlotLibNet.Web** | `dotnet add package MatPlotLibNet.Web` | A web app in one package: the core, `MatPlotLibNet.AspNetCore` and `MatPlotLibNet.Blazor` at one version (PNG and PDF need `MatPlotLibNet.Skia` besides) |
-| **MatPlotLibNet.Interactive** | `dotnet add package MatPlotLibNet.Interactive` | `figure.ShowAsync()` — browser popup, no server needed |
-| **MatPlotLibNet.GraphQL** | `dotnet add package MatPlotLibNet.GraphQL` | GraphQL queries + subscriptions via HotChocolate |
-| **MatPlotLibNet.Maui** | `dotnet add package MatPlotLibNet.Maui` | Native `MplChartView` via Microsoft.Maui.Graphics |
-| **MatPlotLibNet.Avalonia** | `dotnet add package MatPlotLibNet.Avalonia` | Native `MplChartControl` for Avalonia 12 — Skia backend, optional local interaction |
-| **MatPlotLibNet.Uno** | `dotnet add package MatPlotLibNet.Uno` | Native `MplChartElement` for Uno Platform (WinUI 3 / Android / iOS / macCatalyst) |
-| **MatPlotLibNet.Wpf** | `dotnet add package MatPlotLibNet.Wpf` | Native WPF `MplChartControl` via SkiaSharp — all 15 interaction modifiers — and `MplStreamingChartControl` for live data; your project targets `net10.0-windows10.0.19041.0` |
-| **MatPlotLibNet.WinForms** | `dotnet add package MatPlotLibNet.WinForms` | Native Windows Forms `MplChartControl` via SkiaSharp, and `MplStreamingChartControl` — pan, zoom and select in the units of the data (Windows only) |
-| **MatPlotLibNet.Geo** | `dotnet add package MatPlotLibNet.Geo` | 13 map projections, GeoJSON parser, Natural Earth 110m data, geographic polygons |
+| **[MatPlotLibNet.Skia](https://www.nuget.org/packages/MatPlotLibNet.Skia)** | `dotnet add package MatPlotLibNet.Skia` | PNG, PDF, and animated GIF export via SkiaSharp |
+| **[MatPlotLibNet.Blazor](https://www.nuget.org/packages/MatPlotLibNet.Blazor)** | `dotnet add package MatPlotLibNet.Blazor` | `MplChart` + `MplLiveChart` Razor components with SignalR |
+| **[MatPlotLibNet.AspNetCore](https://www.nuget.org/packages/MatPlotLibNet.AspNetCore)** | `dotnet add package MatPlotLibNet.AspNetCore` | REST endpoints, SignalR hub, `IChartPublisher` |
+| **[MatPlotLibNet.Web](https://www.nuget.org/packages/MatPlotLibNet.Web)** | `dotnet add package MatPlotLibNet.Web` | A web app in one package: the core, `MatPlotLibNet.AspNetCore` and `MatPlotLibNet.Blazor` at one version (PNG and PDF need `MatPlotLibNet.Skia` besides) |
+| **[MatPlotLibNet.Interactive](https://www.nuget.org/packages/MatPlotLibNet.Interactive)** | `dotnet add package MatPlotLibNet.Interactive` | `figure.ShowAsync()` — browser popup, no server needed |
+| **[MatPlotLibNet.GraphQL](https://www.nuget.org/packages/MatPlotLibNet.GraphQL)** | `dotnet add package MatPlotLibNet.GraphQL` | GraphQL queries + subscriptions via HotChocolate |
+| **[MatPlotLibNet.Maui](https://www.nuget.org/packages/MatPlotLibNet.Maui)** | `dotnet add package MatPlotLibNet.Maui` | Native `MplChartView` via Microsoft.Maui.Graphics |
+| **[MatPlotLibNet.Avalonia](https://www.nuget.org/packages/MatPlotLibNet.Avalonia)** | `dotnet add package MatPlotLibNet.Avalonia` | Native `MplChartControl` for Avalonia 12 — Skia backend, optional local interaction |
+| **[MatPlotLibNet.Uno](https://www.nuget.org/packages/MatPlotLibNet.Uno)** | `dotnet add package MatPlotLibNet.Uno` | Native `MplChartElement` for Uno Platform (WinUI 3 / Android / iOS / macCatalyst) |
+| **[MatPlotLibNet.Wpf](https://www.nuget.org/packages/MatPlotLibNet.Wpf)** | `dotnet add package MatPlotLibNet.Wpf` | Native WPF `MplChartControl` via SkiaSharp — all 15 interaction modifiers — and `MplStreamingChartControl` for live data; your project targets `net10.0-windows10.0.19041.0` |
+| **[MatPlotLibNet.WinForms](https://www.nuget.org/packages/MatPlotLibNet.WinForms)** | `dotnet add package MatPlotLibNet.WinForms` | Native Windows Forms `MplChartControl` via SkiaSharp, and `MplStreamingChartControl` — pan, zoom and select in the units of the data (Windows only) |
+| **[MatPlotLibNet.Geo](https://www.nuget.org/packages/MatPlotLibNet.Geo)** | `dotnet add package MatPlotLibNet.Geo` | 13 map projections, GeoJSON parser, Natural Earth 110m data, geographic polygons |
 | **[MatPlotLibNet.Verso](https://www.nuget.org/packages/MatPlotLibNet.Verso)** | Verso → Extensions panel | A chart inside a Verso notebook cell, drawn as SVG ([cookbook](docs/cookbook/verso.md)) |
-| **MatPlotLibNet.Notebooks** | `#r "nuget: MatPlotLibNet.Notebooks"` | Inline SVG in Polyglot / Jupyter notebooks. Microsoft has ended Polyglot Notebooks and .NET Interactive, which this package builds on, so existing notebooks keep working but nothing new is coming — for new work use **MatPlotLibNet.Verso** |
+| **[MatPlotLibNet.Notebooks](https://www.nuget.org/packages/MatPlotLibNet.Notebooks)** | `#r "nuget: MatPlotLibNet.Notebooks"` | Inline SVG in Polyglot / Jupyter notebooks. Microsoft has ended Polyglot Notebooks and .NET Interactive, which this package builds on, so existing notebooks keep working but nothing new is coming — for new work use **MatPlotLibNet.Verso** |
 | **[MatPlotLibNet.Mcp](https://www.nuget.org/packages/MatPlotLibNet.Mcp)** | `dnx MatPlotLibNet.Mcp` | MCP server — an AI agent renders charts over stdio ([cookbook](docs/cookbook/mcp.md)) |
 | **MatPlotLibNet.Templates** | `dotnet new install MatPlotLibNet.Templates` | Project templates for `dotnet new`: `mpl-console`, `mpl-wpf`, `mpl-blazor` and `mpl-blazor-live`, each a new project that draws a chart |
 | **@matplotlibnet/angular** | `npm install @matplotlibnet/angular` | Angular components + TypeScript SignalR client |
