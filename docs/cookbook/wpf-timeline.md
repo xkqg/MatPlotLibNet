@@ -181,7 +181,7 @@ Ctrl is held so the wheel scrolls the page around the chart, is on the wiki's
 
 The sample project has this as a running window: three categories, a clock standing in for the video, a click that
 seeks, a marker in every lane, and buttons that set the visible range. Open `MainWindow` of
-`Samples/MatPlotLibNet.Samples.Wpf` and press **Replay timeline…**. The code behind it:
+[`Samples/MatPlotLibNet.Samples.Wpf`](https://github.com/xkqg/MatPlotLibNet/tree/main/Samples/MatPlotLibNet.Samples.Wpf) and press **Replay timeline…**. The code behind it:
 
 ```csharp
 using System.Windows;

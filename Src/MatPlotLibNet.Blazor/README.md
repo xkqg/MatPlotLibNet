@@ -122,7 +122,7 @@ a gesture, so the page writes no JavaScript; two of them on one page each wire t
 background reader task for each chart, so the hub method returns in microseconds and the rendering happens asynchronously, off the
 request thread.
 
-A runnable version ships in `Samples/MatPlotLibNet.Samples.Blazor/Components/Pages/Interactive.razor`, on route `/interactive`; it is one `MplLiveChart`.
+A runnable version ships in [`Samples/MatPlotLibNet.Samples.Blazor/Components/Pages/Interactive.razor`](https://github.com/xkqg/MatPlotLibNet/blob/main/Samples/MatPlotLibNet.Samples.Blazor/Components/Pages/Interactive.razor), on route `/interactive`; it is one `MplLiveChart`.
 
 `ChartSubscriptionClient` (and with it `MplLiveChart`) subscribes with `SubscribeToParts`: the server sends a chart's whole
 document once and afterwards only the parts that changed, which the client puts in place in the last whole document before it

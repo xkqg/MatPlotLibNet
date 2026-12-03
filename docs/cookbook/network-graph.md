@@ -174,7 +174,7 @@ Plt.Create()
 > For larger graphs, **switch to `GraphLayout.Hierarchical`** (O(N + E)) or
 > `GraphLayout.Circular` (O(N)). Edge density matters too: dense graphs (E ≈ N²/2)
 > add measurable spring-force overhead on top of the repulsion, which is always quadratic.
-> See `Benchmarks/MatPlotLibNet.Benchmarks/NetworkGraphBenchmarks.cs` for the full
+> See [`Benchmarks/MatPlotLibNet.Benchmarks/NetworkGraphBenchmarks.cs`](https://github.com/xkqg/MatPlotLibNet/blob/main/Benchmarks/MatPlotLibNet.Benchmarks/NetworkGraphBenchmarks.cs) for the full
 > N × edge-density matrix.
 
 **Seeded determinism.** Two figures rendered with the same `LayoutSeed`, `LayoutIterations`

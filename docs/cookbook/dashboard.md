@@ -633,7 +633,7 @@ rule set is on the [accessibility page](accessibility.md).
 
 ### The control-room sample
 
-`Samples/MatPlotLibNet.Samples.ControlRoom` serves a simulated federation of 15 buses. You can drill down from
+[`Samples/MatPlotLibNet.Samples.ControlRoom`](https://github.com/xkqg/MatPlotLibNet/tree/main/Samples/MatPlotLibNet.Samples.ControlRoom) serves a simulated federation of 15 buses. You can drill down from
 fleet to bus to process to lanes. The level you leave stays on screen as a rail, so another item at that level
 is one click away. Measurement runs at a fixed 250 ms and never waits for a render. The refresh knob throttles
 only the *charts*. The tiles are never throttled, because it is acceptable for history to lag behind, but not

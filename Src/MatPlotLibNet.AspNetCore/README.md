@@ -156,7 +156,7 @@ holds up neither the other viewers nor the next publish, and when it reads again
 missed, with who moved the view after that picture and never before it. On a real server, with one of two viewers' network stopped
 and a frame every 20 ms, the other viewer receives 200 of 200 frames, half of them within 0.5 ms.
 
-For Blazor, see `MplLiveChart` in `MatPlotLibNet.Blazor` and the `Samples/MatPlotLibNet.Samples.Blazor/Components/Pages/Interactive.razor` example.
+For Blazor, see `MplLiveChart` in `MatPlotLibNet.Blazor` and the [`Samples/MatPlotLibNet.Samples.Blazor/Components/Pages/Interactive.razor`](https://github.com/xkqg/MatPlotLibNet/blob/main/Samples/MatPlotLibNet.Samples.Blazor/Components/Pages/Interactive.razor) example.
 
 ## API reference
 
@@ -175,9 +175,9 @@ For Blazor, see `MplLiveChart` in `MatPlotLibNet.Blazor` and the `Samples/MatPlo
 
 ## Samples
 
-- **`Samples/MatPlotLibNet.Samples.AspNetCore`** — minimal ASP.NET Core app with a static HTML page that demonstrates the full bidirectional loop without any frontend framework. Run it with `dotnet run`, open the browser, and wheel-zoom the chart.
-- **`Samples/MatPlotLibNet.Samples.Blazor/Components/Pages/Interactive.razor`** — Blazor equivalent at route `/interactive`.
-- **`Samples/MatPlotLibNet.Samples.ControlRoom/Components/Pages/ControlRoom.razor`** — the control room sample: a tile row, a drill-down from fleet to bus to process to lanes, two panels that render only while a tab shows them (`IChartSubscriptions`), and latency percentiles on a log scale.
+- **[`Samples/MatPlotLibNet.Samples.AspNetCore`](https://github.com/xkqg/MatPlotLibNet/tree/main/Samples/MatPlotLibNet.Samples.AspNetCore)** — minimal ASP.NET Core app with a static HTML page that demonstrates the full bidirectional loop without any frontend framework. Run it with `dotnet run`, open the browser, and wheel-zoom the chart.
+- **[`Samples/MatPlotLibNet.Samples.Blazor/Components/Pages/Interactive.razor`](https://github.com/xkqg/MatPlotLibNet/blob/main/Samples/MatPlotLibNet.Samples.Blazor/Components/Pages/Interactive.razor)** — Blazor equivalent at route `/interactive`.
+- **[`Samples/MatPlotLibNet.Samples.ControlRoom/Components/Pages/ControlRoom.razor`](https://github.com/xkqg/MatPlotLibNet/blob/main/Samples/MatPlotLibNet.Samples.ControlRoom/Components/Pages/ControlRoom.razor)** — the control room sample: a tile row, a drill-down from fleet to bus to process to lanes, two panels that render only while a tab shows them (`IChartSubscriptions`), and latency percentiles on a log scale.
 
 ## License
 

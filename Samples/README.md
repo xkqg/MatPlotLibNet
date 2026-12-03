@@ -136,7 +136,7 @@ These NuGet packages have no sample project of their own; what each one adds is 
 |---|---|
 | `MatPlotLibNet.Maui` | Add `<mpl:FigureView Figure="{Binding Figure}" />` in a MAUI page |
 | `MatPlotLibNet.DataFrame` | `df.Line(x, y)`, `df.Scatter(x, y)` and `df.Hist(column)` extensions on `Microsoft.Data.Analysis.DataFrame` — covered in the DataFrame cookbook page |
-| `MatPlotLibNet.Skia` | `SkiaTransform` renders to `SKBitmap`; see unit tests in `Tst/MatPlotLibNet.Skia/` |
+| `MatPlotLibNet.Skia` | `SkiaTransform` renders to `SKBitmap`; see unit tests in [`Tst/MatPlotLibNet.Skia/`](https://github.com/xkqg/MatPlotLibNet/tree/main/Tst/MatPlotLibNet.Skia) |
 | `MatPlotLibNet.Geo` | `ax.WithProjection(GeoProjection.Robinson)` (any of 13), then the layers `Land`, `Ocean`, `Coastlines`, `Borders`, `Choropleth`, `Bubbles`, `Flows`, `Cartogram`, `ContiguousCartogram` and `Dorling`; the console sample draws the maps, and the [geographic cookbook page](../docs/cookbook/geographic.md) shows each |
 | `MatPlotLibNet.Notebooks` | Polyglot Notebooks: `#r "nuget: MatPlotLibNet.Notebooks"`, then any `.ToSvg()` renders inline |
 | `MatPlotLibNet.Interactive` | .NET Interactive kernel extension; same inline rendering as Notebooks |
