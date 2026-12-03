@@ -1,6 +1,41 @@
 # @matplotlibnet/react
 
-React components for the [MatPlotLibNet](https://github.com/xkqg/MatPlotLibNet) charting library. They render charts as inline SVG. Real-time updates over SignalR are optional.
+A chart in a React app. The chart is drawn by a .NET server and the component shows it as SVG, so the browser needs no charting code of
+its own. Real-time updates over SignalR are optional.
+
+## Start a page with a chart
+
+The component asks a server for the picture, so there are two sides: a .NET server that draws the chart, and the React page that
+shows it.
+
+**1. The server.** Add the [MatPlotLibNet.AspNetCore](https://github.com/xkqg/MatPlotLibNet/blob/main/Src/MatPlotLibNet.AspNetCore/README.md)
+package to an ASP.NET Core app and give the chart an address (`BuildChart` is your method that returns the figure):
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddMatPlotLibNetSignalR();
+
+var app = builder.Build();
+
+app.MapChartSvgEndpoint("/api/chart.svg", ctx => BuildChart());
+
+app.Run();
+```
+
+**2. The React app.** Add the package:
+
+```
+npm install @matplotlibnet/react @microsoft/signalr
+```
+
+**3. The page.** Put the component where the chart goes and point it at that address:
+
+```tsx
+<MplChart chartUrl="/api/chart.svg" cssClass="my-chart" />
+```
+
+Open the page and the chart is there. The sections below show the components one by one.
 
 ## Installation
 

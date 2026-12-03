@@ -1,7 +1,8 @@
 # MatPlotLibNet.Geo
 
-MatPlotLibNet.Geo adds geographic projections and maps to MatPlotLibNet: coastlines, borders, filled land and ocean, countries
-coloured by a value, places, bubbles, hexagon bins, the cells of the H3 index, flows and cartograms.
+Draws maps in a MatPlotLibNet chart: the coasts and borders of the world, land and ocean filled with a colour, countries coloured by a
+number such as their population, and places, bubbles, hexagon bins, flows between places and cartograms on top. You ask the axes for a
+projection (how the round earth is flattened onto the page) and then add the layers you want.
 
 ## Quick Start
 

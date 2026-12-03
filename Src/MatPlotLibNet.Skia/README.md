@@ -1,6 +1,9 @@
 # MatPlotLibNet.Skia
 
-PNG and PDF export for the [MatPlotLibNet](https://github.com/xkqg/MatPlotLibNet) charting library using [SkiaSharp](https://github.com/mono/SkiaSharp).
+Saves a [MatPlotLibNet](https://github.com/xkqg/MatPlotLibNet) chart as a PNG picture, a PDF or an animated GIF: the formats a web page,
+a report or an e-mail can take. Add the package to your project and a figure saved under a `.png`, `.pdf` or `.gif` name is written in
+that format; the drawing is done by [SkiaSharp](https://github.com/mono/SkiaSharp), which the package brings. Without this package the
+library writes SVG only.
 
 ## Installation
 

@@ -1,6 +1,8 @@
 # MatPlotLibNet.AspNetCore
 
-ASP.NET Core integration for the [MatPlotLibNet](https://github.com/xkqg/MatPlotLibNet) charting library. It serves chart JSON specs and SVG output from minimal API endpoints, and it pushes real-time updates to connected clients over SignalR. Since **v1.2.0** it also accepts interaction events in the other direction. Wheel-zoom, drag-pan, reset and legend-toggle travel from the browser through `ChartHub` to a server-authoritative `Figure`. The server mutates that figure and re-publishes it automatically.
+A chart that every viewer sees, and that changes for all of them at once. This package gives an ASP.NET Core app an address for a
+chart (as SVG or as JSON) and a SignalR hub that pushes a new picture to every browser that has the chart open. The
+[MatPlotLibNet](https://github.com/xkqg/MatPlotLibNet) charting library draws it. Since **v1.2.0** it also accepts interaction events in the other direction. Wheel-zoom, drag-pan, reset and legend-toggle travel from the browser through `ChartHub` to a server-authoritative `Figure`. The server mutates that figure and re-publishes it automatically.
 
 ## Installation
 

@@ -1,6 +1,8 @@
 # MatPlotLibNet.Interactive
 
-MatPlotLibNet.Interactive is the interactive display for the [MatPlotLibNet](https://github.com/xkqg/MatPlotLibNet) charting library. It shows charts in a browser popup and updates them live over SignalR.
+Shows a chart in your browser from a console program, without you writing a web app: one call opens a page with the chart, and when you
+change the chart afterwards the page follows. The live updates travel over SignalR; the
+[MatPlotLibNet](https://github.com/xkqg/MatPlotLibNet) charting library draws the chart.
 
 ## Installation
 
